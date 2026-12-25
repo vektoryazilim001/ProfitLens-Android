@@ -42,8 +42,10 @@ public class MainActivity extends Activity {
     SegmentBar bar;
     EditText name, cost, price, fee, shipping, extra, reserve, target;
     JSONArray records;
+    JSONObject deletedIds;
     String currency, lang, tab="calc", editing=null, editingCurrency=null;
-    boolean updating=false;
+    boolean updating=false, syncInProgress=false;
+    long localRevision=0;
 
     String tr(String a,String b){return "en".equals(lang)?b:a;}
     int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
@@ -64,11 +66,19 @@ public class MainActivity extends Activity {
         authStore=new AuthStore(this);
         currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
         try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
+        try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
         if(state!=null){tab=state.getString("tab","calc");editing=state.getString("editing");}
         render();
     }
+    @Override protected void onResume(){
+        super.onResume();
+        if(authStore!=null && authStore.load()!=null){
+            long last=prefs.getLong("last_sync_at",0L);
+            if(System.currentTimeMillis()-last>15L*60L*1000L) syncCloud(true);
+        }
+    }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("tab",tab);b.putString("editing",editing);}
-    void persist(){prefs.edit().putString("records",records.toString()).putString("currency",currency).putString("lang",lang).apply();}
+    void persist(){prefs.edit().putString("records",records.toString()).putString("deleted_ids",deletedIds.toString()).putString("currency",currency).putString("lang",lang).apply();}
     void render(){
         root=column();root.setBackgroundColor(BG);setContentView(root);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(WHITE);
@@ -186,8 +196,10 @@ public class MainActivity extends Activity {
             o.put("name",name.getText().toString().trim());o.put("currency",activeCurrency());o.put("date",System.currentTimeMillis());
             String[] keys={"cost","price","fee","shipping","extra","reserve","target"};EditText[] fields={cost,price,fee,shipping,extra,reserve,target};
             for(int i=0;i<keys.length;i++)o.put(keys[i],number(fields[i]));
+            deletedIds.remove(o.optString("id"));
+            localRevision++;
             JSONArray next=new JSONArray();for(int i=0;i<records.length();i++){JSONObject r=records.optJSONObject(i);if(r!=null&&!r.optString("id").equals(editing))next.put(r);}
-            next.put(o);records=next;persist();editing=null;hideKeyboard();tab="saved";render();toast(tr("Hesap kaydedildi.","Calculation saved."));
+            next.put(o);records=next;persist();editing=null;hideKeyboard();tab="saved";render();toast(tr("Hesap kaydedildi.","Calculation saved."));syncCloud(true);
         }catch(Exception e){toast(tr("Kayıt yapılamadı.","Could not save."));}
     }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
@@ -210,7 +222,10 @@ public class MainActivity extends Activity {
     void confirmDelete(JSONObject o){
         new AlertDialog.Builder(this).setTitle(tr("Kaydı sil","Delete record")).setMessage(tr("Bu hesap kalıcı olarak silinsin mi?","Permanently delete this calculation?"))
             .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Sil","Delete"),(d,w)->{
-                for(int i=0;i<records.length();i++)if(records.optJSONObject(i)==o){records.remove(i);break;}persist();render();
+                String id=o.optString("id");
+                for(int i=0;i<records.length();i++)if(records.optJSONObject(i)==o){records.remove(i);break;}
+                try{deletedIds.put(id,System.currentTimeMillis());}catch(Exception ignored){}
+                localRevision++;persist();render();syncCloud(true);
             }).show();
     }
     void settings(){
@@ -232,11 +247,12 @@ public class MainActivity extends Activity {
             cloudPassword=new EditText(this);cloudPassword.setSingleLine(true);cloudPassword.setHint(tr("Şifre (en az 8 karakter)","Password (at least 8 characters)"));cloudPassword.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(cloud,cloudPassword);gap(cloud,10);
             add(cloud,button(tr("Giriş yap","Sign in"),PRIMARY,WHITE,()->authenticate(false)));
             gap(cloud,8);add(cloud,button(tr("Yeni hesap oluştur","Create account"),LIGHT,PRIMARY,()->authenticate(true)));
+            gap(cloud,8);add(cloud,button(tr("Şifremi unuttum","Forgot password"),BG,MUTED,()->recoverPassword()));
         }else{
             add(cloud,label(tr("Bağlı hesap","Signed in"),12,MUTED,false));
             add(cloud,label(session.optString("email"),16,INK,true));gap(cloud,10);
             add(cloud,button(tr("Şimdi eşitle","Sync now"),PRIMARY,WHITE,()->syncCloud()));
-            gap(cloud,8);add(cloud,button(tr("Oturumu kapat","Sign out"),BG,MUTED,()->{authStore.clear();render();toast(tr("Oturum kapatıldı. Yerel kayıtlarınız korundu.","Signed out. Your local records are preserved."));}));
+            gap(cloud,8);add(cloud,button(tr("Oturumu kapat","Sign out"),BG,MUTED,()->signOut()));
         }
         gap(cloud,8);add(cloud,label(tr("Yerel kayıtlarınız silinmez. Bulut eşitlemesi yalnızca hesap kayıtlarını kopyalar.","Local records are never deleted. Cloud sync copies calculation records only."),12,MUTED,false));
         gap(body,16);LinearLayout backup=card();add(body,backup);
@@ -273,23 +289,131 @@ public class MainActivity extends Activity {
             runOnUiThread(()->{render();toast(tr("Giriş başarılı. Şimdi bulut eşitlemesini başlatabilirsiniz.","Signed in. You can now start cloud sync."));});
         }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Hesap işlemi başarısız: ","Account request failed: ")+msg));}}).start();
     }
-    void syncCloud(){
-        JSONObject current=authStore.load(); if(current==null){toast(tr("Önce giriş yapın.","Please sign in first."));return;}
-        toast(tr("Bulut kayıtları eşitleniyor...","Syncing cloud records..."));
-        new Thread(()->{try{
-            JSONObject refreshed=SupabaseApi.refresh(current.getString("refresh"));
-            String access=refreshed.getString("access_token"), refresh=refreshed.optString("refresh_token",current.getString("refresh"));
-            JSONObject user=refreshed.optJSONObject("user"); String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
-            authStore.save(access,refresh,uid,current.optString("email"));
-            JSONArray remote=SupabaseApi.downloadRecords(access,uid);
-            java.util.LinkedHashMap<String,JSONObject> merged=new java.util.LinkedHashMap<>();
-            for(int i=0;i<remote.length();i++){JSONObject row=remote.optJSONObject(i);if(row!=null){JSONObject payload=row.optJSONObject("payload");if(payload!=null)merged.put(row.optString("record_id"),payload);}}
-            JSONArray localCopy=new JSONArray(records.toString());
-            for(int i=0;i<localCopy.length();i++){JSONObject local=localCopy.optJSONObject(i);if(local==null)continue;String id=local.optString("id");JSONObject old=merged.get(id);if(old==null||local.optLong("date")>=old.optLong("date"))merged.put(id,local);}
-            JSONArray result=new JSONArray();for(JSONObject item:merged.values())result.put(item);
-            SupabaseApi.uploadRecords(access,uid,result);
-            runOnUiThread(()->{records=result;persist();render();toast(tr("Senkronizasyon tamamlandı.","Sync completed."));});
-        }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Senkronizasyon başarısız: ","Sync failed: ")+msg));}}).start();
+    void syncCloud(){syncCloud(false);}
+    void syncCloud(boolean silent){
+        JSONObject current=authStore.load();
+        if(current==null){if(!silent)toast(tr("Önce giriş yapın.","Please sign in first."));return;}
+        if(syncInProgress)return;
+        syncInProgress=true;
+        final long revision=localRevision;
+        final JSONArray localCopy;
+        final JSONObject localDeleted;
+        try{localCopy=new JSONArray(records.toString());localDeleted=new JSONObject(deletedIds.toString());}
+        catch(Exception e){syncInProgress=false;if(!silent)toast(tr("Yerel kayıtlar okunamadı.","Could not read local records."));return;}
+        if(!silent)toast(tr("Bulut kayıtları eşitleniyor...","Syncing cloud records..."));
+        new Thread(()->{
+            try{
+                JSONObject refreshed=SupabaseApi.refresh(current.getString("refresh"));
+                String access=refreshed.getString("access_token");
+                String refresh=refreshed.optString("refresh_token",current.getString("refresh"));
+                JSONObject user=refreshed.optJSONObject("user");
+                String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
+                authStore.save(access,refresh,uid,current.optString("email"));
+
+                JSONArray remote=SupabaseApi.downloadRecords(access,uid);
+                java.util.LinkedHashMap<String,JSONObject> merged=new java.util.LinkedHashMap<>();
+                JSONObject tombstones=new JSONObject(localDeleted.toString());
+
+                for(int i=0;i<remote.length();i++){
+                    JSONObject row=remote.optJSONObject(i);if(row==null)continue;
+                    String id=row.optString("record_id");
+                    if(id.isEmpty())continue;
+                    String deletedAt=row.optString("deleted_at","");
+                    if(!deletedAt.isEmpty()&&!"null".equals(deletedAt)){
+                        long stamp=parseIso(deletedAt);
+                        if(stamp<=0)stamp=parseIso(row.optString("updated_at",""));
+                        long old=tombstones.optLong(id,Long.MIN_VALUE);
+                        if(stamp>old)tombstones.put(id,stamp);
+                        merged.remove(id);
+                    }else{
+                        JSONObject payload=row.optJSONObject("payload");
+                        if(payload==null||payload.length()==0)continue;
+                        long remoteStamp=payload.optLong("date",parseIso(row.optString("updated_at","")));
+                        long deletedStamp=tombstones.optLong(id,Long.MIN_VALUE);
+                        if(remoteStamp>deletedStamp){tombstones.remove(id);merged.put(id,payload);}
+                    }
+                }
+
+                for(int i=0;i<localCopy.length();i++){
+                    JSONObject local=localCopy.optJSONObject(i);if(local==null)continue;
+                    String id=local.optString("id");if(id.isEmpty())continue;
+                    long localStamp=local.optLong("date",0L);
+                    long deletedStamp=tombstones.optLong(id,Long.MIN_VALUE);
+                    if(localStamp>deletedStamp){
+                        tombstones.remove(id);
+                        JSONObject remoteItem=merged.get(id);
+                        if(remoteItem==null||localStamp>=remoteItem.optLong("date",0L))merged.put(id,local);
+                    }else if(deletedStamp!=Long.MIN_VALUE){
+                        merged.remove(id);
+                    }
+                }
+
+                JSONArray result=new JSONArray();
+                JSONArray rowsToUpload=new JSONArray();
+                for(java.util.Map.Entry<String,JSONObject> entry:merged.entrySet()){
+                    JSONObject item=entry.getValue();result.put(item);
+                    JSONObject row=new JSONObject();
+                    row.put("user_id",uid);row.put("record_id",entry.getKey());row.put("payload",item);
+                    long stamp=item.optLong("date",System.currentTimeMillis());
+                    row.put("updated_at",iso(stamp));row.put("deleted_at",JSONObject.NULL);
+                    rowsToUpload.put(row);
+                }
+                java.util.Iterator<String> ids=tombstones.keys();
+                while(ids.hasNext()){
+                    String id=ids.next();long stamp=tombstones.optLong(id,0L);
+                    JSONObject row=new JSONObject();
+                    row.put("user_id",uid);row.put("record_id",id);row.put("payload",new JSONObject());
+                    row.put("updated_at",iso(stamp));row.put("deleted_at",iso(stamp));
+                    rowsToUpload.put(row);
+                }
+                SupabaseApi.uploadRows(access,rowsToUpload);
+                runOnUiThread(()->{
+                    syncInProgress=false;
+                    prefs.edit().putLong("last_sync_at",System.currentTimeMillis()).apply();
+                    if(revision==localRevision){
+                        records=result;deletedIds=tombstones;persist();render();
+                        if(!silent)toast(tr("Senkronizasyon tamamlandı.","Sync completed."));
+                    }else{
+                        if(!silent)toast(tr("Yeni değişiklikler bulundu; eşitleme tekrarlanıyor.","New changes detected; syncing again."));
+                        syncCloud(true);
+                    }
+                });
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->{
+                    syncInProgress=false;
+                    if(!silent)toast(tr("Senkronizasyon başarısız: ","Sync failed: ")+msg);
+                });
+            }
+        }).start();
+    }
+    long parseIso(String value){
+        try{return java.time.Instant.parse(value).toEpochMilli();}catch(Exception e){return 0L;}
+    }
+    String iso(long millis){return java.time.Instant.ofEpochMilli(Math.max(0L,millis)).toString();}
+    void recoverPassword(){
+        String email=cloudEmail==null?"":cloudEmail.getText().toString().trim();
+        if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){
+            toast(tr("Önce geçerli e-posta adresinizi girin.","Enter your valid email address first."));return;
+        }
+        new Thread(()->{
+            try{
+                SupabaseApi.recoverPassword(email);
+                runOnUiThread(()->toast(tr("E-posta hesabı için sıfırlama bağlantısı gönderildiyse gelen kutunuzu kontrol edin.","If a reset link was sent, check your inbox.")));
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->toast(tr("Şifre sıfırlama isteği başarısız: ","Password reset request failed: ")+msg));
+            }
+        }).start();
+    }
+    void signOut(){
+        JSONObject session=authStore.load();
+        String access=session==null?"":session.optString("access","");
+        authStore.clear();render();
+        toast(tr("Oturum bu cihazda kapatıldı.","Signed out on this device."));
+        if(!access.isEmpty())new Thread(()->{
+            try{SupabaseApi.signOut(access);}catch(Exception ignored){}
+        }).start();
     }
     Spinner spinner(LinearLayout c,String[] items,int selected){Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,items);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(selected);add(c,s);return s;}
     void exportFile(boolean csv){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(csv?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,csv?"profitlens.csv":"profitlens-backup.json");startActivityForResult(i,csv?EXPORT+2:EXPORT);}
@@ -317,7 +441,7 @@ public class MainActivity extends Activity {
                 new AlertDialog.Builder(this).setTitle(tr("Yedeği yükle","Import backup")).setMessage(tr("Yedekteki hesaplar mevcut kayıtlara eklensin mi?","Add backup calculations to existing records?"))
                     .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Ekle","Add"),(d,w)->{
                         for(int i=0;i<incoming.length();i++){JSONObject o=incoming.optJSONObject(i);try{o.put("id",UUID.randomUUID().toString());records.put(o);}catch(Exception ignored){}}
-                        persist();render();toast(tr("Yedek yüklendi.","Backup imported."));
+                        localRevision++;persist();render();toast(tr("Yedek yüklendi.","Backup imported."));syncCloud(true);
                     }).show();
             }
         }catch(Exception e){toast(tr("Dosya işlenemedi.","Could not process file."));}
