@@ -17,9 +17,9 @@ Deno.serve(async (req: Request) => {
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "missing_bearer_token" });
   const url = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openAiKey = Deno.env.get("OPENAI_API_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const openAiKey = Deno.env.get("OPENAI_API_KEY");
   if (!url || !anonKey || !serviceKey) return json(503, { error: "server_configuration_missing" });
-  if (!openAiKey) return json(503, { error: "ai_provider_not_configured" });
 
   const auth = createClient(url, anonKey, { global: { headers: { Authorization: authHeader } },
     auth: { persistSession: false, autoRefreshToken: false } });
@@ -45,6 +45,7 @@ Deno.serve(async (req: Request) => {
     return json(200, { observations: data ?? [] });
   }
 
+  if (!openAiKey) return json(503, { error: "ai_provider_not_configured" });
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
