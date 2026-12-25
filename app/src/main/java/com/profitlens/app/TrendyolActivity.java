@@ -45,6 +45,7 @@ public class TrendyolActivity extends Activity {
         supplierId=field("Supplier ID / Satıcı ID",InputType.TYPE_CLASS_NUMBER);
         apiKey=field("API Key",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         apiSecret=field("API Secret",InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        apiKey.setSaveEnabled(false);apiSecret.setSaveEnabled(false);
         add(credentials,supplierId);gap(credentials,8);add(credentials,apiKey);gap(credentials,8);add(credentials,apiSecret);gap(credentials,10);
         add(credentials,button("Bağlantıyı güvenli kaydet",ACCENT,()->connect()));
         gap(root,14);
