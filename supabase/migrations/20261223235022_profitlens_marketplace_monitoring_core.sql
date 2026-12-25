@@ -130,6 +130,8 @@ create policy "users update own notifications" on public.user_notifications
 grant select, insert, update, delete on public.tracked_products to authenticated;
 grant select on public.product_snapshots, public.scan_jobs, public.scan_logs to authenticated;
 grant select, update on public.ai_recommendations, public.user_notifications to authenticated;
+grant all privileges on public.tracked_products, public.product_snapshots, public.scan_jobs,
+  public.scan_logs, public.ai_recommendations, public.user_notifications to service_role;
 
 create index if not exists tracked_products_due_idx
   on public.tracked_products(next_scan_at) where is_active = true;
@@ -137,5 +139,7 @@ create index if not exists product_snapshots_product_captured_idx
   on public.product_snapshots(tracked_product_id, captured_at desc);
 create index if not exists scan_jobs_queue_idx
   on public.scan_jobs(status, scheduled_for);
+create index if not exists ai_recommendations_user_created_idx
+  on public.ai_recommendations(user_id, created_at desc);
 create index if not exists user_notifications_unread_idx
   on public.user_notifications(user_id, created_at desc) where read_at is null;
