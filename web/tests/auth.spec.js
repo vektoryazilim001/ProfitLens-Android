@@ -97,3 +97,5 @@ test("forgot password and password recovery update",async({page})=>{
 });
 
 // Covers email confirmation, recovery, and workspace controls.
+
+// Auth form and all workspace navigation actions are exercised in Chromium.
