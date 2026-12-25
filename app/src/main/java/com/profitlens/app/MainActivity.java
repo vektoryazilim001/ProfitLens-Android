@@ -430,9 +430,9 @@ public class MainActivity extends Activity {
     }
     void startGoogleSignIn(){
         try{
-            String verifier=createVerifier(),challenge=challengeFor(verifier);
-            prefs.edit().putString("pkce_verifier",verifier).apply();
-            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge))));
+            String verifier=createVerifier(),challenge=challengeFor(verifier),state=createVerifier();
+            prefs.edit().putString("pkce_verifier",verifier).putString("oauth_state",state).apply();
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge,state))));
         }catch(Exception e){toast(tr("Google girişi başlatılamadı.","Could not start Google sign-in."));}
     }
     void handleAuthIntent(Intent intent){
@@ -442,6 +442,13 @@ public class MainActivity extends Activity {
         String code=uri.getQueryParameter("code");
         if(code==null||code.isEmpty())return;
         boolean recovery="/reset".equals(uri.getPath());
+        String expectedState=prefs.getString("oauth_state","");
+        String returnedState=uri.getQueryParameter("state");
+        if(!expectedState.isEmpty()&&!expectedState.equals(returnedState)){
+            toast(tr("Güvenlik doğrulaması başarısız. Giriş isteğini yeniden başlatın.","Security state validation failed. Restart sign-in."));
+            return;
+        }
+        prefs.edit().remove("oauth_state").apply();
         String verifier=prefs.getString("pkce_verifier","");
         if(verifier.isEmpty()){toast(tr("Güvenli oturum doğrulaması bulunamadı. Yeniden deneyin.","Secure sign-in state was not found. Please try again."));return;}
         prefs.edit().remove("pkce_verifier").apply();
