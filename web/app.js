@@ -205,7 +205,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
 try{
   const {data:{session}}=await supabase.auth.getSession();
   if(session?.user&&!state.recoveryMode){showApp(session.user);await loadRecords();}
-  else if(!state.recoveryMode)showAuth();
+  else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
 }catch(error){showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
 clearCalculator();
 $("auth-submit").disabled=false;
