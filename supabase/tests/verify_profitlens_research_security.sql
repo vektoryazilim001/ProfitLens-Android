@@ -21,5 +21,17 @@ begin
   if has_table_privilege('anon','public.research_reports','SELECT') then
     raise exception 'anon can read research reports';
   end if;
+
+  if not coalesce((select relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where n.nspname='public' and c.relname='competitor_observations'), false) then
+    raise exception 'RLS is not enabled on competitor_observations';
+  end if;
+  if not has_table_privilege('authenticated','public.competitor_observations','SELECT')
+     or not has_table_privilege('authenticated','public.competitor_observations','INSERT') then
+    raise exception 'authenticated lacks expected competitor observation access';
+  end if;
+  if has_table_privilege('anon','public.competitor_observations','SELECT') then
+    raise exception 'anon can read competitor observations';
+  end if;
 end;
 $$;
