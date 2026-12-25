@@ -372,44 +372,10 @@ public class MainActivity extends Activity {
                 authStore.save(access,refresh,uid,current.optString("email"));
 
                 JSONArray remote=SupabaseApi.downloadRecords(access,uid);
-                java.util.LinkedHashMap<String,JSONObject> merged=new java.util.LinkedHashMap<>();
-                JSONObject tombstones=new JSONObject(localDeleted.toString());
+                SyncMerger.Result mergeResult=SyncMerger.merge(localCopy,localDeleted,remote);
+                JSONArray result=mergeResult.records;
+                JSONObject tombstones=mergeResult.deletedIds;
 
-                for(int i=0;i<remote.length();i++){
-                    JSONObject row=remote.optJSONObject(i);if(row==null)continue;
-                    String id=row.optString("record_id");
-                    if(id.isEmpty())continue;
-                    String deletedAt=row.optString("deleted_at","");
-                    if(!deletedAt.isEmpty()&&!"null".equals(deletedAt)){
-                        long stamp=parseIso(deletedAt);
-                        if(stamp<=0)stamp=parseIso(row.optString("updated_at",""));
-                        long old=tombstones.optLong(id,Long.MIN_VALUE);
-                        if(stamp>old)tombstones.put(id,stamp);
-                        merged.remove(id);
-                    }else{
-                        JSONObject payload=row.optJSONObject("payload");
-                        if(payload==null||payload.length()==0)continue;
-                        long remoteStamp=payload.optLong("date",parseIso(row.optString("updated_at","")));
-                        long deletedStamp=tombstones.optLong(id,Long.MIN_VALUE);
-                        if(remoteStamp>deletedStamp){tombstones.remove(id);merged.put(id,payload);}
-                    }
-                }
-
-                for(int i=0;i<localCopy.length();i++){
-                    JSONObject local=localCopy.optJSONObject(i);if(local==null)continue;
-                    String id=local.optString("id");if(id.isEmpty())continue;
-                    long localStamp=local.optLong("date",0L);
-                    long deletedStamp=tombstones.optLong(id,Long.MIN_VALUE);
-                    if(localStamp>deletedStamp){
-                        tombstones.remove(id);
-                        JSONObject remoteItem=merged.get(id);
-                        if(remoteItem==null||localStamp>=remoteItem.optLong("date",0L))merged.put(id,local);
-                    }else if(deletedStamp!=Long.MIN_VALUE){
-                        merged.remove(id);
-                    }
-                }
-
-                JSONArray result=new JSONArray();
                 JSONArray rowsToUpload=new JSONArray();
                 for(java.util.Map.Entry<String,JSONObject> entry:merged.entrySet()){
                     JSONObject item=entry.getValue();result.put(item);
