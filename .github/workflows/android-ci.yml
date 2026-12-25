@@ -11,6 +11,10 @@ on:
       - main
       - recovery/schema-migrations-and-rls-hardening
 
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
