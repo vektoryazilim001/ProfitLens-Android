@@ -377,10 +377,12 @@ public class MainActivity extends Activity {
                 JSONObject tombstones=mergeResult.deletedIds;
 
                 JSONArray rowsToUpload=new JSONArray();
-                for(java.util.Map.Entry<String,JSONObject> entry:merged.entrySet()){
-                    JSONObject item=entry.getValue();result.put(item);
+                for(int i=0;i<result.length();i++){
+                    JSONObject item=result.getJSONObject(i);
+                    String recordId=item.optString("id");
+                    if(recordId.isEmpty())continue;
                     JSONObject row=new JSONObject();
-                    row.put("user_id",uid);row.put("record_id",entry.getKey());row.put("payload",item);
+                    row.put("user_id",uid);row.put("record_id",recordId);row.put("payload",item);
                     long stamp=item.optLong("date",System.currentTimeMillis());
                     row.put("updated_at",iso(stamp));row.put("deleted_at",JSONObject.NULL);
                     rowsToUpload.put(row);
