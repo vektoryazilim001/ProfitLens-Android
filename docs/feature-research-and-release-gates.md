@@ -73,9 +73,10 @@ Trendyol seller API only exposes the authenticated seller's own store data. It d
 Implemented foundation:
 - User can add HTTPS product URLs from Trendyol, Hepsiburada, Amazon TR/US, n11, Pazarama, Çiçeksepeti and idefix.
 - User can enter competitor observations (marketplace, price and optional product URL).
+- Observations are saved as user-scoped price history in `competitor_observations` and can be viewed from each tracked product.
 - Server verifies ownership of the tracked product and calls the OpenAI Responses API.
 - AI report includes summary, market position, suggested price, net profit/margin, opportunities, risks, evidence quality and next actions.
-- Reports are stored per user in `research_reports`.
+- Reports are stored per user in `research_reports`; AI calls are limited to 20 per user per hour.
 - Prompt explicitly prohibits invented competitor prices, sales volumes or live market claims.
 
 Not implemented / data limitation:
