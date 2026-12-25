@@ -1,10 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-
-const SUPABASE_URL = "https://viiyfnexmxdacoywwedc.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RntdU5tnK7YcCQCP7kROKw_Nyprkue0";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
-});
+import { supabase } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
@@ -86,7 +80,7 @@ function renderDashboard(){
   $("metric-margin").textContent=list.length?(list.reduce((sum,r)=>sum+margin(r),0)/list.length).toFixed(1).replace(".",",")+"%":"—";
   $("metric-profitable").textContent=list.filter(r=>profit(r)>0).length;
   const recent=list.slice(0,5);
-  $("recent-records").innerHTML=recent.length?recent.map(r=>\`<div class="recent-item"><div><strong>\${escapeHtml(r.name)}</strong><small>\${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")} · \${escapeHtml(r.currency||"TRY")}</small></div><div class="recent-profit \${profit(r)>=0?"positive":"negative"}">\${money(profit(r),r.currency||"TRY")}</div><div class="recent-margin">\${margin(r).toFixed(1).replace(".",",")}%</div></div>\`).join(""):'<div class="empty-state">Henüz kayıtlı hesap yok. İlk hesabını oluştur.</div>';
+  $("recent-records").innerHTML=recent.length?recent.map(r=>`<div class="recent-item"><div><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")} · ${escapeHtml(r.currency||"TRY")}</small></div><div class="recent-profit ${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency||"TRY")}</div><div class="recent-margin">${margin(r).toFixed(1).replace(".",",")}%</div></div>`).join(""):'<div class="empty-state">Henüz kayıtlı hesap yok. İlk hesabını oluştur.</div>';
 }
 function renderRecords(){
   const q=$("record-search").value.trim().toLocaleLowerCase("tr-TR"),filter=$("record-filter").value,sort=$("record-sort").value;
@@ -95,7 +89,7 @@ function renderRecords(){
   if(filter==="loss")rows=rows.filter(r=>profit(r)<=0);
   if(filter==="margin")rows=rows.filter(r=>margin(r)>=20);
   rows.sort((a,b)=>sort==="profit"?profit(b)-profit(a):sort==="margin"?margin(b)-margin(a):sort==="name"?(a.name||"").localeCompare(b.name||"","tr"):Number(b.date||0)-Number(a.date||0));
-  $("records-body").innerHTML=rows.length?rows.map(r=>\`<tr><td><strong>\${escapeHtml(r.name)}</strong><small>\${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>\${money(r.cost,r.currency)}</td><td>\${money(r.price,r.currency)}</td><td class="\${profit(r)>=0?"positive":"negative"}">\${money(profit(r),r.currency)}</td><td>\${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="\${escapeHtml(r.id)}">Düzenle</button></td></tr>\`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
+  $("records-body").innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>${money(r.cost,r.currency)}</td><td>${money(r.price,r.currency)}</td><td class="${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency)}</td><td>${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="${escapeHtml(r.id)}">Düzenle</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecord(b.dataset.edit)));
 }
 function calculate(){
@@ -208,12 +202,18 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
 });
-try{
-  const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
-  if(session?.user&&!state.recoveryMode){showApp(session.user);await loadRecords();}
-  else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
-}catch(error){showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
-clearCalculator();
-$("auth-submit").disabled=false;
-window.__profitlensReady=true;
-window.dispatchEvent(new Event("profitlens:ready"));
+async function initializeProfitLens(){
+  try{
+    const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
+    if(session?.user&&!state.recoveryMode){showApp(session.user);void loadRecords();}
+    else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
+  }catch(error){
+    showAuth();
+    setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);
+  }
+  clearCalculator();
+  $("auth-submit").disabled=false;
+  window.__profitlensReady=true;
+  window.dispatchEvent(new Event("profitlens:ready"));
+}
+void initializeProfitLens();

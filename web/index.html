@@ -161,6 +161,16 @@
       }));
     })();
   </script>
-  <script type="module" src="./app.js" onerror="document.getElementById('auth-message').textContent='Giriş servisi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';document.getElementById('auth-submit').disabled=true;"></script>
+  <script type="module" src="./app.js"></script>
+  <script>
+    window.addEventListener("error", (event) => {
+      if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
+        const message = document.getElementById("auth-message");
+        const submit = document.getElementById("auth-submit");
+        if (message) message.textContent = "Giriş bileşeni yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.";
+        if (submit) { submit.disabled = false; submit.textContent = "Yeniden dene"; submit.onclick = () => location.reload(); }
+      }
+    }, true);
+  </script>
 </body>
 </html>
