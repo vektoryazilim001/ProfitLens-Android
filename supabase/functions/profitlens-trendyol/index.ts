@@ -80,6 +80,48 @@ Deno.serve(async (req: Request) => {
     return json(200, { connected: true, supplier_id: supplierId });
   }
 
+  if (action === "products" && req.method === "GET") {
+    const { data: connection, error: connectionError } = await service.from("marketplace_connections")
+      .select("supplier_id,encrypted_credentials,encryption_iv")
+      .eq("user_id", userId).eq("marketplace", "trendyol").maybeSingle();
+    if (connectionError) return json(500, { error: "connection_lookup_failed" });
+    if (!connection) return json(409, { error: "trendyol_not_connected" });
+    let credentials;
+    try { credentials = await decryptCredentials(connection.encrypted_credentials, connection.encryption_iv); }
+    catch { return json(503, { error: "credential_decryption_failed" }); }
+    const basic = btoa(credentials.api_key + ":" + credentials.api_secret);
+    const products: Array<Record<string, unknown>> = [];
+    for (let page = 0; page < 10; page++) {
+      const query = new URLSearchParams({ size: "100", page: String(page) });
+      const endpoint = "https://apigw.trendyol.com/integration/product/sellers/" +
+        encodeURIComponent(connection.supplier_id) + "/products/approved?" + query.toString();
+      const response = await fetch(endpoint, {
+        headers: { "Authorization": "Basic " + basic,
+          "User-Agent": connection.supplier_id + " - SelfIntegration", "Accept": "application/json" },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!response.ok) return json(response.status === 401 || response.status === 403 ? 502 : response.status,
+        { error: response.status === 429 ? "trendyol_rate_limited" : "trendyol_products_request_failed", upstream_status: response.status });
+      let data: Record<string, unknown>;
+      try { data = await response.json(); } catch { return json(502, { error: "trendyol_invalid_response" }); }
+      const content = Array.isArray(data.content) ? data.content as Array<Record<string, unknown>> : [];
+      for (const item of content) {
+        const price = item.price && typeof item.price === "object" ? item.price as Record<string, unknown> : {};
+        const stock = item.stock && typeof item.stock === "object" ? item.stock as Record<string, unknown> : {};
+        products.push({
+          barcode: item.barcode ?? null, title: item.productName ?? item.title ?? item.productMainId ?? "Trendyol ürünü",
+          product_url: item.productUrl ?? null, content_id: item.contentId ?? null,
+          sale_price: price.salePrice ?? null, list_price: price.listPrice ?? null,
+          stock_quantity: stock.quantity ?? null, commission: item.commission ?? null,
+          on_sale: item.onSale ?? null, currency: "TRY",
+        });
+      }
+      if (content.length < 100) break;
+      await delay(220);
+    }
+    return json(200, { count: products.length, truncated: products.length >= 1000, products });
+  }
+
   if (action !== "orders" || req.method !== "GET") return json(400, { error: "unsupported_action" });
   const startDate = Number(params.get("startDate")), endDate = Number(params.get("endDate")), now = Date.now();
   const maxWindow = 14 * 24 * 60 * 60 * 1000;
