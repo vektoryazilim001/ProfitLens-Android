@@ -121,7 +121,7 @@ public class MainActivity extends Activity {
         String[] ids={"calc","saved","research","settings"};
         String[] titles={tr("Hesapla","Calculate"),tr("Kayıtlar","Saved"),tr("Pazar","Market"),tr("Ayarlar","Settings")};
         String[] icons={"◈","▤","⌕","⚙"};
-        for(int i=0;i<3;i++){
+        for(int i=0;i<ids.length;i++){
             String id=ids[i];LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(5));
             if(tab.equals(id))item.setBackground(bg(LIGHT,13));
             add(item,center(icons[i],21,tab.equals(id)?PRIMARY:MUTED,true));
@@ -141,7 +141,7 @@ public class MainActivity extends Activity {
         LinearLayout hero=column();hero.setBackground(gradient(0xff292b68,0xff111b36,22));hero.setElevation(dp(14));hero.setTranslationZ(dp(2));pad(hero,20);add(body,hero);
         add(hero,label(tr("TAHMİNİ SATIŞ KATKISI","ESTIMATED SALE CONTRIBUTION"),11,0xffc8c5ff,true));
         gap(hero,5);result=label("—",36,WHITE,true);add(hero,result);
-        heroCaption=label(tr("Vergi ve genel giderler hariç","Excludes tax and overhead"),12,0xffd8d6ff,false);add(hero,heroCaption);
+        heroCaption=label(tr("Girilen tüm giderlerden sonraki net katkı","Net contribution after all entered costs"),12,0xffd8d6ff,false);add(hero,heroCaption);
         gap(hero,14);bar=new SegmentBar();hero.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
         gap(hero,5);add(hero,label(tr("Maliyet · Komisyon · Diğer giderler · Katkı","Cost · Commission · Other costs · Contribution"),11,0xffd8d6ff,false));
         gap(hero,12);LinearLayout pair=row();add(hero,pair);
