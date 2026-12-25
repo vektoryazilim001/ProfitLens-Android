@@ -547,8 +547,8 @@ public class MainActivity extends Activity {
     void exportFile(boolean csv){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(csv?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,csv?"profitlens.csv":"profitlens-backup.json");startActivityForResult(i,csv?EXPORT+2:EXPORT);}
     String csvCell(String s){if(s.matches("^[=+@\\-\\t\\r].*"))s="'"+s;return "\""+s.replace("\"","\"\"")+"\"";}
     String csv(){
-        StringBuilder b=new StringBuilder("name,currency,cost,price,fee,shipping,extra,reserve,target\n");
-        String[] keys={"name","currency","cost","price","fee","shipping","extra","reserve","target"};
+        StringBuilder b=new StringBuilder("name,currency,cost,price,fee,shipping,advertising,tax,extra,reserve,target\n");
+        String[] keys={"name","currency","cost","price","fee","shipping","advertising","tax","extra","reserve","target"};
         for(int i=0;i<records.length();i++){JSONObject o=records.optJSONObject(i);if(o==null)continue;for(int k=0;k<keys.length;k++){if(k>0)b.append(",");b.append(csvCell(o.optString(keys[k])));}b.append("\n");}return b.toString();
     }
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
@@ -563,8 +563,8 @@ public class MainActivity extends Activity {
                 }
                 JSONArray incoming=new JSONArray(raw);
                 for(int i=0;i<incoming.length();i++){JSONObject o=incoming.getJSONObject(i);if(o.optString("name").trim().isEmpty()||!java.util.Arrays.asList("TRY","USD","EUR","GBP").contains(o.optString("currency")))throw new Exception();
-                    for(String k:new String[]{"cost","price","fee","shipping","extra","reserve","target"}){double v=o.getDouble(k);if(!Double.isFinite(v)||v<0)throw new Exception();}
-                    if(o.getDouble("price")<=0||o.getDouble("fee")>=100||o.getDouble("target")>=100)throw new Exception();
+                    for(String k:new String[]{"cost","price","fee","shipping","advertising","tax","extra","reserve","target"}){double v=o.optDouble(k,0);if(!Double.isFinite(v)||v<0)throw new Exception();}
+                    if(o.getDouble("price")<=0||o.getDouble("fee")>=100||o.optDouble("tax",0)>=100||o.getDouble("target")>=100)throw new Exception();
                 }
                 new AlertDialog.Builder(this).setTitle(tr("Yedeği yükle","Import backup")).setMessage(tr("Yedekteki hesaplar mevcut kayıtlara eklensin mi?","Add backup calculations to existing records?"))
                     .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Ekle","Add"),(d,w)->{
