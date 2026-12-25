@@ -54,7 +54,11 @@ async function loadRecords(){
   localStorage.setItem(cacheKey,JSON.stringify(state.records));
   setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
   renderDashboard();renderRecords();
-  const unsynced=state.records.filter(r=>!remote.some(x=>x.id===r.id));
+  const remoteById=new Map(remote.filter(r=>r?.id).map(r=>[r.id,r]));
+  const unsynced=state.records.filter(r=>{
+    const server=remoteById.get(r.id);
+    return !server || Number(r.date||0)>Number(server.date||0);
+  });
   if(unsynced.length)await uploadRecords(unsynced,false);
 }
 async function uploadRecords(records,showToast=true){
@@ -144,7 +148,7 @@ $("calc-form").addEventListener("input",calculate);$("calc-form").addEventListen
 $("reset-calc").addEventListener("click",clearCalculator);
 $("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
 $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").addEventListener("click",exportCsv);$("signout-button").addEventListener("click",async()=>{await supabase.auth.signOut();state.records=[];showAuth();toast("Oturum kapatıldı.");});
-supabase.auth.onAuthStateChange(async(event,session)=>{if(session?.user){showApp(session.user);if(event==="SIGNED_IN"||event==="INITIAL_SESSION")await loadRecords();}else if(event==="SIGNED_OUT")showAuth();});
+supabase.auth.onAuthStateChange((event,session)=>{if(event==="SIGNED_OUT")showAuth();else if(event==="SIGNED_IN"&&session?.user&&!state.user){showApp(session.user);loadRecords();}});
 const {data:{session}}=await supabase.auth.getSession();
 if(session?.user){showApp(session.user);await loadRecords();}else showAuth();
 clearCalculator();
