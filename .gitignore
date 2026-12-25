@@ -1,0 +1,35 @@
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+
+# Local and environment secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Android signing and local configuration
+local.properties
+keystore.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.mobileprovision
+/app/release/
+/app/debug/
+/app/google-services.json
+
+# Supabase local state
+supabase/.temp/
+
+# IDE and operating system files
+.DS_Store
+Thumbs.db
