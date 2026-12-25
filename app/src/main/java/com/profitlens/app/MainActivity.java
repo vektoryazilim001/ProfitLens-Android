@@ -138,7 +138,7 @@ public class MainActivity extends Activity {
     void calculator(){
         add(body,label(editing==null?tr("Kâr hesaplayıcı","Profit calculator"):tr("Kaydı düzenle","Edit record"),27,INK,true));
         add(body,label(tr("Her satışta elinizde kalan tutarı hesaplayın.","Calculate the amount left from each sale."),14,MUTED,false));gap(body,16);
-        LinearLayout hero=column();hero.setBackground(bg(DARK,22));pad(hero,20);add(body,hero);
+        LinearLayout hero=column();hero.setBackground(gradient(0xff292b68,0xff111b36,22));hero.setElevation(dp(14));hero.setTranslationZ(dp(2));pad(hero,20);add(body,hero);
         add(hero,label(tr("TAHMİNİ SATIŞ KATKISI","ESTIMATED SALE CONTRIBUTION"),11,0xffc8c5ff,true));
         gap(hero,5);result=label("—",36,WHITE,true);add(hero,result);
         heroCaption=label(tr("Vergi ve genel giderler hariç","Excludes tax and overhead"),12,0xffd8d6ff,false);add(hero,heroCaption);
