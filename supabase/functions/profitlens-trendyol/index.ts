@@ -96,6 +96,7 @@ Deno.serve(async (req: Request) => {
     catch { return json(503, { error: "credential_decryption_failed" }); }
     const basic = btoa(credentials.api_key + ":" + credentials.api_secret);
     const products: Array<Record<string, unknown>> = [];
+    let contentCount = 0, totalElements = 0;
     for (let page = 0; page < 10; page++) {
       const query = new URLSearchParams({ size: "100", page: String(page) });
       const endpoint = "https://apigw.trendyol.com/integration/product/sellers/" +
@@ -110,21 +111,28 @@ Deno.serve(async (req: Request) => {
       let data: Record<string, unknown>;
       try { data = await response.json(); } catch { return json(502, { error: "trendyol_invalid_response" }); }
       const content = Array.isArray(data.content) ? data.content as Array<Record<string, unknown>> : [];
+      contentCount += content.length;
+      totalElements = Number(data.totalElements || totalElements || content.length);
       for (const item of content) {
-        const price = item.price && typeof item.price === "object" ? item.price as Record<string, unknown> : {};
-        const stock = item.stock && typeof item.stock === "object" ? item.stock as Record<string, unknown> : {};
-        products.push({
-          barcode: item.barcode ?? null, title: item.productName ?? item.title ?? item.productMainId ?? "Trendyol ürünü",
-          product_url: item.productUrl ?? null, content_id: item.contentId ?? null,
-          sale_price: price.salePrice ?? null, list_price: price.listPrice ?? null,
-          stock_quantity: stock.quantity ?? null, commission: item.commission ?? null,
-          on_sale: item.onSale ?? null, currency: "TRY",
-        });
+        const variants = Array.isArray(item.variants) ? item.variants as Array<Record<string, unknown>> : [];
+        for (const variant of variants) {
+          const price = variant.price && typeof variant.price === "object" ? variant.price as Record<string, unknown> : {};
+          const stock = variant.stock && typeof variant.stock === "object" ? variant.stock as Record<string, unknown> : {};
+          products.push({
+            barcode: variant.barcode ?? null, title: item.title ?? "Trendyol ürünü",
+            product_url: variant.productUrl ?? null, content_id: item.contentId ?? null,
+            sale_price: price.salePrice ?? null, list_price: price.listPrice ?? null,
+            customer_price: price.priceSeenByCustomer ?? null,
+            stock_quantity: stock.quantity ?? null, commission: variant.commission ?? null,
+            stock_code: variant.stockCode ?? null, on_sale: variant.onSale ?? null, currency: "TRY",
+          });
+        }
       }
       if (content.length < 100) break;
       await delay(220);
     }
-    return json(200, { count: products.length, truncated: products.length >= 1000, products });
+    return json(200, { count: products.length, content_count: contentCount,
+      total_elements: totalElements, truncated: totalElements > contentCount, products });
   }
 
   if (action !== "orders" || req.method !== "GET") return json(400, { error: "unsupported_action" });
@@ -167,10 +175,10 @@ Deno.serve(async (req: Request) => {
     for (const item of content) {
       const lines = Array.isArray(item.lines) ? item.lines as Array<Record<string, unknown>> : [];
       orders.push({ shipment_package_id: item.shipmentPackageId ?? null, order_number: item.orderNumber ?? null,
-        status: item.status ?? null, order_date: item.orderDate ?? null, last_modified: item.packageLastModifiedDate ?? null,
-        total_price: item.totalPrice ?? null, currency: item.currencyCode ?? "TRY", line_count: lines.length,
+        status: item.status ?? null, order_date: item.orderDate ?? null, last_modified: item.lastModifiedDate ?? item.packageLastModifiedDate ?? null,
+        total_price: item.packageTotalPrice ?? item.totalPrice ?? null, currency: item.currencyCode ?? "TRY", line_count: lines.length,
         items: lines.slice(0, 50).map((line) => ({ product_name: typeof line.productName === "string" ? line.productName.slice(0, 180) : null,
-          barcode: typeof line.barcode === "string" ? line.barcode.slice(0, 80) : null, quantity: Number(line.quantity || 0), price: line.price ?? null })) });
+          barcode: typeof line.barcode === "string" ? line.barcode.slice(0, 80) : null, quantity: Number(line.quantity || 0), price: line.lineUnitPrice ?? line.lineGrossAmount ?? null })) });
     }
     if (content.length === 0 || page + 1 >= totalPages) break;
     if (page === 49) truncated = totalElements > orders.length;
