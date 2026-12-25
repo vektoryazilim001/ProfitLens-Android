@@ -1,0 +1,11 @@
+{
+  "name": "profitlens-web-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "playwright": "1.57.0"
+  }
+}
