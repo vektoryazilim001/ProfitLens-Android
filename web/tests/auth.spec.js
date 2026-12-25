@@ -21,7 +21,7 @@ test.beforeEach(async ({page})=>{
   await page.route("https://esm.sh/@supabase/supabase-js@2.57.4",route=>route.fulfill({status:200,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:mockModule}));
   await page.goto("/");
   await page.waitForFunction(()=>Boolean(window.__plMock));
-  await page.waitForTimeout(100);
+  await page.waitForFunction(()=>window.__profitlensReady===true);
 });
 
 test("signup, password visibility, confirmation resend and actionable login errors",async({page})=>{
