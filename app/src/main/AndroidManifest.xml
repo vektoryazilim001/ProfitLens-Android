@@ -18,5 +18,6 @@
                 <data android:scheme="profitlens" android:host="auth"/>
             </intent-filter>
         </activity>
+        <activity android:name=".ResearchActivity" android:exported="false" />
     </application>
 </manifest>
