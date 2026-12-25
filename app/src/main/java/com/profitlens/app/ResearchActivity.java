@@ -32,7 +32,7 @@ public class ResearchActivity extends Activity {
     private void gap(LinearLayout p,int n){p.addView(new View(this),new LinearLayout.LayoutParams(1,dp(n)));}
     private LinearLayout card(){LinearLayout c=column();c.setBackground(shape(SURFACE,18));c.setElevation(dp(8));c.setPadding(dp(16),dp(16),dp(16),dp(16));return c;}
     private TextView button(String label,int color,Runnable action){TextView v=text(label,14,TEXT,true);v.setGravity(Gravity.CENTER);v.setBackground(shape(color,12));v.setPadding(dp(14),dp(13),dp(14),dp(13));v.setOnClickListener(w->action.run());return v;}
-    private EditText field(String hint,boolean numeric){EditText e=new EditText(this);e.setSingleLine(!numeric);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(12),dp(10),dp(12),dp(10));e.setBackground(shape(0xff202c41,10));if(numeric)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);return e;}
+    private EditText field(String hint,boolean numeric){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(12),dp(10),dp(12),dp(10));e.setBackground(shape(0xff202c41,10));if(numeric)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);return e;}
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
