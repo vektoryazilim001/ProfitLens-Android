@@ -96,7 +96,7 @@ final class SupabaseApi {
     }
 
     static void signOut(String accessToken) throws Exception {
-        requestRaw("/auth/v1/logout", "POST", accessToken, null, null);
+        requestRaw("/auth/v1/logout?scope=local", "POST", accessToken, null, null);
     }
 
     private static JSONObject credentials(String email, String password) throws Exception {
