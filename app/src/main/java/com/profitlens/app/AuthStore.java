@@ -30,7 +30,7 @@ final class AuthStore {
         }
     }
     JSONObject load() {
-        synchronized (SESSION_LOCK) { return loadUnlocked(); }
+        return loadUnlocked();
     }
     private JSONObject loadUnlocked() {
         try {
