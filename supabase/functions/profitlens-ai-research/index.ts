@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
 };
 function json(status: number, body: unknown) { return new Response(JSON.stringify(body), { status, headers: cors }); }
@@ -13,7 +13,7 @@ function finite(value: unknown, min = 0, max = 1_000_000_000): value is number {
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (!["GET", "POST"].includes(req.method)) return json(405, { error: "method_not_allowed" });
   const authHeader = req.headers.get("Authorization");
   if (!authHeader?.startsWith("Bearer ")) return json(401, { error: "missing_bearer_token" });
   const url = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY");
@@ -26,6 +26,25 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: authError } = await auth.auth.getUser();
   if (authError || !userData.user) return json(401, { error: "invalid_session" });
   const userId = userData.user.id;
+  const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  if (req.method === "GET") {
+    const productId = new URL(req.url).searchParams.get("product_id") || "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(productId)) {
+      return json(400, { error: "valid_product_id_required" });
+    }
+    const { data: product, error: productError } = await service.from("tracked_products")
+      .select("id").eq("id", productId).eq("user_id", userId).maybeSingle();
+    if (productError) return json(500, { error: "product_lookup_failed" });
+    if (!product) return json(404, { error: "tracked_product_not_found" });
+    const { data, error } = await service.from("competitor_observations")
+      .select("id,marketplace,price,currency,source_url,source_type,observed_at")
+      .eq("tracked_product_id", productId).eq("user_id", userId)
+      .order("observed_at", { ascending: false }).limit(100);
+    if (error) return json(500, { error: "observations_read_failed" });
+    return json(200, { observations: data ?? [] });
+  }
+
   let body: Record<string, unknown>;
   try {
     const raw = await req.text();
@@ -57,7 +76,6 @@ Deno.serve(async (req: Request) => {
     safeCompetitors.push({ marketplace: candidate.marketplace.slice(0, 60), price: candidate.price, ...(sourceUrl ? { url: sourceUrl } : {}) });
   }
 
-  const service = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: product, error: productError } = await service.from("tracked_products")
     .select("id,user_id,marketplace,product_url,title,currency").eq("id", productId).eq("user_id", userId).maybeSingle();
   if (productError) return json(500, { error: "product_lookup_failed" });
@@ -108,6 +126,15 @@ Deno.serve(async (req: Request) => {
     report = JSON.parse(textParts.join("\n"));
     if (typeof report.summary !== "string" || !Array.isArray(report.opportunities) || !Array.isArray(report.risks)) throw new Error();
   } catch { return json(502, { error: "ai_report_invalid" }); }
+
+  if (safeCompetitors.length > 0) {
+    const observations = safeCompetitors.map((item) => ({
+      user_id: userId, tracked_product_id: productId, marketplace: item.marketplace,
+      price: item.price, currency: "TRY", source_url: item.url ?? null, source_type: "manual",
+    }));
+    const { error: observationError } = await service.from("competitor_observations").insert(observations);
+    if (observationError) return json(500, { error: "observations_save_failed" });
+  }
 
   const { data: saved, error: saveError } = await service.from("research_reports").insert({
     user_id: userId, tracked_product_id: productId, marketplace: product.marketplace,
