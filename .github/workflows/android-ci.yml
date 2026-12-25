@@ -32,6 +32,14 @@ jobs:
           packages: platform-tools
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check supabase/functions/profitlens-products/index.ts
+          deno check supabase/functions/profitlens-ai-research/index.ts
+          deno check supabase/functions/profitlens-trendyol/index.ts
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build and run unit tests
