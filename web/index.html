@@ -15,14 +15,14 @@
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
   <main id="auth-view" class="auth-layout">
     <section class="auth-brand">
-      <div class="brand-mark">P</div>
+      <div class="brand-emblem" aria-label="ProfitLens"><svg viewBox="0 0 100 100" role="img" aria-hidden="true"><defs><linearGradient id="plg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8d2ff"/><stop offset=".48" stop-color="#8e7cff"/><stop offset="1" stop-color="#39d8c3"/></linearGradient></defs><circle class="emblem-orbit orbit-a" cx="50" cy="50" r="39"/><circle class="emblem-orbit orbit-b" cx="50" cy="50" r="31"/><path class="emblem-core" d="M34 69V31h19c12 0 19 6 19 16S65 63 53 63H45v6H34Zm11-16h8c5 0 8-2 8-6s-3-6-8-6h-8v12Z"/><path class="emblem-spark" d="M72 23l2.5 6.5L81 32l-6.5 2.5L72 41l-2.5-6.5L63 32l6.5-2.5L72 23Z"/></svg></div>
       <div class="eyebrow">VEKTÖR YAZILIM & TASARIM</div>
       <h1>Profit<span>Lens</span></h1>
       <p class="brand-subtitle"><span>SATIŞ ANALİZÖRÜ</span><i></i></p><div class="motion-words" aria-label="Kâr, analiz, büyüme"><span>KÂR</span><b>·</b><span>ANALİZ</span><b>·</b><span>BÜYÜME</span></div>
-      <p class="brand-copy">Kârlılığınızı görün. Maliyetlerinizi anlayın. Daha doğru kararlar alın.</p>
+      <p class="brand-copy">Satışın arkasındaki gerçek kârlılığı keşfedin. Veriye dayalı kararlarla işinizi büyütün.</p><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span>PERFORMANS ÖNİZLEMESİ</span><span class="visual-live">● CANLI</span></div><div class="visual-metrics"><div><small>NET KATKI</small><strong>+24,8%</strong></div><div><small>MARJ ANALİZİ</small><strong>OPTİMİZE</strong></div></div><svg class="performance-chart" viewBox="0 0 520 130" preserveAspectRatio="none"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9c8dff" stop-opacity=".32"/><stop offset="1" stop-color="#9c8dff" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8 L520 130 L0 130Z"/><path class="chart-line" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8"/><circle cx="520" cy="8" r="4" class="chart-point"/></svg><div class="visual-foot"><span>ÜRÜN EKONOMİSİ</span><span>ANALİZ · ÖNGÖRÜ · BÜYÜME</span></div></div>
       <div class="auth-proof"><span class="pulse"></span> Mobil uygulamayla aynı ProfitLens hesabı</div>
     </section>
-    <section class="auth-card">
+    <section class="auth-card"><div class="auth-card-heading"><span class="eyebrow">HESABINIZA GÜVENLİ ERİŞİM</span><h2 id="auth-heading">Tekrar hoş geldiniz</h2><p id="auth-subheading">Kârlılık panelinize devam etmek için giriş yapın.</p></div>
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" aria-pressed="true" data-auth-mode="login">Giriş yap</button>
         <button type="button" class="auth-tab" aria-pressed="false" data-auth-mode="signup">Hesap oluştur</button>
@@ -31,10 +31,10 @@
         <label for="email">E-posta adresi</label>
         <input id="email" type="email" autocomplete="email" placeholder="ornek@eposta.com" required />
         <label for="password">Şifre</label>
-        <input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="En az 8 karakter" required />
+        <div class="password-field"><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Şifreniz" required /><button id="toggle-password" class="password-toggle" type="button" aria-label="Şifreyi göster" aria-pressed="false">Göster</button></div>
         <button id="auth-submit" class="primary-button full-button" type="submit">Giriş yap <span>→</span></button>
       </form>
-      <button id="forgot-password" class="text-button">Şifremi unuttum</button>
+      <div class="auth-utilities"><button id="forgot-password" class="text-button" type="button">Şifremi unuttum</button><button id="resend-confirmation" class="text-button hidden" type="button">Doğrulama e-postasını tekrar gönder</button></div><section id="reset-panel" class="reset-panel hidden"><h3>Yeni şifre belirleyin</h3><p>Hesabınız için yeni bir şifre oluşturun.</p><form id="reset-form"><label for="new-password">Yeni şifre</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" placeholder="En az 8 karakter" required/><button class="primary-button full-button" type="submit">Şifreyi güncelle <span>→</span></button></form></section>
       <p id="auth-message" class="form-message" aria-live="polite"></p>
       <div class="auth-footnote">Güvenli oturum · Kişisel hesap verileri RLS ile korunur</div>
     </section>
@@ -135,6 +135,8 @@
     // Keep the login/signup switch responsive even while the Supabase module loads.
     (() => {
       const tabs = [...document.querySelectorAll("[data-auth-mode]")];
+      const heading = document.getElementById("auth-heading");
+      const subheading = document.getElementById("auth-subheading");
       const submit = document.getElementById("auth-submit");
       const password = document.getElementById("password");
       const forgot = document.getElementById("forgot-password");
@@ -147,6 +149,8 @@
           item.setAttribute("aria-pressed", String(active));
         });
         submit.innerHTML = signup ? "Hesap oluştur <span>→</span>" : "Giriş yap <span>→</span>";
+        heading.textContent = signup ? "ProfitLens’e katılın" : "Tekrar hoş geldiniz";
+        subheading.textContent = signup ? "Hesabınızı oluşturun ve kârlılığınızı yönetin." : "Kârlılık panelinize devam etmek için giriş yapın.";
         password.autocomplete = signup ? "new-password" : "current-password";
         forgot.classList.toggle("hidden", signup);
         message.textContent = "";
