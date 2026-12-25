@@ -133,14 +133,42 @@ function exportCsv(){
 }
 function clearCalculator(){state.editingId=null;$("calc-form").reset();$("currency").value="TRY";for(const k of fields)$(k).value=({price:1000,cost:500,fee:15,shipping:45,advertising:20,tax:0,extra:0,reserve:0,target:20})[k];$("calc-message").textContent="";calculate();}
 async function handleAuth(mode,email,password){
-  setMessage("auth-message","İşlem yapılıyor…");
-  const result=mode==="signup"?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});
-  if(result.error){setMessage("auth-message",result.error.message,true);return;}
-  if(mode==="signup"&&!result.data.session){setMessage("auth-message","Hesap oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açın.");return;}
-  if(result.data.session){showApp(result.data.user);await loadRecords();}
+  const submit=$("auth-submit");
+  submit.disabled=true;
+  submit.textContent=mode==="signup"?"Hesap oluşturuluyor…":"Giriş yapılıyor…";
+  setMessage("auth-message",mode==="signup"?"Hesabınız güvenli şekilde oluşturuluyor…":"Oturum açılıyor…");
+  try{
+    const result=mode==="signup"
+      ?await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}})
+      :await supabase.auth.signInWithPassword({email,password});
+    if(result.error){
+      const message=result.error.message||"Kimlik doğrulama tamamlanamadı.";
+      const lower=message.toLowerCase();
+      const friendly=lower.includes("already registered")?"Bu e-posta adresiyle zaten bir hesap var. Giriş yapmayı deneyin.":lower.includes("password")?"Şifre en az 8 karakter olmalı.":message;
+      setMessage("auth-message",friendly,true);
+      return;
+    }
+    if(mode==="signup"&&!result.data.session){
+      setMessage("auth-message","Hesabınız oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açarak kaydı tamamlayın. E-posta gelmezse spam klasörünü kontrol edin.");
+      return;
+    }
+    if(result.data.session){showApp(result.data.user);await loadRecords();}
+  }catch(error){
+    setMessage("auth-message",error?.message||"Bağlantı kurulamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.",true);
+  }finally{
+    submit.disabled=false;
+    const signup=document.querySelector('[data-auth-mode="signup"]').classList.contains("active");
+    submit.innerHTML=signup?'Hesap oluştur <span>→</span>':'Giriş yap <span>→</span>';
+  }
 }
-document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-auth-mode]").forEach(x=>x.classList.toggle("active",x===b));const signup=b.dataset.authMode==="signup";$("auth-submit").innerHTML=signup?'Hesap oluştur <span>→</span>':'Giriş yap <span>→</span>';$("password").autocomplete=signup?"new-password":"current-password";}));
-$("auth-form").addEventListener("submit",async e=>{e.preventDefault();const mode=document.querySelector(".auth-tab.active").dataset.authMode;await handleAuth(mode,$("email").value.trim(),$("password").value);});
+$("auth-form").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const mode=document.querySelector(".auth-tab.active").dataset.authMode;
+  const email=$("email").value.trim();
+  const password=$("password").value;
+  if(!email||!password){setMessage("auth-message","E-posta ve şifre alanlarını doldurun.",true);return;}
+  await handleAuth(mode,email,password);
+});
 $("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);return;}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.",!!error);});
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
