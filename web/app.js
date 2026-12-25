@@ -1,0 +1,150 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+
+const SUPABASE_URL = "https://viiyfnexmxdacoywwedc.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RntdU5tnK7YcCQCP7kROKw_Nyprkue0";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+});
+
+const $ = (id) => document.getElementById(id);
+const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY" };
+const fields = ["cost","price","fee","shipping","advertising","tax","extra","reserve","target"];
+const money = (value, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
+const number = (id) => Math.max(0, Number($(id).value)||0);
+const escapeHtml = (value) => String(value??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const profit = (r) => r.price*(1-r.fee/100-r.tax/100)-r.cost-r.shipping-r.advertising-r.extra-r.reserve;
+const margin = (r) => r.price>0 ? profit(r)/r.price*100 : 0;
+const recordFromForm = () => ({name:$("product-name").value.trim(),currency:$("currency").value,date:Date.now(),...Object.fromEntries(fields.map(k=>[k,number(k)]))});
+const toast = (message) => {const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);};
+const setMessage = (id,message,error=false) => {const el=$(id);el.textContent=message;el.style.color=error?"#ff9aaa":"#f4c778";};
+const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
+
+function showPage(page){
+  state.page=page;
+  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+  $("page-"+page).classList.remove("hidden");
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"]};
+  $("page-kicker").textContent=labels[page][0];$("page-title").textContent=labels[page][1];
+  if(page==="records")renderRecords();
+}
+function showApp(user){
+  state.user=user;
+  $("auth-view").classList.add("hidden");$("app-view").classList.remove("hidden");
+  $("user-email").textContent=user.email||"ProfitLens hesabı";
+  $("user-avatar").textContent=(user.email||"P").slice(0,1).toUpperCase();
+  showPage(state.page);
+}
+function showAuth(){
+  state.user=null;$("app-view").classList.add("hidden");$("auth-view").classList.remove("hidden");
+}
+async function loadRecords(){
+  if(!state.user)return;
+  setSyncLabel("Bulut kayıtları yükleniyor…",true);
+  const cacheKey="profitlens_web_records_"+state.user.id;
+  let local=[];
+  try{local=JSON.parse(localStorage.getItem(cacheKey)||"[]");}catch{}
+  const {data,error}=await supabase.from("calculation_records").select("record_id,payload,updated_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000);
+  if(error){state.records=local;setSyncLabel("Bulut okunamadı · Yerel önbellek",false);renderDashboard();renderRecords();toast("Bulut kayıtları yüklenemedi: "+error.message);return;}
+  const remote=(data||[]).map(row=>row.payload).filter(Boolean);
+  const merged=new Map();
+  for(const r of local)if(r?.id)merged.set(r.id,r);
+  for(const r of remote)if(r?.id){const old=merged.get(r.id);if(!old||Number(r.date||0)>=Number(old.date||0))merged.set(r.id,r);}
+  state.records=[...merged.values()].sort((a,b)=>Number(b.date||0)-Number(a.date||0));
+  localStorage.setItem(cacheKey,JSON.stringify(state.records));
+  setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
+  renderDashboard();renderRecords();
+  const unsynced=state.records.filter(r=>!remote.some(x=>x.id===r.id));
+  if(unsynced.length)await uploadRecords(unsynced,false);
+}
+async function uploadRecords(records,showToast=true){
+  if(!state.user||!records.length)return;
+  const rows=records.map(r=>({user_id:state.user.id,record_id:r.id,payload:r,updated_at:new Date(Number(r.date)||Date.now()).toISOString()}));
+  const {error}=await supabase.from("calculation_records").upsert(rows,{onConflict:"user_id,record_id"});
+  if(error){setSyncLabel("Eşitleme bekliyor",false);if(showToast)toast("Buluta kaydedilemedi: "+error.message);return false;}
+  localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
+  setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
+  if(showToast)toast("Kayıt buluta eşitlendi.");
+  return true;
+}
+function renderDashboard(){
+  const list=state.records;
+  $("metric-count").textContent=list.length;
+  $("metric-margin").textContent=list.length?(list.reduce((sum,r)=>sum+margin(r),0)/list.length).toFixed(1).replace(".",",")+"%":"—";
+  $("metric-profitable").textContent=list.filter(r=>profit(r)>0).length;
+  const recent=list.slice(0,5);
+  $("recent-records").innerHTML=recent.length?recent.map(r=>\`<div class="recent-item"><div><strong>\${escapeHtml(r.name)}</strong><small>\${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")} · \${escapeHtml(r.currency||"TRY")}</small></div><div class="recent-profit \${profit(r)>=0?"positive":"negative"}">\${money(profit(r),r.currency||"TRY")}</div><div class="recent-margin">\${margin(r).toFixed(1).replace(".",",")}%</div></div>\`).join(""):'<div class="empty-state">Henüz kayıtlı hesap yok. İlk hesabını oluştur.</div>';
+}
+function renderRecords(){
+  const q=$("record-search").value.trim().toLocaleLowerCase("tr-TR"),filter=$("record-filter").value,sort=$("record-sort").value;
+  let rows=state.records.filter(r=>(r.name||"").toLocaleLowerCase("tr-TR").includes(q));
+  if(filter==="profit")rows=rows.filter(r=>profit(r)>0);
+  if(filter==="loss")rows=rows.filter(r=>profit(r)<=0);
+  if(filter==="margin")rows=rows.filter(r=>margin(r)>=20);
+  rows.sort((a,b)=>sort==="profit"?profit(b)-profit(a):sort==="margin"?margin(b)-margin(a):sort==="name"?(a.name||"").localeCompare(b.name||"","tr"):Number(b.date||0)-Number(a.date||0));
+  $("records-body").innerHTML=rows.length?rows.map(r=>\`<tr><td><strong>\${escapeHtml(r.name)}</strong><small>\${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>\${money(r.cost,r.currency)}</td><td>\${money(r.price,r.currency)}</td><td class="\${profit(r)>=0?"positive":"negative"}">\${money(profit(r),r.currency)}</td><td>\${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="\${escapeHtml(r.id)}">Düzenle</button></td></tr>\`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
+  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecord(b.dataset.edit)));
+}
+function calculate(){
+  const r=recordFromForm(),p=profit(r),m=r.price>0?p/r.price*100:0;
+  const gross=r.price-r.cost,expenses=r.cost+r.price*(r.fee+r.tax)/100+r.shipping+r.advertising+r.extra+r.reserve;
+  const denom=1-r.fee/100-r.tax/100-r.target/100;
+  const target=denom>0?(r.cost+r.shipping+r.advertising+r.extra+r.reserve)/denom:null;
+  $("result-profit").textContent=money(p,r.currency);$("result-profit").style.color=p>=0?"#45d6a4":"#ff7185";
+  $("result-margin").textContent="Net marj "+m.toFixed(1).replace(".",",")+"%";
+  $("result-gross").textContent=money(gross,r.currency);$("result-expenses").textContent=money(expenses,r.currency);
+  $("result-target").textContent=target===null?"Hesaplanamıyor":money(target,r.currency);
+  const parts=[r.cost,r.price*r.fee/100+r.price*r.tax/100,r.shipping,r.advertising+r.extra+r.reserve],total=parts.reduce((a,b)=>a+b,0)||1;
+  ["bar-cost","bar-fee","bar-shipping","bar-other"].forEach((id,i)=>$(id).style.width=(parts[i]/total*100)+"%");
+  $("breakdown-total").textContent=money(total,r.currency);
+}
+function editRecord(id){
+  const r=state.records.find(x=>x.id===id);if(!r)return;
+  state.editingId=id;showPage("calculator");
+  $("product-name").value=r.name||"";$("currency").value=r.currency||"TRY";
+  for(const k of fields)$(k).value=Number(r[k]||0);
+  $("calc-message").textContent="Kayıt düzenleniyor. Kaydettiğinizde diğer cihazlarla eşitlenir.";
+  calculate();
+}
+async function saveCalculation(event){
+  event.preventDefault();if(!state.user)return;
+  const r=recordFromForm();
+  if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.target>=100){setMessage("calc-message","Ürün adı, satış fiyatı ve yüzde alanlarını kontrol edin.",true);return;}
+  r.id=state.editingId||crypto.randomUUID();
+  const old=state.records.findIndex(x=>x.id===r.id);
+  if(old>=0)state.records.splice(old,1);
+  state.records.unshift(r);state.editingId=null;
+  localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
+  renderDashboard();renderRecords();calculate();
+  const ok=await uploadRecords([r]);
+  setMessage("calc-message",ok?"Hesap kaydedildi ve bulutla eşitlendi.":"Hesap yerel olarak saklandı; bulut eşitlemesi bekliyor.",!ok);
+  showPage("records");
+}
+function exportCsv(){
+  if(!state.records.length){toast("Dışa aktarılacak kayıt yok.");return;}
+  const cols=["name","currency","date",...fields,"net_contribution","net_margin"];
+  const lines=[cols.join(";"),...state.records.map(r=>cols.map(k=>{const v=k==="net_contribution"?profit(r):k==="net_margin"?margin(r):r[k]??"";return '"'+String(v).replace(/"/g,'""')+'"';}).join(";"))];
+  const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="profitlens-hesaplar.csv";a.click();URL.revokeObjectURL(a.href);
+}
+function clearCalculator(){state.editingId=null;$("calc-form").reset();$("currency").value="TRY";for(const k of fields)$(k).value=({price:1000,cost:500,fee:15,shipping:45,advertising:20,tax:0,extra:0,reserve:0,target:20})[k];$("calc-message").textContent="";calculate();}
+async function handleAuth(mode,email,password){
+  setMessage("auth-message","İşlem yapılıyor…");
+  const result=mode==="signup"?await supabase.auth.signUp({email,password}):await supabase.auth.signInWithPassword({email,password});
+  if(result.error){setMessage("auth-message",result.error.message,true);return;}
+  if(mode==="signup"&&!result.data.session){setMessage("auth-message","Hesap oluşturuldu. E-posta adresinize gelen doğrulama bağlantısını açın.");return;}
+  if(result.data.session){showApp(result.data.user);await loadRecords();}
+}
+document.querySelectorAll("[data-auth-mode]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-auth-mode]").forEach(x=>x.classList.toggle("active",x===b));const signup=b.dataset.authMode==="signup";$("auth-submit").innerHTML=signup?'Hesap oluştur <span>→</span>':'Giriş yap <span>→</span>';$("password").autocomplete=signup?"new-password":"current-password";}));
+$("auth-form").addEventListener("submit",async e=>{e.preventDefault();const mode=document.querySelector(".auth-tab.active").dataset.authMode;await handleAuth(mode,$("email").value.trim(),$("password").value);});
+$("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);return;}const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:location.origin});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.",!!error);});
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
+$("calc-form").addEventListener("input",calculate);$("calc-form").addEventListener("submit",saveCalculation);
+$("reset-calc").addEventListener("click",clearCalculator);
+$("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
+$("sync-button").addEventListener("click",()=>loadRecords());$("export-button").addEventListener("click",exportCsv);$("signout-button").addEventListener("click",async()=>{await supabase.auth.signOut();state.records=[];showAuth();toast("Oturum kapatıldı.");});
+supabase.auth.onAuthStateChange(async(event,session)=>{if(session?.user){showApp(session.user);if(event==="SIGNED_IN"||event==="INITIAL_SESSION")await loadRecords();}else if(event==="SIGNED_OUT")showAuth();});
+const {data:{session}}=await supabase.auth.getSession();
+if(session?.user){showApp(session.user);await loadRecords();}else showAuth();
+clearCalculator();
