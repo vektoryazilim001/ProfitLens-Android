@@ -143,6 +143,11 @@ final class SupabaseApi {
         return request("/functions/v1/profitlens-ai-research", "POST", accessToken, input, null);
     }
 
+    static JSONObject productObservations(String accessToken, String productId) throws Exception {
+        return request("/functions/v1/profitlens-ai-research?product_id=" + enc(productId),
+            "GET", accessToken, null, null);
+    }
+
     static JSONObject trendyolConnection(String accessToken) throws Exception {
         return request("/functions/v1/profitlens-trendyol?action=connection", "GET", accessToken, null, null);
     }
