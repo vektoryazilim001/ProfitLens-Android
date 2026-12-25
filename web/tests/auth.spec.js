@@ -67,7 +67,7 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await expect(page.locator("#product-name")).toHaveValue("Test kulaklık");
   await page.locator("#reset-calc").click();
   await page.locator('[data-page="overview"]').click();
-  await page.locator('[data-go="calculator"]').click();
+  await page.getByRole("button",{name:"+ Yeni hesap oluştur"}).click();
   await page.locator("#product-name").fill("Yeni ürün");
   await page.locator("#calc-form button[type=submit]").click();
   await page.locator("#record-search").fill("Yeni");
