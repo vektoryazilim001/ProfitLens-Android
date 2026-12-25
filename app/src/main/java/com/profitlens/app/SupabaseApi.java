@@ -191,16 +191,21 @@ final class SupabaseApi {
     /** Reads every page so a user's cloud history is not silently capped at 1,000 rows. */
     static JSONArray downloadRecords(String accessToken, String userId) throws Exception {
         JSONArray all = new JSONArray();
-        int offset = 0;
+        String lastRecordId = "";
         while (true) {
             String path = "/rest/v1/calculation_records?select=record_id,payload,updated_at,deleted_at"
                 + "&user_id=eq." + userId
-                + "&order=record_id.asc&limit=" + PAGE_SIZE + "&offset=" + offset;
+                + (lastRecordId.isEmpty() ? "" : "&record_id=gt." + enc(lastRecordId))
+                + "&order=record_id.asc&limit=" + PAGE_SIZE;
             String raw = requestRaw(path, "GET", accessToken, null, null);
             JSONArray page = new JSONArray(raw);
-            for (int i = 0; i < page.length(); i++) all.put(page.getJSONObject(i));
-            if (page.length() < PAGE_SIZE) break;
-            offset += PAGE_SIZE;
+            if (page.length() == 0) break;
+            for (int i = 0; i < page.length(); i++) {
+                JSONObject row = page.getJSONObject(i);
+                all.put(row);
+                lastRecordId = row.optString("record_id", lastRecordId);
+            }
+            if (page.length() < PAGE_SIZE || lastRecordId.isEmpty()) break;
         }
         return all;
     }
