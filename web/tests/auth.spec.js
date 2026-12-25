@@ -1,3 +1,4 @@
+// Browser-level acceptance coverage for every primary auth and workspace action.
 import { test, expect } from "@playwright/test";
 
 const mockModule = String.raw`
