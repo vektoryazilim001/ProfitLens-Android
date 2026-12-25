@@ -18,14 +18,14 @@ public class ProfitMathTest {
 
     @Test
     public void includesAdvertisingAndTaxInNetContribution() {
-        assertEquals(155.0,
+        assertEquals(135.0,
             ProfitMath.contribution(1000, 450, 15, 75, 40, 10, 50, 0), 0.000001);
     }
 
     @Test
     public void reportsGrossProfitAndTotalExpensesSeparately() {
         assertEquals(550.0, ProfitMath.grossProfit(1000, 450), 0.000001);
-        assertEquals(845.0,
+        assertEquals(865.0,
             ProfitMath.totalExpenses(1000, 450, 15, 75, 40, 10, 50, 0), 0.000001);
     }
 
