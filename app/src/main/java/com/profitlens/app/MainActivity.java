@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
         try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
         try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
         if(state!=null){tab=state.getString("tab","calc");editing=state.getString("editing");}
+        else if(getIntent()!=null&&getIntent().hasExtra("open_tab"))tab=getIntent().getStringExtra("open_tab");
         render();
         handleAuthIntent(getIntent());
     }
@@ -329,13 +330,16 @@ public class MainActivity extends Activity {
         if(password.length()<8){toast(tr("Şifre en az 8 karakter olmalı.","Password must be at least 8 characters."));return;}
         toast(tr("Hesap işlemi başlatıldı...","Account request started..."));
         new Thread(()->{try{
-            JSONObject response=create?SupabaseApi.signUp(email,password):SupabaseApi.signIn(email,password);
+            String verifier="",challenge="";
+            if(create){verifier=createVerifier();challenge=challengeFor(verifier);prefs.edit().putString("pkce_verifier",verifier).apply();}
+            JSONObject response=create?SupabaseApi.signUp(email,password,challenge):SupabaseApi.signIn(email,password);
             JSONObject user=response.optJSONObject("user");
             String access=response.optString("access_token"),refresh=response.optString("refresh_token");
             if(access.isEmpty()||refresh.isEmpty()){
                 runOnUiThread(()->toast(tr("Kayıt isteği alındı. E-posta doğrulaması gerekiyorsa gelen kutunuzu kontrol edin.","Signup accepted. If email confirmation is required, check your inbox.")));
                 return;
             }
+            if(create)prefs.edit().remove("pkce_verifier").apply();
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
@@ -519,7 +523,9 @@ public class MainActivity extends Activity {
         }
         new Thread(()->{
             try{
-                SupabaseApi.recoverPassword(email);
+                String verifier=createVerifier(),challenge=challengeFor(verifier);
+                prefs.edit().putString("pkce_verifier",verifier).apply();
+                SupabaseApi.recoverPassword(email,challenge);
                 runOnUiThread(()->toast(tr("E-posta hesabı için sıfırlama bağlantısı gönderildiyse gelen kutunuzu kontrol edin.","If a reset link was sent, check your inbox.")));
             }catch(Exception e){
                 String msg=e.getMessage()==null?"":e.getMessage();
