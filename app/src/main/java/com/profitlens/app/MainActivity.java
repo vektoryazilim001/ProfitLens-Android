@@ -32,7 +32,7 @@ import java.security.SecureRandom;
 import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
-    static final int BG=0xff09111f, WHITE=0xff141f31, INK=0xfff1f5ff, MUTED=0xff9baac2,
+    static final int BG=0xff09111f, SURFACE=0xff141f31, WHITE=0xffffffff, INK=0xfff1f5ff, MUTED=0xff9baac2,
         PRIMARY=0xff8b7cff, DARK=0xff171d3b, LIGHT=0xff292849, GREEN=0xff45d6a4, RED=0xffff7185;
     static final int EXPORT=10, IMPORT=11;
     SharedPreferences prefs;
@@ -64,7 +64,7 @@ public class MainActivity extends Activity {
     TextView button(String text,int color,int textColor,Runnable action){
         TextView v=label(text,15,textColor,true);v.setGravity(Gravity.CENTER);v.setBackground(bg(color,13));v.setMinHeight(dp(48));v.setPadding(dp(12),dp(8),dp(12),dp(8));v.setOnClickListener(w->action.run());return v;
     }
-    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(WHITE,20));l.setElevation(dp(9));l.setTranslationZ(dp(1));pad(l,18);return l;}
+    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(SURFACE,20));l.setElevation(dp(9));l.setTranslationZ(dp(1));pad(l,18);return l;}
     GradientDrawable gradient(int start,int end,float radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});d.setCornerRadius(dp(radius));return d;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -94,7 +94,7 @@ public class MainActivity extends Activity {
     void persist(){prefs.edit().putString("records",records.toString()).putString("deleted_ids",deletedIds.toString()).putString("currency",currency).putString("lang",lang).apply();}
     void render(){
         root=column();root.setBackgroundColor(BG);setContentView(root);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(WHITE);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(SURFACE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(android.os.Build.VERSION.SDK_INT>=30){
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         body=column();body.setPadding(dp(18),dp(8),dp(18),dp(24));scroll.addView(body);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        nav=row();nav.setBackgroundColor(WHITE);nav.setPadding(dp(8),dp(7),dp(8),dp(7));add(root,nav);
+        nav=row();nav.setBackgroundColor(SURFACE);nav.setPadding(dp(8),dp(7),dp(8),dp(7));add(root,nav);
         if(tab.equals("calc")) calculator();else if(tab.equals("saved")) saved();else settings();
         navigation();
     }
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
         add(body,label(tr("Kârlılığı arayın, sıralayın ve karşılaştırın.","Search, sort and compare profitability."),14,MUTED,false));gap(body,14);
         EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(INK);search.setHintTextColor(MUTED);
         search.setHint(tr("Ürün adına göre ara...","Search product name..."));search.setText(savedQuery);
-        search.setBackground(bg(WHITE,13));search.setPadding(dp(14),dp(10),dp(14),dp(10));add(body,search);gap(body,8);
+        search.setBackground(bg(SURFACE,13));search.setPadding(dp(14),dp(10),dp(14),dp(10));add(body,search);gap(body,8);
         Spinner sort=spinner(body,new String[]{tr("En yeni","Newest"),tr("En yüksek net kâr","Highest net profit"),tr("En yüksek marj","Highest margin"),tr("Ürün adı A–Z","Name A–Z")},savedSortMode);
         gap(body,12);LinearLayout list=column();add(body,list);renderSavedList(list);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){savedQuery=s.toString();renderSavedList(list);}public void afterTextChanged(Editable e){}});
