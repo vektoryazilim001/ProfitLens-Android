@@ -89,6 +89,7 @@ Deno.serve(async (req: Request) => {
   if ((recentReports ?? 0) >= 20) return json(429, { error: "ai_hourly_limit_reached", limit: 20 });
 
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
+  const currency = ["TRY", "USD", "EUR", "GBP"].includes(String(body.currency)) ? String(body.currency) : "TRY";
   const inputSnapshot = {
     product: { marketplace: product.marketplace, title: product.title, currency: product.currency },
     financials: { cost, commission, shipping, advertising, tax, other_costs: otherCosts, target_margin: targetMargin },
@@ -130,7 +131,7 @@ Deno.serve(async (req: Request) => {
   if (safeCompetitors.length > 0) {
     const observations = safeCompetitors.map((item) => ({
       user_id: userId, tracked_product_id: productId, marketplace: item.marketplace,
-      price: item.price, currency: "TRY", source_url: item.url ?? null, source_type: "manual",
+      price: item.price, currency, source_url: item.url ?? null, source_type: "manual",
     }));
     const { error: observationError } = await service.from("competitor_observations").insert(observations);
     if (observationError) return json(500, { error: "observations_save_failed" });
