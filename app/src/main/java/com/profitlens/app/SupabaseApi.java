@@ -117,9 +117,9 @@ final class SupabaseApi {
         return request("/auth/v1/token?grant_type=pkce", "POST", null, b, null);
     }
 
-    static String googleOAuthUrl(String verifier, String challenge) throws Exception {
+    static String googleOAuthUrl(String verifier, String challenge, String state) throws Exception {
         return BASE + "/auth/v1/authorize?provider=google&redirect_to=" + enc("profitlens://auth/callback")
-            + "&code_challenge=" + enc(challenge) + "&code_challenge_method=s256";
+            + "&code_challenge=" + enc(challenge) + "&code_challenge_method=s256&state=" + enc(state);
     }
 
     static JSONObject listTrackedProducts(String accessToken) throws Exception {
