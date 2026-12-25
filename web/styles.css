@@ -88,3 +88,5 @@
 @media(max-width:900px){.auth-layout{grid-template-columns:1fr;gap:34px;max-width:560px;padding:36px 22px}.auth-brand{max-width:none}.brand-emblem{width:72px;height:72px;margin-bottom:23px}.brand-emblem svg{width:70px;height:70px}.auth-brand .eyebrow{margin-top:0}.auth-brand h1{font-size:62px}.hero-visual{display:none}.auth-proof{margin-top:20px}}
 @media(max-width:520px){.auth-layout{padding:28px 17px}.auth-brand h1{font-size:54px;letter-spacing:-3.5px}.auth-card{padding:25px 21px}.auth-card-heading h2{font-size:22px}.auth-tabs{margin-bottom:20px}.auth-utilities{align-items:flex-start;flex-direction:column;gap:3px}}
 @media(prefers-reduced-motion:reduce){.brand-emblem *, .auth-brand h1,.motion-words span,.brand-subtitle i:after,.hero-visual,.chart-line,.chart-point{animation:none!important;stroke-dashoffset:0!important}}
+
+.brand-emblem.small{width:42px;height:42px;margin:0;filter:none;flex:0 0 42px}.brand-emblem.small:before{border-radius:13px}.brand-emblem.small svg{width:40px;height:40px}
