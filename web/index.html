@@ -18,14 +18,14 @@
       <div class="brand-mark">P</div>
       <div class="eyebrow">VEKTÖR YAZILIM & TASARIM</div>
       <h1>Profit<span>Lens</span></h1>
-      <p class="brand-subtitle">SATIŞ ANALİZÖRÜ</p>
+      <p class="brand-subtitle"><span>SATIŞ ANALİZÖRÜ</span><i></i></p><div class="motion-words" aria-label="Kâr, analiz, büyüme"><span>KÂR</span><b>·</b><span>ANALİZ</span><b>·</b><span>BÜYÜME</span></div>
       <p class="brand-copy">Kârlılığınızı görün. Maliyetlerinizi anlayın. Daha doğru kararlar alın.</p>
       <div class="auth-proof"><span class="pulse"></span> Mobil uygulamayla aynı ProfitLens hesabı</div>
     </section>
     <section class="auth-card">
       <div class="auth-tabs">
-        <button class="auth-tab active" data-auth-mode="login">Giriş yap</button>
-        <button class="auth-tab" data-auth-mode="signup">Hesap oluştur</button>
+        <button type="button" class="auth-tab active" aria-pressed="true" data-auth-mode="login">Giriş yap</button>
+        <button type="button" class="auth-tab" aria-pressed="false" data-auth-mode="signup">Hesap oluştur</button>
       </div>
       <form id="auth-form">
         <label for="email">E-posta adresi</label>
@@ -130,6 +130,30 @@
     </section>
   </div>
   <div id="toast" class="toast" role="status"></div>
+
+  <script>
+    // Keep the login/signup switch responsive even while the Supabase module loads.
+    (() => {
+      const tabs = [...document.querySelectorAll("[data-auth-mode]")];
+      const submit = document.getElementById("auth-submit");
+      const password = document.getElementById("password");
+      const forgot = document.getElementById("forgot-password");
+      const message = document.getElementById("auth-message");
+      tabs.forEach(tab => tab.addEventListener("click", () => {
+        const signup = tab.dataset.authMode === "signup";
+        tabs.forEach(item => {
+          const active = item === tab;
+          item.classList.toggle("active", active);
+          item.setAttribute("aria-pressed", String(active));
+        });
+        submit.innerHTML = signup ? "Hesap oluştur <span>→</span>" : "Giriş yap <span>→</span>";
+        password.autocomplete = signup ? "new-password" : "current-password";
+        forgot.classList.toggle("hidden", signup);
+        message.textContent = "";
+        message.style.color = "";
+      }));
+    })();
+  </script>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
