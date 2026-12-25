@@ -63,6 +63,13 @@ Deno.serve(async (req: Request) => {
   if (productError) return json(500, { error: "product_lookup_failed" });
   if (!product) return json(404, { error: "tracked_product_not_found" });
 
+  const { count: recentReports, error: rateError } = await service.from("research_reports")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", new Date(Date.now() - 60 * 60 * 1000).toISOString());
+  if (rateError) return json(500, { error: "rate_limit_check_failed" });
+  if ((recentReports ?? 0) >= 20) return json(429, { error: "ai_hourly_limit_reached", limit: 20 });
+
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
   const inputSnapshot = {
     product: { marketplace: product.marketplace, title: product.title, currency: product.currency },
@@ -83,7 +90,7 @@ Deno.serve(async (req: Request) => {
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", headers: { "Authorization": "Bearer " + openAiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, input: prompt }), signal: AbortSignal.timeout(45000),
+      body: JSON.stringify({ model, input: prompt, max_output_tokens: 1200 }), signal: AbortSignal.timeout(45000),
     });
     if (!response.ok) return json(502, { error: "ai_provider_request_failed", status: response.status });
     provider = await response.json();
