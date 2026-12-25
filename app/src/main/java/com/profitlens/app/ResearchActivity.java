@@ -122,8 +122,10 @@ public class ResearchActivity extends Activity {
             TextView url=text(product.optString("product_url"),11,MUTED,false);url.setMaxLines(2);add(c,url);
             gap(c,10);LinearLayout actions=row();add(c,actions);
             actions.addView(button("AI kârlılık analizi",ACCENT,()->showAnalysisForm(selected)),new LinearLayout.LayoutParams(0,-2,1));
-            actions.addView(new View(this),new LinearLayout.LayoutParams(dp(8),1));
-            actions.addView(button("Sil",0xff3a2637,()->deleteProduct(selected)),new LinearLayout.LayoutParams(dp(72),-2));
+            actions.addView(new View(this),new LinearLayout.LayoutParams(dp(6),1));
+            actions.addView(button("Fiyat geçmişi",0xff29324f,()->showHistory(selected)),new LinearLayout.LayoutParams(dp(104),-2));
+            actions.addView(new View(this),new LinearLayout.LayoutParams(dp(6),1));
+            actions.addView(button("Sil",0xff3a2637,()->deleteProduct(selected)),new LinearLayout.LayoutParams(dp(58),-2));
         }
     }
     private void deleteProduct(JSONObject product){
@@ -136,6 +138,28 @@ public class ResearchActivity extends Activity {
     }
     private EditText dialogField(LinearLayout box,String hint,boolean numeric){
         EditText e=field(hint,numeric);add(box,e);gap(box,6);return e;
+    }
+    private void showHistory(JSONObject product){
+        JSONObject current=session();if(current==null){showLoginRequired();return;}
+        new Thread(()->{
+            try{
+                String access=refreshAccess(current);
+                JSONObject response=SupabaseApi.productObservations(access,product.optString("id"));
+                JSONArray observations=response.optJSONArray("observations");
+                StringBuilder b=new StringBuilder();
+                if(observations==null||observations.length()==0)b.append("Henüz fiyat gözlemi kaydedilmedi. AI analizinde rakip fiyatı eklediğinizde burada geçmiş oluşur.");
+                else for(int i=0;i<observations.length();i++){
+                    JSONObject o=observations.optJSONObject(i);if(o==null)continue;
+                    b.append(o.optString("marketplace")).append("  ·  ")
+                        .append(String.format(Locale.US,"%.2f %s",o.optDouble("price"),o.optString("currency","TRY"))).append("\\n")
+                        .append(o.optString("observed_at")).append("\\n");
+                    if(!o.optString("source_url").isEmpty())b.append(o.optString("source_url")).append("\\n");
+                    b.append("\\n");
+                }
+                String report=b.toString();
+                runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Rakip fiyat geçmişi").setMessage(report).setPositiveButton("Kapat",null).show());
+            }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->showError("Fiyat geçmişi yüklenemedi: "+msg));}
+        }).start();
     }
     private void showAnalysisForm(JSONObject product){
         LinearLayout box=column();box.setPadding(dp(4),dp(4),dp(4),dp(4));
@@ -163,7 +187,7 @@ public class ResearchActivity extends Activity {
                         if(parts.length==3&&!parts[2].trim().isEmpty())observation.put("url",parts[2].trim());
                         observations.put(observation);
                     }
-                    input.put("competitors",observations);runAnalysis(input);
+                    input.put("competitors",observations);input.put("currency",prefs.getString("currency","TRY"));runAnalysis(input);
                 }catch(Exception e){showError("Analiz bilgilerini kontrol edin. "+e.getMessage());}
             }).show();
     }
