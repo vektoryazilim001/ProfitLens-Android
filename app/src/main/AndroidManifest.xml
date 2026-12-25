@@ -19,5 +19,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".ResearchActivity" android:exported="false" />
+        <activity android:name=".TrendyolActivity" android:exported="false" />
     </application>
 </manifest>
