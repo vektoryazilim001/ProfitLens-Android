@@ -451,6 +451,13 @@ public class MainActivity extends Activity {
         if(intent==null||intent.getData()==null)return;
         Uri uri=intent.getData();
         if(!"profitlens".equals(uri.getScheme())||!"auth".equals(uri.getHost()))return;
+        String authError=uri.getQueryParameter("error");
+        if(authError!=null&&!authError.isEmpty()){
+            String description=uri.getQueryParameter("error_description");
+            prefs.edit().remove("pkce_verifier").apply();
+            toast(tr("Giriş iptal edildi veya başarısız oldu: ","Sign-in was cancelled or failed: ")+(description==null?authError:description));
+            return;
+        }
         String code=uri.getQueryParameter("code");
         if(code==null||code.isEmpty())return;
         boolean recovery="/reset".equals(uri.getPath());
