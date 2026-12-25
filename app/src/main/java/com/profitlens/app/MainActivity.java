@@ -28,6 +28,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.UUID;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
     static final int BG=0xff09111f, WHITE=0xff141f31, INK=0xfff1f5ff, MUTED=0xff9baac2,
@@ -73,6 +75,12 @@ public class MainActivity extends Activity {
         try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
         if(state!=null){tab=state.getString("tab","calc");editing=state.getString("editing");}
         render();
+        handleAuthIntent(getIntent());
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
     }
     @Override protected void onResume(){
         super.onResume();
@@ -292,6 +300,7 @@ public class MainActivity extends Activity {
             add(cloud,button(tr("Giriş yap","Sign in"),PRIMARY,WHITE,()->authenticate(false)));
             gap(cloud,8);add(cloud,button(tr("Yeni hesap oluştur","Create account"),LIGHT,PRIMARY,()->authenticate(true)));
             gap(cloud,8);add(cloud,button(tr("Şifremi unuttum","Forgot password"),BG,MUTED,()->recoverPassword()));
+            gap(cloud,8);add(cloud,button(tr("Google ile devam et","Continue with Google"),LIGHT,PRIMARY,()->startGoogleSignIn()));
         }else{
             add(cloud,label(tr("Bağlı hesap","Signed in"),12,MUTED,false));
             add(cloud,label(session.optString("email"),16,INK,true));gap(cloud,10);
@@ -435,6 +444,74 @@ public class MainActivity extends Activity {
         try{return java.time.Instant.parse(value).toEpochMilli();}catch(Exception e){return 0L;}
     }
     String iso(long millis){return java.time.Instant.ofEpochMilli(Math.max(0L,millis)).toString();}
+    String createVerifier(){
+        byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);
+        return android.util.Base64.encodeToString(bytes,android.util.Base64.URL_SAFE|android.util.Base64.NO_PADDING|android.util.Base64.NO_WRAP);
+    }
+    String challengeFor(String verifier)throws Exception{
+        byte[] hash=MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8));
+        return android.util.Base64.encodeToString(hash,android.util.Base64.URL_SAFE|android.util.Base64.NO_PADDING|android.util.Base64.NO_WRAP);
+    }
+    void startGoogleSignIn(){
+        try{
+            String verifier=createVerifier(),challenge=challengeFor(verifier);
+            prefs.edit().putString("pkce_verifier",verifier).apply();
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge))));
+        }catch(Exception e){toast(tr("Google girişi başlatılamadı.","Could not start Google sign-in."));}
+    }
+    void handleAuthIntent(Intent intent){
+        if(intent==null||intent.getData()==null)return;
+        Uri uri=intent.getData();
+        if(!"profitlens".equals(uri.getScheme())||!"auth".equals(uri.getHost()))return;
+        String code=uri.getQueryParameter("code");
+        if(code==null||code.isEmpty())return;
+        boolean recovery="/reset".equals(uri.getPath());
+        String verifier=prefs.getString("pkce_verifier","");
+        if(verifier.isEmpty()){toast(tr("Güvenli oturum doğrulaması bulunamadı. Yeniden deneyin.","Secure sign-in state was not found. Please try again."));return;}
+        prefs.edit().remove("pkce_verifier").apply();
+        new Thread(()->{
+            try{
+                JSONObject session=SupabaseApi.exchangeCode(code,verifier);
+                String access=session.getString("access_token"),refresh=session.getString("refresh_token");
+                JSONObject user=session.optJSONObject("user");
+                if(user==null)user=SupabaseApi.getUser(access);
+                String uid=user.optString("id"),email=user.optString("email","");
+                if(uid.isEmpty())throw new Exception("Authenticated user id missing");
+                authStore.save(access,refresh,uid,email);
+                final String finalEmail=email;
+                runOnUiThread(()->{
+                    if(recovery)showPasswordResetDialog(finalEmail);
+                    else{render();toast(tr("Google hesabı bağlandı. Bulut eşitlemesi başlatılıyor.","Google account connected. Starting cloud sync."));syncCloud(true);}
+                });
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->toast(tr("Giriş bağlantısı tamamlanamadı: ","Sign-in callback failed: ")+msg));
+            }
+        }).start();
+    }
+    void showPasswordResetDialog(String email){
+        LinearLayout box=column();pad(box,dp(4));
+        EditText password=new EditText(this);password.setSingleLine(true);password.setHint(tr("Yeni şifre (en az 8 karakter)","New password (at least 8 characters)"));
+        password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(box,password);
+        EditText confirm=new EditText(this);confirm.setSingleLine(true);confirm.setHint(tr("Yeni şifreyi tekrar girin","Confirm new password"));
+        confirm.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(box,confirm);
+        new AlertDialog.Builder(this).setTitle(tr("Yeni şifre belirle","Set a new password")).setView(box)
+            .setCancelable(false).setPositiveButton(tr("Şifreyi güncelle","Update password"),(d,w)->{
+                String p=password.getText().toString(),c=confirm.getText().toString();
+                if(p.length()<8||!p.equals(c)){toast(tr("Şifreler eşleşmeli ve en az 8 karakter olmalı.","Passwords must match and contain at least 8 characters."));return;}
+                new Thread(()->{
+                    try{
+                        JSONObject current=authStore.load();
+                        if(current==null)throw new Exception("Recovery session expired");
+                        SupabaseApi.updatePassword(current.getString("access"),p);
+                        JSONObject login=SupabaseApi.signIn(email,p);
+                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),
+                            login.getJSONObject("user").getString("id"),email);
+                        runOnUiThread(()->{render();toast(tr("Şifreniz güncellendi.","Your password was updated."));syncCloud(true);});
+                    }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Şifre güncellenemedi: ","Password update failed: ")+msg));}
+                }).start();
+            }).setNegativeButton(tr("Daha sonra","Later"),(d,w)->{authStore.clear();render();}).show();
+    }
     void recoverPassword(){
         String email=cloudEmail==null?"":cloudEmail.getText().toString().trim();
         if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){
