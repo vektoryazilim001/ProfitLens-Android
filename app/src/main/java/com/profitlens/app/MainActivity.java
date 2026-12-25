@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
-            runOnUiThread(()->{render();toast(tr("Giriş başarılı. Şimdi bulut eşitlemesini başlatabilirsiniz.","Signed in. You can now start cloud sync."));});
+            runOnUiThread(()->{render();toast(tr("Giriş başarılı. Bulut eşitlemesi başlatılıyor.","Signed in. Cloud sync is starting."));syncCloud(true);});
         }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Hesap işlemi başarısız: ","Account request failed: ")+msg));}}).start();
     }
     void syncCloud(){syncCloud(false);}
@@ -411,8 +411,15 @@ public class MainActivity extends Activity {
         String access=session==null?"":session.optString("access","");
         authStore.clear();render();
         toast(tr("Oturum bu cihazda kapatıldı.","Signed out on this device."));
-        if(!access.isEmpty())new Thread(()->{
-            try{SupabaseApi.signOut(access);}catch(Exception ignored){}
+        if(session!=null&&!access.isEmpty())new Thread(()->{
+            try{SupabaseApi.signOut(access);}
+            catch(Exception first){
+                try{
+                    JSONObject refreshed=SupabaseApi.refresh(session.getString("refresh"));
+                    String freshAccess=refreshed.optString("access_token","");
+                    if(!freshAccess.isEmpty())SupabaseApi.signOut(freshAccess);
+                }catch(Exception ignored){}
+            }
         }).start();
     }
     Spinner spinner(LinearLayout c,String[] items,int selected){Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,items);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(selected);add(c,s);return s;}
