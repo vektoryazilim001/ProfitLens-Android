@@ -141,6 +141,9 @@
       const password = document.getElementById("password");
       const forgot = document.getElementById("forgot-password");
       const message = document.getElementById("auth-message");
+      submit.disabled = true;
+      submit.textContent = "Bağlantı kuruluyor…";
+      message.textContent = "Güvenli oturum bağlantısı hazırlanıyor…";
       tabs.forEach(tab => tab.addEventListener("click", () => {
         const signup = tab.dataset.authMode === "signup";
         tabs.forEach(item => {
@@ -158,6 +161,6 @@
       }));
     })();
   </script>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js" onerror="document.getElementById('auth-message').textContent='Giriş servisi yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';document.getElementById('auth-submit').disabled=true;"></script>
 </body>
 </html>
