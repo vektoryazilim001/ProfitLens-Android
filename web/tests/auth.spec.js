@@ -75,7 +75,7 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await page.locator("#record-filter").selectOption("all");
   await page.locator("#record-sort").selectOption("name");
   await page.locator("#sync-button").click();
-  const downloadPromise=page.waitForEvent("download");
+  const downloadPromise=page.waitForEvent("download",{timeout:10000});
   await page.locator("#export-button").click();
   const download=await downloadPromise;
   expect(download.suggestedFilename()).toBe("profitlens-hesaplar.csv");
