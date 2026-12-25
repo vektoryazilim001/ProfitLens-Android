@@ -17,6 +17,7 @@ const margin = (r) => r.price>0 ? profit(r)/r.price*100 : 0;
 const recordFromForm = () => ({name:$("product-name").value.trim(),currency:$("currency").value,date:Date.now(),...Object.fromEntries(fields.map(k=>[k,number(k)]))});
 const toast = (message) => {const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);};
 const setMessage = (id,message,error=false) => {const el=$(id);el.textContent=message;el.style.color=error?"#ff9aaa":"#f4c778";};
+const withTimeout = (promise,ms,message) => new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(message)),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});
 const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
 
 function showPage(page){
@@ -46,7 +47,9 @@ async function loadRecords(){
   const cacheKey="profitlens_web_records_"+state.user.id;
   let local=[];
   try{local=JSON.parse(localStorage.getItem(cacheKey)||"[]");}catch{}
-  const {data,error}=await supabase.from("calculation_records").select("record_id,payload,updated_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000);
+  state.records=local;
+  renderDashboard();renderRecords();
+  const {data,error}=await withTimeout(supabase.from("calculation_records").select("record_id,payload,updated_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000),12000,"Bulut kayıtları zaman aşımına uğradı.");
   if(error){state.records=local;setSyncLabel("Bulut okunamadı · Yerel önbellek",false);renderDashboard();renderRecords();toast("Bulut kayıtları yüklenemedi: "+error.message);return;}
   const remote=(data||[]).map(row=>row.payload).filter(Boolean);
   const merged=new Map();
@@ -61,7 +64,10 @@ async function loadRecords(){
     const server=remoteById.get(r.id);
     return !server || Number(r.date||0)>Number(server.date||0);
   });
-  if(unsynced.length)await uploadRecords(unsynced,false);
+  if(unsynced.length)await withTimeout(uploadRecords(unsynced,false),12000,"Bulut eşitlemesi zaman aşımına uğradı.");
+  } catch(error) {
+    setSyncLabel("Bulut yanıt vermiyor · Yerel veriler",false);
+    toast(error?.message||"Bulut kayıtları yüklenemedi. Daha sonra yeniden deneyin.");
   } finally { state.loadingRecords=false; }
 }
 async function uploadRecords(records,showToast=true){
@@ -144,8 +150,8 @@ async function handleAuth(mode,email,password){
   setMessage("auth-message",mode==="signup"?"Hesabınız güvenli şekilde oluşturuluyor…":"Oturum açılıyor…");
   try{
     const result=mode==="signup"
-      ?await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}})
-      :await supabase.auth.signInWithPassword({email,password});
+      ?await withTimeout(supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}}),15000,"Kayıt isteği zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.")
+      :await withTimeout(supabase.auth.signInWithPassword({email,password}),15000,"Giriş isteği zaman aşımına uğradı. Bağlantı yanıt vermiyor; tekrar deneyin.");
     if(result.error){
       const message=result.error.message||"Kimlik doğrulama tamamlanamadı.";
       const lower=message.toLowerCase();
@@ -165,7 +171,7 @@ async function handleAuth(mode,email,password){
     }
     if(result.data.session){
       if(!state.user)showApp(result.data.user);
-      await loadRecords();
+      void loadRecords();
       setMessage("auth-message","Giriş başarılı. ProfitLens paneliniz açılıyor.");
     }
   }catch(error){
@@ -200,10 +206,10 @@ supabase.auth.onAuthStateChange((event,session)=>{
     state.recoveryMode=true;
     showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");$("auth-heading").textContent="Yeni şifrenizi belirleyin";$("auth-subheading").textContent="Güvenliğiniz için yeni bir şifre oluşturun.";
   }
-  else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){showApp(session.user);void loadRecords();}
+  else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
 });
 try{
-  const {data:{session}}=await supabase.auth.getSession();
+  const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
   if(session?.user&&!state.recoveryMode){showApp(session.user);await loadRecords();}
   else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
 }catch(error){showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
