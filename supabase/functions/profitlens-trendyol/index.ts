@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
     if (!/^\d{1,20}$/.test(supplierId) || apiKey.length < 8 || apiKey.length > 512 || apiSecret.length < 8 || apiSecret.length > 512) {
       return json(400, { error: "valid_supplier_id_and_api_credentials_required" });
     }
-    let encrypted;
+    let encrypted: { encrypted: string; iv: string };
     try { encrypted = await encryptCredentials(JSON.stringify({ api_key: apiKey, api_secret: apiSecret })); }
     catch { return json(503, { error: "credential_encryption_not_configured" }); }
     const { error } = await service.from("marketplace_connections").upsert({
@@ -131,7 +131,7 @@ Deno.serve(async (req: Request) => {
     .select("supplier_id,encrypted_credentials,encryption_iv").eq("user_id", userId).eq("marketplace", "trendyol").maybeSingle();
   if (connectionError) return json(500, { error: "connection_lookup_failed" });
   if (!connection) return json(409, { error: "trendyol_not_connected" });
-  let credentials;
+  let credentials: { api_key: string; api_secret: string };
   try { credentials = await decryptCredentials(connection.encrypted_credentials, connection.encryption_iv); }
   catch { return json(503, { error: "credential_decryption_failed" }); }
 
