@@ -110,7 +110,11 @@ Set these values in the ProfitLens Supabase project's Edge Function secrets (nev
 - `TRENDYOL_CREDENTIALS_ENCRYPTION_KEY`: a random 32-byte key encoded as Base64.
 
 Example PowerShell command to generate a 32-byte Base64 encryption key locally:
-`[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`
+`$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()`
 
 Do not commit the generated key. Keep a secure offline recovery copy. Rotating it requires re-encrypting existing stored credentials before deleting the old key.
 
