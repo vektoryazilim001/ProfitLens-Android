@@ -6,11 +6,6 @@ on:
       - main
       - recovery/schema-migrations-and-rls-hardening
       - feature/reliable-cloud-sync
-  pull_request:
-    branches:
-      - main
-      - recovery/schema-migrations-and-rls-hardening
-
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
