@@ -1,0 +1,28 @@
+name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - recovery/schema-migrations-and-rls-hardening
+      - feature/reliable-cloud-sync
+  pull_request:
+    branches:
+      - main
+      - recovery/schema-migrations-and-rls-hardening
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Build and run unit tests
+        run: ./gradlew testDebugUnitTest assembleDebug
