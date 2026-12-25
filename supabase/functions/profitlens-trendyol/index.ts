@@ -13,20 +13,25 @@ function encode64(bytes: Uint8Array): string {
 function decode64(value: string): Uint8Array {
   const binary = atob(value); return Uint8Array.from(binary, (c) => c.charCodeAt(0));
 }
+function arrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  return buffer;
+}
 async function encryptionKey() {
   const encoded = Deno.env.get("TRENDYOL_CREDENTIALS_ENCRYPTION_KEY");
   if (!encoded) throw new Error("credential_encryption_not_configured");
   const raw = decode64(encoded);
   if (raw.length !== 32) throw new Error("credential_encryption_key_must_be_32_bytes");
-  return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  return await crypto.subtle.importKey("raw", arrayBuffer(raw), "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 async function encryptCredentials(value: string) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await encryptionKey(), new TextEncoder().encode(value));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv: arrayBuffer(iv) }, await encryptionKey(), arrayBuffer(new TextEncoder().encode(value)));
   return { encrypted: encode64(new Uint8Array(cipher)), iv: encode64(iv) };
 }
 async function decryptCredentials(encrypted: string, iv: string) {
-  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: decode64(iv) }, await encryptionKey(), decode64(encrypted));
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: arrayBuffer(decode64(iv)) }, await encryptionKey(), arrayBuffer(decode64(encrypted)));
   return JSON.parse(new TextDecoder().decode(plain)) as { api_key: string; api_secret: string };
 }
 async function delay(ms: number) { await new Promise((resolve) => setTimeout(resolve, ms)); }
