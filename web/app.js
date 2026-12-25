@@ -202,12 +202,18 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
 });
-try{
-  const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
-  if(session?.user&&!state.recoveryMode){showApp(session.user);await loadRecords();}
-  else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
-}catch(error){showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
-clearCalculator();
-$("auth-submit").disabled=false;
-window.__profitlensReady=true;
-window.dispatchEvent(new Event("profitlens:ready"));
+async function initializeProfitLens(){
+  try{
+    const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
+    if(session?.user&&!state.recoveryMode){showApp(session.user);void loadRecords();}
+    else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
+  }catch(error){
+    showAuth();
+    setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);
+  }
+  clearCalculator();
+  $("auth-submit").disabled=false;
+  window.__profitlensReady=true;
+  window.dispatchEvent(new Event("profitlens:ready"));
+}
+void initializeProfitLens();
