@@ -164,6 +164,10 @@ final class SupabaseApi {
             "GET", accessToken, null, null);
     }
 
+    static JSONObject trendyolProducts(String accessToken) throws Exception {
+        return request("/functions/v1/profitlens-trendyol?action=products", "GET", accessToken, null, null);
+    }
+
     private static String enc(String value) throws Exception {
         return java.net.URLEncoder.encode(value, "UTF-8");
     }
