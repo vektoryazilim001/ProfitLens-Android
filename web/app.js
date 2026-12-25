@@ -208,3 +208,6 @@ try{
   else if(!state.recoveryMode)showAuth();
 }catch(error){showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
 clearCalculator();
+$("auth-submit").disabled=false;
+window.__profitlensReady=true;
+window.dispatchEvent(new Event("profitlens:ready"));
