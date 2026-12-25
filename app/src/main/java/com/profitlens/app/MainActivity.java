@@ -364,12 +364,10 @@ public class MainActivity extends Activity {
         if(!silent)toast(tr("Bulut kayıtları eşitleniyor...","Syncing cloud records..."));
         new Thread(()->{
             try{
-                JSONObject refreshed=SupabaseApi.refresh(current.getString("refresh"));
+                JSONObject refreshed=authStore.refreshSession();
                 String access=refreshed.getString("access_token");
-                String refresh=refreshed.optString("refresh_token",current.getString("refresh"));
-                JSONObject user=refreshed.optJSONObject("user");
-                String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
-                authStore.save(access,refresh,uid,current.optString("email"));
+                JSONObject stored=authStore.load();
+                String uid=stored==null?current.getString("user_id"):stored.getString("user_id");
 
                 JSONArray remote=SupabaseApi.downloadRecords(access,uid);
                 SyncMerger.Result mergeResult=SyncMerger.merge(localCopy,localDeleted,remote);
