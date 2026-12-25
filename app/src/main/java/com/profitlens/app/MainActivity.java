@@ -30,8 +30,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 public class MainActivity extends Activity {
-    static final int BG=0xfff5f6fb, WHITE=0xffffffff, INK=0xff19233b, MUTED=0xff65718a,
-        PRIMARY=0xff4f46e5, DARK=0xff29246e, LIGHT=0xffeeedff, GREEN=0xff087f65, RED=0xffb42335;
+    static final int BG=0xff09111f, WHITE=0xff141f31, INK=0xfff1f5ff, MUTED=0xff9baac2,
+        PRIMARY=0xff8b7cff, DARK=0xff171d3b, LIGHT=0xff292849, GREEN=0xff45d6a4, RED=0xffff7185;
     static final int EXPORT=10, IMPORT=11;
     SharedPreferences prefs;
     AuthStore authStore;
@@ -40,7 +40,10 @@ public class MainActivity extends Activity {
     ScrollView scroll;
     TextView result, marginView, targetView, detail, heroCaption;
     SegmentBar bar;
-    EditText name, cost, price, fee, shipping, extra, reserve, target;
+    EditText name, cost, price, fee, shipping, advertising, tax, extra, reserve, target;
+    TextView grossView, expensesView;
+    String savedQuery="";
+    int savedSortMode=0;
     JSONArray records;
     JSONObject deletedIds;
     String currency, lang, tab="calc", editing=null, editingCurrency=null;
@@ -59,7 +62,8 @@ public class MainActivity extends Activity {
     TextView button(String text,int color,int textColor,Runnable action){
         TextView v=label(text,15,textColor,true);v.setGravity(Gravity.CENTER);v.setBackground(bg(color,13));v.setMinHeight(dp(48));v.setPadding(dp(12),dp(8),dp(12),dp(8));v.setOnClickListener(w->action.run());return v;
     }
-    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(WHITE,20));pad(l,18);return l;}
+    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(WHITE,20));l.setElevation(dp(9));l.setTranslationZ(dp(1));pad(l,18);return l;}
+    GradientDrawable gradient(int start,int end,float radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});d.setCornerRadius(dp(radius));return d;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
@@ -91,9 +95,9 @@ public class MainActivity extends Activity {
             return insets;
         });
         LinearLayout header=row();header.setPadding(dp(20),dp(12),dp(20),dp(12));
-        TextView mark=label("▥",24,WHITE,true);mark.setGravity(Gravity.CENTER);mark.setBackground(bg(PRIMARY,13));header.addView(mark,dp(43),dp(43));
+        TextView mark=label("P",25,WHITE,true);mark.setGravity(Gravity.CENTER);mark.setBackground(gradient(0xffa397ff,0xff5144d7,14));mark.setElevation(dp(12));header.addView(mark,dp(46),dp(46));
         LinearLayout titles=column();titles.setPadding(dp(11),0,0,0);
-        add(titles,label("ProfitLens",21,INK,true));add(titles,label(tr("Satış kârı analizörü","Sales profit analyzer"),12,MUTED,false));
+        add(titles,label("ProfitLens",22,INK,true));add(titles,label(tr("SATIŞ ANALİZÖRÜ  ·  AKILLI KÂR PANELİ","SALES ANALYTICS  ·  SMART PROFIT PANEL"),10,MUTED,true));
         header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         add(root,header);
         scroll=new ScrollView(this);scroll.setFillViewport(true);
@@ -105,15 +109,15 @@ public class MainActivity extends Activity {
     }
     void navigation(){
         nav.removeAllViews();
-        String[] ids={"calc","saved","settings"};
-        String[] titles={tr("Hesapla","Calculate"),tr("Kayıtlar","Saved"),tr("Ayarlar","Settings")};
-        String[] icons={"◈","▤","⚙"};
+        String[] ids={"calc","saved","research","settings"};
+        String[] titles={tr("Hesapla","Calculate"),tr("Kayıtlar","Saved"),tr("Pazar","Market"),tr("Ayarlar","Settings")};
+        String[] icons={"◈","▤","⌕","⚙"};
         for(int i=0;i<3;i++){
             String id=ids[i];LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(5));
             if(tab.equals(id))item.setBackground(bg(LIGHT,13));
             add(item,center(icons[i],21,tab.equals(id)?PRIMARY:MUTED,true));
             add(item,center(titles[i],12,tab.equals(id)?PRIMARY:MUTED,true));
-            item.setOnClickListener(v->{hideKeyboard();tab=id;render();});
+            item.setOnClickListener(v->{hideKeyboard();if("research".equals(id)){startActivity(new Intent(this,ResearchActivity.class));return;}tab=id;render();});
             nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }
     }
@@ -141,11 +145,18 @@ public class MainActivity extends Activity {
         name=field(form,tr("Ürün adı","Product name"),old==null?"":old.optString("name"),false);
         cost=field(form,tr("Alış maliyeti","Product cost"),value(old,"cost","450"),true);
         price=field(form,tr("Satış fiyatı","Sale price"),value(old,"price","1000"),true);
-        fee=field(form,tr("Komisyon (%)","Commission (%)"),value(old,"fee","15"),true);
+        fee=field(form,tr("Pazaryeri komisyonu (%)","Marketplace commission (%)"),value(old,"fee","15"),true);
         shipping=field(form,tr("Kargo gideri","Shipping cost"),value(old,"shipping","75"),true);
-        extra=field(form,tr("Diğer giderler","Other costs"),value(old,"extra","50"),true);
-        reserve=field(form,tr("İade payı / satış","Return allowance / sale"),value(old,"reserve","0"),true);
-        target=field(form,tr("Hedef katkı marjı (%)","Target contribution margin (%)"),value(old,"target","25"),true);
+        advertising=field(form,tr("Reklam gideri","Advertising spend"),value(old,"advertising","0"),true);
+        tax=field(form,tr("Vergi payı (%)","Tax rate (%)"),value(old,"tax","0"),true);
+        extra=field(form,tr("Diğer işletme giderleri","Other operating costs"),value(old,"extra","50"),true);
+        reserve=field(form,tr("İade / hasar payı","Returns / damage allowance"),value(old,"reserve","0"),true);
+        target=field(form,tr("Hedef net katkı marjı (%)","Target net contribution margin (%)"),value(old,"target","25"),true);
+        gap(form,8);
+        LinearLayout metrics=row();add(form,metrics);
+        grossView=label("Brüt kâr —",13,INK,true);expensesView=label("Toplam gider —",13,MUTED,true);
+        metrics.addView(grossView,new LinearLayout.LayoutParams(0,-2,1));
+        metrics.addView(expensesView,new LinearLayout.LayoutParams(0,-2,1));
         gap(form,8);detail=label("",13,MUTED,false);add(form,detail);gap(form,14);
         add(form,button(tr("Hesabı kaydet","Save calculation"),PRIMARY,WHITE,()->saveRecord()));
         if(editing!=null){gap(form,8);add(form,button(tr("Düzenlemeyi bırak","Cancel editing"),LIGHT,PRIMARY,()->{editing=null;render();}));}
@@ -154,7 +165,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int start,int before,int count){calculate();}
             public void afterTextChanged(Editable e){}
         };
-        for(EditText e:new EditText[]{cost,price,fee,shipping,extra,reserve,target})e.addTextChangedListener(watch);
+        for(EditText e:new EditText[]{cost,price,fee,shipping,advertising,tax,extra,reserve,target})e.addTextChangedListener(watch);
         calculate();
     }
     String value(JSONObject o,String key,String fallback){return o==null?fallback:o.optString(key,fallback);}
@@ -165,18 +176,23 @@ public class MainActivity extends Activity {
         e.setBackground(bg(BG,11));e.setPadding(dp(12),dp(9),dp(12),dp(9));e.setText(value);add(parent,e);gap(parent,11);return e;
     }
     double number(EditText e){try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
-    double contribution(){return ProfitMath.contribution(number(price),number(cost),number(fee),number(shipping),number(extra),number(reserve));}
-    boolean valid(){return number(price)>0 && number(fee)>=0 && number(fee)<100 && number(target)>=0 && number(target)<100 &&
-        number(cost)>=0 && number(shipping)>=0 && number(extra)>=0 && number(reserve)>=0 &&
+    double contribution(){return ProfitMath.contribution(number(price),number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve));}
+    boolean valid(){return number(price)>0 && number(fee)>=0 && number(fee)<100 && number(tax)>=0 && number(tax)<100 && number(target)>=0 && number(target)<100 &&
+        number(cost)>=0 && number(shipping)>=0 && number(advertising)>=0 && number(extra)>=0 && number(reserve)>=0 &&
         Double.isFinite(contribution());}
     void calculate(){
         if(result==null || cost==null || target==null)return;
-        if(!valid()){result.setText("—");marginView.setText("—");targetView.setText("—");bar.update(0,0,0,0);detail.setText(tr("Tutarları ve yüzdeleri kontrol edin.","Check amounts and percentages."));return;}
-        double p=number(price), c=contribution(), m=c/p*100, denominator=1-number(fee)/100-number(target)/100;
-        result.setText(money(c));marginView.setText(String.format(Locale.ROOT,tr("Marj %s","Margin %s"),pct(m)));
+        if(!valid()){result.setText("—");marginView.setText("—");targetView.setText("—");grossView.setText(tr("Brüt kâr —","Gross profit —"));expensesView.setText(tr("Toplam gider —","Total expenses —"));bar.update(0,0,0,0);detail.setText(tr("Tutarları ve yüzdeleri kontrol edin.","Check amounts and percentages."));return;}
+        double p=number(price), c=contribution(), m=c/p*100;
+        double targetPrice=ProfitMath.targetPrice(number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve),number(target));
+        double gross=ProfitMath.grossProfit(p,number(cost));
+        double expenses=ProfitMath.totalExpenses(p,number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve));
+        result.setText(money(c));marginView.setText(String.format(Locale.ROOT,tr("Net marj %s","Net margin %s"),pct(m)));
         targetView.setText(String.format(Locale.ROOT,tr("Hedef %s","Target %s"),pct(number(target))));
-        detail.setText(denominator>1e-10?tr("Hedef marj için fiyat  ","Price for target margin  ")+money(ProfitMath.targetPrice(number(cost),number(fee),number(shipping),number(extra),number(reserve),number(target))):tr("Bu komisyon ve hedef marj birlikte mümkün değil.","This fee and target margin cannot be combined."));
-        bar.update(number(cost),p*number(fee)/100,number(shipping)+number(extra)+number(reserve),Math.max(0,c));
+        grossView.setText(tr("Brüt kâr  ","Gross profit  ")+money(gross));
+        expensesView.setText(tr("Toplam gider  ","Total expenses  ")+money(expenses));
+        detail.setText(Double.isFinite(targetPrice)?tr("Hedef net marj için önerilen satış fiyatı  ","Suggested sale price for target net margin  ")+money(targetPrice):tr("Bu komisyon, vergi ve hedef marj birlikte mümkün değil.","This commission, tax and target margin combination is not feasible."));
+        bar.update(number(cost),p*number(fee)/100,p*number(tax)/100+number(shipping)+number(advertising)+number(extra)+number(reserve),Math.max(0,c));
     }
     class SegmentBar extends View{
         Paint paint=new Paint(1);double[] parts={1,1,1,1};
@@ -194,7 +210,7 @@ public class MainActivity extends Activity {
         try{
             JSONObject o=new JSONObject();o.put("id",editing==null?UUID.randomUUID().toString():editing);
             o.put("name",name.getText().toString().trim());o.put("currency",activeCurrency());o.put("date",System.currentTimeMillis());
-            String[] keys={"cost","price","fee","shipping","extra","reserve","target"};EditText[] fields={cost,price,fee,shipping,extra,reserve,target};
+            String[] keys={"cost","price","fee","shipping","advertising","tax","extra","reserve","target"};EditText[] fields={cost,price,fee,shipping,advertising,tax,extra,reserve,target};
             for(int i=0;i<keys.length;i++)o.put(keys[i],number(fields[i]));
             deletedIds.remove(o.optString("id"));
             localRevision++;
@@ -205,20 +221,48 @@ public class MainActivity extends Activity {
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void saved(){
         add(body,label(tr("Kayıtlı hesaplar","Saved calculations"),27,INK,true));
-        add(body,label(tr("Ürün hesaplarınızı karşılaştırın.","Compare your product calculations."),14,MUTED,false));gap(body,16);
-        if(records.length()==0){LinearLayout c=card();add(body,c);add(c,label(tr("Henüz kayıt yok","No saved calculations yet"),20,INK,true));gap(c,10);add(c,label(tr("İlk ürününüzün kârını hesaplayıp kaydedin.","Calculate and save your first product."),15,MUTED,false));gap(c,14);add(c,button(tr("Hesaplayıcıya git","Open calculator"),PRIMARY,WHITE,()->{editing=null;tab="calc";render();}));return;}
-        for(int i=records.length()-1;i>=0;i--){
-            JSONObject o=records.optJSONObject(i);if(o==null)continue;
-            LinearLayout c=card();add(body,c);gap(body,10);
-            add(c,label(o.optString("name"),19,INK,true));double p=o.optDouble("price"),con=p*(1-o.optDouble("fee")/100)-o.optDouble("cost")-o.optDouble("shipping")-o.optDouble("extra")-o.optDouble("reserve");
-            String unit=o.optString("currency",currency);
-            add(c,label(String.format(Locale.US,"%.2f %s  ·  %s",con,unit,p>0?pct(con/p*100):"—"),19,con>=0?GREEN:RED,true));
+        add(body,label(tr("Kârlılığı arayın, sıralayın ve karşılaştırın.","Search, sort and compare profitability."),14,MUTED,false));gap(body,14);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(INK);search.setHintTextColor(MUTED);
+        search.setHint(tr("Ürün adına göre ara...","Search product name..."));search.setText(savedQuery);
+        search.setBackground(bg(WHITE,13));search.setPadding(dp(14),dp(10),dp(14),dp(10));add(body,search);gap(body,8);
+        Spinner sort=spinner(body,new String[]{tr("En yeni","Newest"),tr("En yüksek net kâr","Highest net profit"),tr("En yüksek marj","Highest margin"),tr("Ürün adı A–Z","Name A–Z")},savedSortMode);
+        gap(body,12);LinearLayout list=column();add(body,list);renderSavedList(list);
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){savedQuery=s.toString();renderSavedList(list);}public void afterTextChanged(Editable e){}});
+        sort.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){if(savedSortMode!=position){savedSortMode=position;renderSavedList(list);}}
+        });
+    }
+    void renderSavedList(LinearLayout list){
+        list.removeAllViews();
+        java.util.ArrayList<JSONObject> filtered=new java.util.ArrayList<>();
+        for(int i=0;i<records.length();i++){JSONObject o=records.optJSONObject(i);if(o!=null&&o.optString("name").toLowerCase(Locale.ROOT).contains(savedQuery.toLowerCase(Locale.ROOT)))filtered.add(o);}
+        if(savedSortMode==1)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordContribution(b),recordContribution(a)));
+        else if(savedSortMode==2)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordMargin(b),recordMargin(a)));
+        else if(savedSortMode==3)java.util.Collections.sort(filtered,(a,b)->a.optString("name").compareToIgnoreCase(b.optString("name")));
+        else java.util.Collections.sort(filtered,(a,b)->Long.compare(b.optLong("date"),a.optLong("date")));
+        if(filtered.isEmpty()){
+            LinearLayout empty=card();add(list,empty);
+            add(empty,label(records.length()==0?tr("Henüz kayıt yok","No saved calculations yet"):tr("Aramanızla eşleşen kayıt yok.","No matching calculations."),18,INK,true));
+            add(empty,label(tr("Yeni hesap oluşturabilir veya arama ifadesini değiştirebilirsiniz.","Create a calculation or change your search."),13,MUTED,false));
+            add(empty,button(tr("Hesaplayıcıya git","Open calculator"),PRIMARY,WHITE,()->{editing=null;tab="calc";render();}));
+            return;
+        }
+        for(JSONObject o:filtered){
+            LinearLayout c=card();add(list,c);gap(list,10);
+            add(c,label(o.optString("name"),18,INK,true));
+            double con=recordContribution(o),p=o.optDouble("price");String unit=o.optString("currency",currency);
+            add(c,label(String.format(Locale.US,"%.2f %s  ·  %s",con,unit,p>0?pct(recordMargin(o)):"—"),19,con>=0?GREEN:RED,true));
+            add(c,label(tr("Brüt kâr: ","Gross profit: ")+String.format(Locale.US,"%.2f %s",ProfitMath.grossProfit(p,o.optDouble("cost")),unit)
+                +"   "+tr("Gider: ","Expenses: ")+String.format(Locale.US,"%.2f %s",p-con,unit),12,MUTED,false));
             gap(c,10);LinearLayout actions=row();add(c,actions);
             actions.addView(button(tr("Düzenle","Edit"),LIGHT,PRIMARY,()->{editing=o.optString("id");editingCurrency=o.optString("currency",currency);tab="calc";render();}),new LinearLayout.LayoutParams(0,-2,1));
             actions.addView(new View(this),dp(8),1);
             actions.addView(button(tr("Sil","Delete"),BG,MUTED,()->confirmDelete(o)),new LinearLayout.LayoutParams(0,-2,1));
         }
     }
+    double recordContribution(JSONObject o){return ProfitMath.contribution(o.optDouble("price"),o.optDouble("cost"),o.optDouble("fee"),o.optDouble("shipping"),o.optDouble("advertising"),o.optDouble("tax"),o.optDouble("extra"),o.optDouble("reserve"));}
+    double recordMargin(JSONObject o){double p=o.optDouble("price");return p>0?recordContribution(o)/p*100:Double.NEGATIVE_INFINITY;}
     void confirmDelete(JSONObject o){
         new AlertDialog.Builder(this).setTitle(tr("Kaydı sil","Delete record")).setMessage(tr("Bu hesap kalıcı olarak silinsin mi?","Permanently delete this calculation?"))
             .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Sil","Delete"),(d,w)->{
