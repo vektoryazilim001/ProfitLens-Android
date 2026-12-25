@@ -309,6 +309,10 @@ public class MainActivity extends Activity {
             gap(cloud,8);add(cloud,button(tr("Oturumu kapat","Sign out"),BG,MUTED,()->signOut()));
         }
         gap(cloud,8);add(cloud,label(tr("Yerel kayıtlarınız silinmez. Bulut eşitlemesi yalnızca hesap kayıtlarını kopyalar.","Local records are never deleted. Cloud sync copies calculation records only."),12,MUTED,false));
+        gap(body,16);LinearLayout marketplace=card();add(body,marketplace);
+        add(marketplace,label(tr("Pazaryeri entegrasyonları","Marketplace integrations"),19,INK,true));
+        add(marketplace,label(tr("Trendyol satıcı hesabınızı güvenli bağlayın; kendi mağazanızın ürün ve sipariş verilerini görüntüleyin.","Securely connect your Trendyol seller account and view your own products and orders."),13,MUTED,false));
+        gap(marketplace,10);add(marketplace,button(tr("Trendyol API ayarları","Trendyol API settings"),PRIMARY,WHITE,()->startActivity(new Intent(this,TrendyolActivity.class))));
         gap(body,16);LinearLayout backup=card();add(body,backup);
         add(backup,label(tr("Veriler","Data"),19,INK,true));add(backup,label(tr("Kayıtlar cihazda saklanır; bulut eşitlemesi isteğe bağlıdır. Yedek dosyanızı seçtiğiniz konuma kaydedebilirsiniz.","Records stay on this device by default; cloud sync is optional. Save a backup to a location you choose."),14,MUTED,false));
         gap(backup,12);add(backup,button(tr("JSON yedeği oluştur","Export JSON backup"),LIGHT,PRIMARY,()->exportFile(false)));
