@@ -79,8 +79,11 @@ final class SupabaseApi {
         return request("/auth/v1/token?grant_type=password", "POST", null, credentials(email, password), null);
     }
 
-    static JSONObject signUp(String email, String password) throws Exception {
-        return request("/auth/v1/signup", "POST", null, credentials(email, password), null);
+    static JSONObject signUp(String email, String password, String challenge) throws Exception {
+        JSONObject b = credentials(email, password);
+        b.put("code_challenge", challenge);
+        b.put("code_challenge_method", "s256");
+        return request("/auth/v1/signup?redirect_to=" + enc("profitlens://auth/callback"), "POST", null, b, null);
     }
 
     static JSONObject refresh(String refreshToken) throws Exception {
@@ -89,9 +92,11 @@ final class SupabaseApi {
         return request("/auth/v1/token?grant_type=refresh_token", "POST", null, b, null);
     }
 
-    static void recoverPassword(String email) throws Exception {
+    static void recoverPassword(String email, String challenge) throws Exception {
         JSONObject b = new JSONObject();
         b.put("email", email);
+        b.put("code_challenge", challenge);
+        b.put("code_challenge_method", "s256");
         requestRaw("/auth/v1/recover?redirect_to=" + enc("profitlens://auth/reset"), "POST", null, b.toString(), null);
     }
 
