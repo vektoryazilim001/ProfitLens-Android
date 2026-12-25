@@ -94,3 +94,5 @@ test("forgot password and password recovery update",async({page})=>{
   await expect(page.locator("#auth-message")).toContainText("Yeni şifreniz kaydedildi");
   expect(await page.evaluate(()=>window.__plMock.calls.some(x=>x[0]==="updateUser"))).toBeTruthy();
 });
+
+// Covers email confirmation, recovery, and workspace controls.
