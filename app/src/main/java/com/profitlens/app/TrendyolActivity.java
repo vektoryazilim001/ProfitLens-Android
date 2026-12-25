@@ -58,10 +58,7 @@ public class TrendyolActivity extends Activity {
     }
     private JSONObject current(){return authStore.load();}
     private String freshAccess(JSONObject current)throws Exception{
-        JSONObject fresh=SupabaseApi.refresh(current.getString("refresh"));
-        String access=fresh.getString("access_token"),refresh=fresh.optString("refresh_token",current.getString("refresh"));
-        JSONObject user=fresh.optJSONObject("user");String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
-        authStore.save(access,refresh,uid,current.optString("email"));return access;
+        return authStore.refreshSession().getString("access_token");
     }
     private void withSession(java.util.function.BiConsumer<String,Exception> action){
         JSONObject s=current();if(s==null){showError("Önce ProfitLens hesabınızla giriş yapın.");return;}
