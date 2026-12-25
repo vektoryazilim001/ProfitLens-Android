@@ -69,13 +69,8 @@ public class ResearchActivity extends Activity {
 
     private JSONObject session(){return authStore.load();}
     private String refreshAccess(JSONObject current)throws Exception{
-        JSONObject fresh=SupabaseApi.refresh(current.getString("refresh"));
-        String access=fresh.getString("access_token");
-        String refresh=fresh.optString("refresh_token",current.getString("refresh"));
-        JSONObject user=fresh.optJSONObject("user");
-        String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
-        authStore.save(access,refresh,uid,current.optString("email"));
-        return access;
+        JSONObject fresh=authStore.refreshSession();
+        return fresh.getString("access_token");
     }
     private void loadProducts(){
         JSONObject current=session();
