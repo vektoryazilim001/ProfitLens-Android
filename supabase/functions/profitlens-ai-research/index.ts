@@ -61,7 +61,9 @@ Deno.serve(async (req: Request) => {
   if (![cost, targetMargin, commission, shipping, advertising, tax, otherCosts].every((v) => finite(v))) {
     return json(400, { error: "invalid_financial_inputs" });
   }
-  if (targetMargin >= 90 || commission >= 100 || tax >= 100) return json(400, { error: "percentage_out_of_range" });
+  if ((targetMargin as number) >= 90 || (commission as number) >= 100 || (tax as number) >= 100) {
+    return json(400, { error: "percentage_out_of_range" });
+  }
 
   const competitors = Array.isArray(body.competitors) ? body.competitors.slice(0, 10) : [];
   const safeCompetitors: Array<{ marketplace: string; price: number; url?: string }> = [];
