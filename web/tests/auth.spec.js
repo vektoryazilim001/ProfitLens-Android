@@ -14,11 +14,11 @@ const client={auth:{
  async signOut(){calls.push(["signOut"]);listener?.("SIGNED_OUT",null);return {error:null}}
 },from(){return {select(){return {eq(){return {order(){return {limit:async()=>({data:rows.map(x=>({payload:x})),error:null})}}}}}},async upsert(items){for(const item of items){const i=rows.findIndex(x=>x.id===item.record_id);if(i>=0)rows[i]=item.payload;else rows.push(item.payload)}calls.push(["upsert",items]);return {error:null}}}}};
 window.__plMock={calls,setLoginError(value){loginError=value},emit(event,session){listener?.(event,session)}};
-export function createClient(){return client}
+export const supabase=client
 `;
 
 test.beforeEach(async ({page})=>{
-  await page.route("https://esm.sh/@supabase/supabase-js@2.57.4",route=>route.fulfill({status:200,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"},body:mockModule}));
+  await page.route("**/supabase-client.js*",route=>route.fulfill({status:200,contentType:"application/javascript",body:mockModule}));
   await page.goto("/");
   await page.waitForFunction(()=>Boolean(window.__plMock));
   await page.waitForFunction(()=>window.__profitlensReady===true);

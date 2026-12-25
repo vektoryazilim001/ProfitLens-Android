@@ -1,10 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
-
-const SUPABASE_URL = "https://viiyfnexmxdacoywwedc.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RntdU5tnK7YcCQCP7kROKw_Nyprkue0";
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
-});
+import { supabase } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
