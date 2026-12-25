@@ -92,7 +92,75 @@ final class SupabaseApi {
     static void recoverPassword(String email) throws Exception {
         JSONObject b = new JSONObject();
         b.put("email", email);
-        requestRaw("/auth/v1/recover", "POST", null, b.toString(), null);
+        requestRaw("/auth/v1/recover?redirect_to=" + enc("profitlens://auth/reset"), "POST", null, b.toString(), null);
+    }
+
+    static JSONObject getUser(String accessToken) throws Exception {
+        return request("/auth/v1/user", "GET", accessToken, null, null);
+    }
+
+    static JSONObject updatePassword(String accessToken, String password) throws Exception {
+        JSONObject b = new JSONObject();
+        b.put("password", password);
+        return request("/auth/v1/user", "PUT", accessToken, b, null);
+    }
+
+    static JSONObject exchangeCode(String code, String verifier) throws Exception {
+        JSONObject b = new JSONObject();
+        b.put("auth_code", code);
+        b.put("code_verifier", verifier);
+        return request("/auth/v1/token?grant_type=pkce", "POST", null, b, null);
+    }
+
+    static String googleOAuthUrl(String verifier, String challenge) throws Exception {
+        return BASE + "/auth/v1/authorize?provider=google&redirect_to=" + enc("profitlens://auth/callback")
+            + "&code_challenge=" + enc(challenge) + "&code_challenge_method=s256";
+    }
+
+    static JSONObject listTrackedProducts(String accessToken) throws Exception {
+        return request("/functions/v1/profitlens-products", "GET", accessToken, null, null);
+    }
+
+    static JSONObject addTrackedProduct(String accessToken, String productUrl, String title, String currency) throws Exception {
+        JSONObject b = new JSONObject();
+        b.put("product_url", productUrl);
+        if (title != null && !title.trim().isEmpty()) b.put("title", title.trim());
+        b.put("currency", currency);
+        b.put("scan_interval_hours", 24);
+        return request("/functions/v1/profitlens-products", "POST", accessToken, b, null);
+    }
+
+    static void deleteTrackedProduct(String accessToken, String id) throws Exception {
+        requestRaw("/functions/v1/profitlens-products?id=" + enc(id), "DELETE", accessToken, null, null);
+    }
+
+    static JSONObject analyzeProduct(String accessToken, JSONObject input) throws Exception {
+        return request("/functions/v1/profitlens-ai-research", "POST", accessToken, input, null);
+    }
+
+    static JSONObject trendyolConnection(String accessToken) throws Exception {
+        return request("/functions/v1/profitlens-trendyol?action=connection", "GET", accessToken, null, null);
+    }
+
+    static JSONObject connectTrendyol(String accessToken, String supplierId, String apiKey, String apiSecret) throws Exception {
+        JSONObject b = new JSONObject();
+        b.put("supplier_id", supplierId);
+        b.put("api_key", apiKey);
+        b.put("api_secret", apiSecret);
+        return request("/functions/v1/profitlens-trendyol?action=connection", "POST", accessToken, b, null);
+    }
+
+    static void disconnectTrendyol(String accessToken) throws Exception {
+        requestRaw("/functions/v1/profitlens-trendyol?action=connection", "DELETE", accessToken, null, null);
+    }
+
+    static JSONObject trendyolOrders(String accessToken, long startDate, long endDate) throws Exception {
+        return request("/functions/v1/profitlens-trendyol?action=orders&startDate=" + startDate + "&endDate=" + endDate,
+            "GET", accessToken, null, null);
+    }
+
+    private static String enc(String value) throws Exception {
+        return java.net.URLEncoder.encode(value, "UTF-8");
     }
 
     static void signOut(String accessToken) throws Exception {
