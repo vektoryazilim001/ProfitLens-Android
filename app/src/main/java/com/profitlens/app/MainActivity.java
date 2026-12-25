@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     EditText name, cost, price, fee, shipping, advertising, tax, extra, reserve, target;
     TextView grossView, expensesView;
     String savedQuery="";
-    int savedSortMode=0;
+    int savedSortMode=0, savedFilterMode=0;
     JSONArray records;
     JSONObject deletedIds;
     String currency, lang, tab="calc", editing=null, editingCurrency=null;
@@ -235,17 +235,31 @@ public class MainActivity extends Activity {
         search.setHint(tr("Ürün adına göre ara...","Search product name..."));search.setText(savedQuery);
         search.setBackground(bg(SURFACE,13));search.setPadding(dp(14),dp(10),dp(14),dp(10));add(body,search);gap(body,8);
         Spinner sort=spinner(body,new String[]{tr("En yeni","Newest"),tr("En yüksek net kâr","Highest net profit"),tr("En yüksek marj","Highest margin"),tr("Ürün adı A–Z","Name A–Z")},savedSortMode);
+        gap(body,8);
+        Spinner filter=spinner(body,new String[]{tr("Tüm kayıtlar","All records"),tr("Kârlı kayıtlar","Profitable"),tr("Zarardaki kayıtlar","Loss-making"),tr("Net marj %20 ve üzeri","Net margin 20%+")},savedFilterMode);
         gap(body,12);LinearLayout list=column();add(body,list);renderSavedList(list);
         search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){savedQuery=s.toString();renderSavedList(list);}public void afterTextChanged(Editable e){}});
         sort.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
             public void onNothingSelected(android.widget.AdapterView<?> p){}
             public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){if(savedSortMode!=position){savedSortMode=position;renderSavedList(list);}}
         });
+        filter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){if(savedFilterMode!=position){savedFilterMode=position;renderSavedList(list);}}
+        });
     }
     void renderSavedList(LinearLayout list){
         list.removeAllViews();
         java.util.ArrayList<JSONObject> filtered=new java.util.ArrayList<>();
-        for(int i=0;i<records.length();i++){JSONObject o=records.optJSONObject(i);if(o!=null&&o.optString("name").toLowerCase(Locale.ROOT).contains(savedQuery.toLowerCase(Locale.ROOT)))filtered.add(o);}
+        for(int i=0;i<records.length();i++){
+            JSONObject o=records.optJSONObject(i);
+            if(o==null||!o.optString("name").toLowerCase(Locale.ROOT).contains(savedQuery.toLowerCase(Locale.ROOT)))continue;
+            double contribution=recordContribution(o),margin=recordMargin(o);
+            if(savedFilterMode==1&&contribution<0)continue;
+            if(savedFilterMode==2&&contribution>=0)continue;
+            if(savedFilterMode==3&&margin<20)continue;
+            filtered.add(o);
+        }
         if(savedSortMode==1)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordContribution(b),recordContribution(a)));
         else if(savedSortMode==2)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordMargin(b),recordMargin(a)));
         else if(savedSortMode==3)java.util.Collections.sort(filtered,(a,b)->a.optString("name").compareToIgnoreCase(b.optString("name")));
