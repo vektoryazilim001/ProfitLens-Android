@@ -58,7 +58,7 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await page.locator("#product-name").fill("Test kulaklık");
   await page.locator("#price").fill("1500");
   await page.locator("#cost").fill("600");
-  await page.locator("#calc-form button[type="submit"]'.replace('type="submit"','type=submit')).click();
+  await page.locator("#calc-form button[type=submit]").click();
   await expect(page.locator("#page-records")).not.toHaveClass(/hidden/);
   await expect(page.locator("#records-body")).toContainText("Test kulaklık");
   await page.locator('[data-edit]').first().click();
