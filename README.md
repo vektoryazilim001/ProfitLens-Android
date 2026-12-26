@@ -1,6 +1,6 @@
 # ProfitLens
 
-Android için çevrimdışı satış katkısı hesaplayıcısı. Ürün maliyeti, satış fiyatı, komisyon, kargo, diğer giderler ve satış başına iade payı üzerinden tahmini katkıyı ve hedef katkı marjı için gerekli fiyatı hesaplar.
+Android için ProfitLens hesap girişli satış katkısı ve kârlılık analiz uygulaması. Ürün maliyeti, satış fiyatı, komisyon, kargo, diğer giderler ve satış başına iade payı üzerinden tahmini katkıyı ve hedef katkı marjı için gerekli fiyatı hesaplar.
 
 ## Kullanım
 
@@ -31,17 +31,19 @@ Test APK'sı geliştirme amaçlı imzalanmıştır. Google Play'e yüklenmez. İ
 - Yayıncı ve destek iletişim bilgilerinizi ekleyin. Taslak gizlilik metnini gerçek uygulama davranışına ve yayıncı bilgilerinize göre tamamlayıp herkese açık bir adreste yayınlayın.
 - Hesap türünüze bağlı test koşullarını Play Console'dan kontrol edin. Google Play incelemesi ayrıca yapılır.
 
-## Veri kullanımı
+## Hesap ve veri kullanımı
 
-Uygulama kendi sunucusuna bağlanmaz. Hesaplar uygulamanın yerel depolamasında tutulur. Kullanıcı isterse Android dosya seçicisiyle yedeği seçtiği sağlayıcıya kaydeder. Uygulamanın kaldırılması yerel kayıtları siler.
+Uygulama açılışta ProfitLens e-posta/şifre hesabıyla giriş ister. Web ve Android aynı ProfitLens Supabase Auth projesini kullanır; aynı hesapla iki platformda da oturum açılabilir. Hesap oluşturma sırasında e-posta doğrulaması istenirse gelen kutusundaki bağlantı tamamlanmalıdır. Android oturum anahtarları Android Keystore ile şifrelenir.
+
+Hesap olmadan uygulama paneline erişilmez. Her hesabın yerel kayıtları cihazda ayrı bir alanda tutulur; hesap değiştirildiğinde başka kullanıcının kayıtları gösterilmez veya eşitlenmez. İlk oturum açılışında eski yerel kayıtlar ilk hesaba bir kez taşınır. Girişten sonra hesaplama kayıtları cihazda tutulmaya devam eder ve bulut eşitlemesiyle aynı hesaba bağlı web/Android cihazlarına aktarılır. İnternet kesilse de mevcut yerel hesaplama kayıtları kullanılabilir. Kullanıcı isterse Android dosya seçicisiyle JSON yedeğini seçtiği sağlayıcıya kaydedebilir. Uygulamanın kaldırılması yerel kayıtları siler.
 
 ## Backend integration (in progress)
 
 The dedicated ProfitLens Supabase project now contains the marketplace monitoring schema with Row Level Security enabled. An authenticated Edge Function named `profitlens-products` has been deployed for listing, adding and deleting tracked product URLs. See `docs-integration.md` and `supabase/functions/profitlens-products/README.md` for the exact contract and current integration boundary.
 
-The Android app has not yet been connected to Supabase. Local calculation records remain on-device and the app remains usable offline. Do not add service-role credentials to the Android project.
+The Android app uses the same Supabase Auth project as the web app. Email/password and Google sign-in are supported; Android access/refresh tokens are encrypted with Android Keystore. Calculator records are scoped to the signed-in user and synchronized with per-user RLS. Never add service-role credentials to the Android project.
 
 
-## Optional cloud sync integration
+## Cloud integration
 
-ProfitLens now includes an optional Supabase email/password sign-in and manual calculator-record sync flow. Local calculations remain available offline. Session tokens are encrypted with Android Keystore. See `docs-integration.md` and `play/privacy-policy.html` for the implementation boundary and privacy disclosure.
+ProfitLens requires a signed-in account to enter the app. Local calculations remain available offline after sign-in, and cloud sync keeps the same account's records available on web and Android. See `docs-integration.md` and `play/privacy-policy.html` for implementation and privacy details.

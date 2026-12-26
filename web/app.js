@@ -1,6 +1,13 @@
 import { supabase } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
+const authReturnContext=window.__profitlensAuthReturn||{};
+const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
+const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
+const authReturnQuery=new URLSearchParams(window.location.search);
+const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnQuery.get("auth_return")==="1"||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
+const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
+let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
 const fields = ["cost","price","fee","shipping","advertising","tax","extra","reserve","target"];
 const money = (value, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
@@ -32,6 +39,29 @@ function showApp(user){
 }
 function showAuth(){
   state.user=null;$("app-view").classList.add("hidden");$("auth-view").classList.remove("hidden");
+}
+
+function showAuthReturn(mode,message=""){
+  authReturnMode=mode;
+  $("auth-view").classList.add("hidden");$("app-view").classList.add("hidden");$("auth-return-view").classList.remove("hidden");
+  const icon=$("return-state-icon"),heading=$("return-heading"),description=$("return-description"),form=$("return-reset-form"),home=$("return-home"),msg=$("return-message");
+  icon.className="return-state-icon "+(mode==="pending"?"loading":mode==="success"||mode==="updated"?"success":mode==="reset"?"reset":"error");
+  const content={
+    pending:["Bağlantınız kontrol ediliyor","E-posta bağlantınız güvenli şekilde doğrulanıyor. Bu pencereyi kapatmayın."],
+    success:["E-posta adresiniz doğrulandı","ProfitLens hesabınız artık hazır. Aynı hesapla web ve mobil uygulamadan giriş yapabilirsiniz."],
+    reset:["Yeni şifrenizi belirleyin","Hesabınızı korumak için yeni ve güçlü bir şifre oluşturun."],
+    updated:["Şifreniz güncellendi","Yeni şifreniz güvenle kaydedildi. Artık yeni şifrenizle ProfitLens'e giriş yapabilirsiniz."],
+    error:["Bağlantı kullanılamıyor","Bu bağlantının süresi dolmuş veya daha önce kullanılmış olabilir. Giriş ekranından yeni bir bağlantı isteyebilirsiniz."]
+  }[mode]||["İşlem tamamlandı","ProfitLens hesabınıza güvenle devam edebilirsiniz."];
+  heading.textContent=content[0];description.textContent=content[1];
+  form.classList.toggle("hidden",mode!=="reset");home.classList.toggle("hidden",mode==="pending"||mode==="reset");
+  msg.textContent=message;msg.classList.toggle("error",Boolean(message));
+  if(mode==="reset")setTimeout(()=>$("return-new-password")?.focus(),80);
+}
+function authReturnErrorFromUrl(){
+  const params=new URLSearchParams(window.location.search);
+  const hash=new URLSearchParams(window.location.hash.replace(/^#/,""));
+  return authReturnContext.error||params.get("error_description")||params.get("error")||hash.get("error_description")||hash.get("error")||"";
 }
 async function loadRecords(){
   if(!state.user || state.loadingRecords)return;
@@ -144,7 +174,7 @@ async function handleAuth(mode,email,password){
   setMessage("auth-message",mode==="signup"?"Hesabınız güvenli şekilde oluşturuluyor…":"Oturum açılıyor…");
   try{
     const result=mode==="signup"
-      ?await withTimeout(supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}}),15000,"Kayıt isteği zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.")
+      ?await withTimeout(supabase.auth.signUp({email,password,options:{emailRedirectTo:`${window.location.origin}/?auth_return=1&flow=verify`}}),15000,"Kayıt isteği zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.")
       :await withTimeout(supabase.auth.signInWithPassword({email,password}),15000,"Giriş isteği zaman aşımına uğradı. Bağlantı yanıt vermiyor; tekrar deneyin.");
     if(result.error){
       const message=result.error.message||"Kimlik doğrulama tamamlanamadı.";
@@ -184,9 +214,22 @@ $("auth-form").addEventListener("submit",async e=>{
   if(!email||!password){setMessage("auth-message","E-posta ve şifre alanlarını doldurun.",true);return;}
   await handleAuth(mode,email,password);
 });
-$("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);$("email").focus();return;}const button=$("forgot-password");button.disabled=true;try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı gönderildi. E-posta kutunuzu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Şifre sıfırlama isteği gönderilemedi.",true);}finally{button.disabled=false;}});
+$("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);$("email").focus();return;}const button=$("forgot-password");button.disabled=true;try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/?auth_return=1&flow=reset`});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı gönderildi. E-posta kutunuzu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Şifre sıfırlama isteği gönderilemedi.",true);}finally{button.disabled=false;}});
 $("toggle-password").addEventListener("click",()=>{const field=$("password"),visible=field.type==="password";field.type=visible?"text":"password";$("toggle-password").textContent=visible?"Gizle":"Göster";$("toggle-password").setAttribute("aria-pressed",String(visible));$("toggle-password").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
-$("resend-confirmation").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce kayıt olduğunuz e-posta adresini yazın.",true);return;}const button=$("resend-confirmation");button.disabled=true;try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin}});setMessage("auth-message",error?error.message:"Doğrulama e-postası yeniden gönderildi. Gelen kutusu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Doğrulama e-postası gönderilemedi.",true);}finally{button.disabled=false;}});
+$("resend-confirmation").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce kayıt olduğunuz e-posta adresini yazın.",true);return;}const button=$("resend-confirmation");button.disabled=true;try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:`${window.location.origin}/?auth_return=1&flow=verify`}});setMessage("auth-message",error?error.message:"Doğrulama e-postası yeniden gönderildi. Gelen kutusu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Doğrulama e-postası gönderilemedi.",true);}finally{button.disabled=false;}});
+
+$("return-reset-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const password=$("return-new-password").value;
+  if(password.length<8){showAuthReturn("reset","Şifre en az 8 karakter olmalı.");return;}
+  const button=$("return-reset-form").querySelector("button");button.disabled=true;button.textContent="Güncelleniyor…";
+  try{
+    const {error}=await withTimeout(supabase.auth.updateUser({password}),15000,"İstek zaman aşımına uğradı. Bağlantınızı kontrol edip yeniden deneyin.");
+    if(error)throw error;
+    $("return-new-password").value="";showAuthReturn("updated");
+  }catch(error){showAuthReturn("reset",error?.message||"Şifre güncellenemedi. Yeni bir bağlantı isteyip tekrar deneyin.");}
+  finally{button.disabled=false;button.innerHTML='Şifremi güncelle <span>→</span>';}
+});
 $("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");$("auth-heading").textContent="Şifreniz güncellendi";setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -195,22 +238,37 @@ $("reset-calc").addEventListener("click",clearCalculator);
 $("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
 $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").addEventListener("click",exportCsv);$("signout-button").addEventListener("click",async()=>{await supabase.auth.signOut();state.records=[];showAuth();toast("Oturum kapatıldı.");});
 supabase.auth.onAuthStateChange((event,session)=>{
-  if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;showAuth();}
+  if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
     state.recoveryMode=true;
-    showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");$("auth-heading").textContent="Yeni şifrenizi belirleyin";$("auth-subheading").textContent="Güvenliğiniz için yeni bir şifre oluşturun.";
+    if(isAuthReturnPage){showAuthReturn("reset");}
+    else{showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");$("auth-heading").textContent="Yeni şifrenizi belirleyin";$("auth-subheading").textContent="Güvenliğiniz için yeni bir şifre oluşturun.";}
   }
-  else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
+  else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
+    if(isAuthReturnPage){if(isPasswordReturn)showAuthReturn("reset");else showAuthReturn("success");}
+    else{showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
+  }
 });
 async function initializeProfitLens(){
+  if(isAuthReturnPage){
+    showAuthReturn("pending");
+    const callbackError=authReturnErrorFromUrl();
+    if(callbackError){showAuthReturn("error",decodeURIComponent(callbackError.replace(/\\+/g," ")));return;}
+    authReturnTimer=setTimeout(()=>{if(authReturnMode==="pending")showAuthReturn("error","Bağlantı doğrulanamadı. Yeni bir doğrulama e-postası isteyip tekrar deneyin.");},18000);
+  }
   try{
     const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
-    if(session?.user&&!state.recoveryMode){showApp(session.user);void loadRecords();}
+    if(isAuthReturnPage){
+      if(isPasswordReturn&&session?.user){showAuthReturn("reset");}
+      else if(!isPasswordReturn&&session?.user){showAuthReturn("success");}
+      else if(!authReturnErrorFromUrl()){showAuthReturn("pending");}
+    }else if(session?.user&&!state.recoveryMode){showApp(session.user);void loadRecords();}
     else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
   }catch(error){
-    showAuth();
-    setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);
+    if(isAuthReturnPage)showAuthReturn("error",error?.message||"Oturum doğrulanamadı.");
+    else{showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
   }
+  if(isAuthReturnPage){$("auth-submit").disabled=false;window.__profitlensReady=true;window.dispatchEvent(new Event("profitlens:ready"));return;}
   clearCalculator();
   $("auth-submit").disabled=false;
   window.__profitlensReady=true;

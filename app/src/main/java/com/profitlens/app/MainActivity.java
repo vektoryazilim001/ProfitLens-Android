@@ -35,9 +35,11 @@ public class MainActivity extends Activity {
     static final int BG=0xff09111f, SURFACE=0xff141f31, WHITE=0xffffffff, INK=0xfff1f5ff, MUTED=0xff9baac2,
         PRIMARY=0xff8b7cff, DARK=0xff171d3b, LIGHT=0xff292849, GREEN=0xff45d6a4, RED=0xffff7185;
     static final int EXPORT=10, IMPORT=11;
-    SharedPreferences prefs;
+    SharedPreferences prefs, authPrefs;
     AuthStore authStore;
     EditText cloudEmail, cloudPassword;
+    TextView authMessageView, authSubmitView, authLoginTab, authSignupTab, authHeadingView, authSubheadingView, authForgotView, authPasswordToggle, authGoogleView;
+    boolean authSignupMode=false, authBusy=false, authPasswordVisible=false;
     LinearLayout root, body, nav;
     ScrollView scroll;
     TextView result, marginView, targetView, detail, heroCaption;
@@ -69,13 +71,16 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
+        authPrefs=getSharedPreferences("profitlens_auth",MODE_PRIVATE);
         authStore=new AuthStore(this);
+        JSONObject existingSession=authStore.load();
+        if(existingSession!=null)activateUserScope(existingSession.optString("user_id"));
         currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
         try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
         try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
         if(state!=null){tab=state.getString("tab","calc");editing=state.getString("editing");}
         else if(getIntent()!=null&&getIntent().hasExtra("open_tab"))tab=getIntent().getStringExtra("open_tab");
-        render();
+        if(authStore.load()==null) renderAuthScreen(); else render();
         handleAuthIntent(getIntent());
     }
     @Override protected void onNewIntent(Intent intent){
@@ -92,6 +97,119 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("tab",tab);b.putString("editing",editing);}
     void persist(){prefs.edit().putString("records",records.toString()).putString("deleted_ids",deletedIds.toString()).putString("currency",currency).putString("lang",lang).apply();}
+    void activateUserScope(String userId){
+        if(userId==null||userId.trim().isEmpty())return;
+        SharedPreferences legacy=getSharedPreferences("profitlens",MODE_PRIVATE);
+        SharedPreferences scoped=getSharedPreferences("profitlens_user_"+userId,MODE_PRIVATE);
+        if(!legacy.getBoolean("legacy_data_migrated",false)){
+            if(!scoped.contains("records")){
+                scoped.edit()
+                    .putString("records",legacy.getString("records","[]"))
+                    .putString("deleted_ids",legacy.getString("deleted_ids","{}"))
+                    .putString("currency",legacy.getString("currency","TRY"))
+                    .putString("lang",legacy.getString("lang","tr"))
+                    .apply();
+            }
+            legacy.edit().putBoolean("legacy_data_migrated",true).apply();
+        }
+        prefs=scoped;
+        currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
+        try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
+        try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
+    }
+
+    void renderAuthScreen(){
+        authBusy=false;authPasswordVisible=false;
+        root=column();root.setBackground(gradient(0xff0b1425,0xff070d18,0));setContentView(root);
+        getWindow().setStatusBarColor(0xff0b1425);getWindow().setNavigationBarColor(0xff070d18);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        ScrollView page=new ScrollView(this);page.setFillViewport(true);page.setClipToPadding(false);
+        root.addView(page,new LinearLayout.LayoutParams(-1,-1));
+        LinearLayout content=column();content.setGravity(Gravity.CENTER_HORIZONTAL);
+        content.setPadding(dp(22),dp(30),dp(22),dp(28));page.addView(content);
+        gap(content,8);
+        LinearLayout brand=row();brand.setGravity(Gravity.CENTER);
+        TextView emblem=label("P",34,WHITE,true);emblem.setGravity(Gravity.CENTER);
+        emblem.setBackground(gradient(0xffd8d2ff,0xff5144d7,22));emblem.setElevation(dp(18));
+        brand.addView(emblem,new LinearLayout.LayoutParams(dp(66),dp(66)));
+        LinearLayout brandWords=column();brandWords.setPadding(dp(13),0,0,0);
+        add(brandWords,label("ProfitLens",31,INK,true));
+        add(brandWords,label("SATIŞ ANALİZÖRÜ",10,0xffaaa1ff,true));
+        brand.addView(brandWords);add(content,brand);
+        gap(content,14);
+        add(content,center(tr("Kârı görün. Veriye güvenin. Büyümeyi yönetin.","See profit. Trust the data. Manage growth."),14,MUTED,false));
+        gap(content,22);
+        LinearLayout preview=column();preview.setBackground(gradient(0xff242b59,0xff111c31,22));preview.setElevation(dp(10));pad(preview,18);
+        LinearLayout previewTop=row();add(preview,previewTop);
+        previewTop.addView(label("PERFORMANS ÖNİZLEMESİ",10,0xffd2ceff,true),new LinearLayout.LayoutParams(0,-2,1));
+        add(previewTop,label("●  ANALİZ",10,GREEN,true));
+        gap(preview,14);
+        LinearLayout stats=row();add(preview,stats);
+        LinearLayout statA=column(),statB=column();
+        add(statA,label("NET KATKI",9,0xffb8c4df,true));add(statA,label("+24,8%",23,WHITE,true));
+        add(statB,label("ÜRÜN EKONOMİSİ",9,0xffb8c4df,true));add(statB,label("OPTİMİZE",18,0xffb8e9df,true));
+        stats.addView(statA,new LinearLayout.LayoutParams(0,-2,1));stats.addView(statB,new LinearLayout.LayoutParams(0,-2,1));
+        gap(preview,12);
+        LinearLayout chart=row();chart.setGravity(Gravity.BOTTOM);
+        int[] heights={20,30,25,43,36,54,48,68,60,82};
+        for(int h:heights){View line=new View(this);line.setBackground(bg(0xff8e82ff,4));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(h),1);lp.setMargins(dp(2),0,dp(2),0);chart.addView(line,lp);}
+        add(preview,chart);gap(preview,10);
+        add(preview,label("KÂR  ·  ANALİZ  ·  BÜYÜME",9,0xffc4c8e9,true));add(content,preview);
+        gap(content,20);
+        LinearLayout auth=column();auth.setBackground(bg(0xff121e30,24));auth.setElevation(dp(16));auth.setPadding(dp(20),dp(22),dp(20),dp(20));add(content,auth);
+        add(auth,label(tr("HESABINIZA GÜVENLİ ERİŞİM","SECURE ACCOUNT ACCESS"),9,0xffa99fff,true));gap(auth,6);
+        authHeadingView=label("",24,INK,true);add(auth,authHeadingView);
+        authSubheadingView=label("",13,MUTED,false);add(auth,authSubheadingView);gap(auth,18);
+        LinearLayout tabs=row();tabs.setBackground(bg(0xff0b1422,13));tabs.setPadding(dp(4),dp(4),dp(4),dp(4));add(auth,tabs);
+        authLoginTab=label(tr("Giriş yap","Sign in"),13,WHITE,true);authLoginTab.setGravity(Gravity.CENTER);
+        authSignupTab=label(tr("Hesap oluştur","Create account"),13,MUTED,true);authSignupTab.setGravity(Gravity.CENTER);
+        tabs.addView(authLoginTab,new LinearLayout.LayoutParams(0,dp(42),1));tabs.addView(authSignupTab,new LinearLayout.LayoutParams(0,dp(42),1));
+        authLoginTab.setOnClickListener(v->{authSignupMode=false;updateAuthMode();});
+        authSignupTab.setOnClickListener(v->{authSignupMode=true;updateAuthMode();});
+        gap(auth,17);
+        add(auth,label(tr("E-POSTA ADRESİ","EMAIL ADDRESS"),10,0xffc7d0e2,true));gap(auth,6);
+        cloudEmail=new EditText(this);cloudEmail.setSingleLine(true);cloudEmail.setTextSize(15);cloudEmail.setTextColor(INK);cloudEmail.setHintTextColor(0xff77869f);
+        cloudEmail.setHint("ornek@eposta.com");cloudEmail.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        cloudEmail.setAutofillHints("emailAddress");cloudEmail.setPadding(dp(14),dp(13),dp(14),dp(13));cloudEmail.setBackground(bg(0xff0a1423,12));add(auth,cloudEmail);
+        gap(auth,14);add(auth,label(tr("ŞİFRE","PASSWORD"),10,0xffc7d0e2,true));gap(auth,6);
+        LinearLayout passwordWrap=row();passwordWrap.setBackground(bg(0xff0a1423,12));passwordWrap.setPadding(dp(4),0,dp(8),0);
+        cloudPassword=new EditText(this);cloudPassword.setSingleLine(true);cloudPassword.setTextSize(15);cloudPassword.setTextColor(INK);cloudPassword.setHintTextColor(0xff77869f);
+        cloudPassword.setHint(tr("En az 8 karakter","At least 8 characters"));cloudPassword.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        cloudPassword.setAutofillHints("password");cloudPassword.setPadding(dp(10),dp(13),dp(6),dp(13));cloudPassword.setBackgroundColor(0x00000000);
+        passwordWrap.addView(cloudPassword,new LinearLayout.LayoutParams(0,-2,1));
+        authPasswordToggle=label(tr("Göster","Show"),11,0xffb3aaff,true);authPasswordToggle.setGravity(Gravity.CENTER);
+        passwordWrap.addView(authPasswordToggle,new LinearLayout.LayoutParams(dp(52),dp(46)));
+        authPasswordToggle.setOnClickListener(v->{authPasswordVisible=!authPasswordVisible;cloudPassword.setInputType(InputType.TYPE_CLASS_TEXT|(authPasswordVisible?InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD:InputType.TYPE_TEXT_VARIATION_PASSWORD));cloudPassword.setSelection(cloudPassword.length());authPasswordToggle.setText(authPasswordVisible?tr("Gizle","Hide"):tr("Göster","Show"));});
+        add(auth,passwordWrap);gap(auth,16);
+        authSubmitView=button("",PRIMARY,WHITE,()->authenticate(authSignupMode));authSubmitView.setBackground(gradient(0xff7668ed,0xff39bfae,14));add(auth,authSubmitView);
+        gap(auth,9);authGoogleView=button(tr("Google ile devam et","Continue with Google"),0xff1c2a40,INK,()->startGoogleSignIn());add(auth,authGoogleView);
+        authForgotView=label(tr("Şifremi unuttum","Forgot password"),12,0xffb3aaff,true);authForgotView.setGravity(Gravity.CENTER);authForgotView.setPadding(0,dp(15),0,dp(8));add(auth,authForgotView);
+        authForgotView.setOnClickListener(v->recoverPassword());
+        authMessageView=label("",12,MUTED,false);authMessageView.setGravity(Gravity.CENTER);authMessageView.setPadding(dp(4),dp(8),dp(4),dp(2));add(auth,authMessageView);
+        gap(content,14);
+        add(content,center(tr("Güvenli oturum  ·  Kişisel verileriniz hesabınıza özeldir","Secure session  ·  Your personal data stays private to your account"),10,0xff7e8ca5,false));
+        updateAuthMode();
+    }
+    void updateAuthMode(){
+        if(authHeadingView==null)return;
+        authHeadingView.setText(authSignupMode?tr("ProfitLens’e katılın","Join ProfitLens"):tr("Tekrar hoş geldiniz","Welcome back"));
+        authSubheadingView.setText(authSignupMode?tr("Hesabınızı oluşturun ve kârlılığınızı yönetin.","Create your account and manage profitability."):tr("Kârlılık panelinize güvenle devam edin.","Securely continue to your profit dashboard."));
+        authLoginTab.setBackground(authSignupMode?bg(0x00000000,11):bg(0xff34305f,11));
+        authSignupTab.setBackground(authSignupMode?bg(0xff34305f,11):bg(0x00000000,11));
+        authLoginTab.setTextColor(authSignupMode?MUTED:WHITE);authSignupTab.setTextColor(authSignupMode?WHITE:MUTED);
+        authSubmitView.setText(authSignupMode?tr("Hesap oluştur  →","Create account  →"):tr("Giriş yap  →","Sign in  →"));
+        authForgotView.setVisibility(authSignupMode?View.GONE:View.VISIBLE);
+        if(authMessageView!=null){authMessageView.setText("");authMessageView.setTextColor(MUTED);}
+    }
+    void setAuthBusy(boolean busy){
+        authBusy=busy;
+        if(authSubmitView!=null){authSubmitView.setEnabled(!busy);authSubmitView.setAlpha(busy?0.65f:1f);authSubmitView.setText(busy?tr("Bağlanıyor…","Connecting…"):(authSignupMode?tr("Hesap oluştur  →","Create account  →"):tr("Giriş yap  →","Sign in  →")));}
+        if(authGoogleView!=null){authGoogleView.setEnabled(!busy);authGoogleView.setAlpha(busy?0.65f:1f);}
+    }
+    void setAuthMessage(String message,boolean error){
+        if(authMessageView!=null){authMessageView.setText(message);authMessageView.setTextColor(error?RED:0xff9fe3ce);}
+    }
+
     void render(){
         root=column();root.setBackgroundColor(BG);setContentView(root);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(SURFACE);
@@ -339,30 +457,32 @@ public class MainActivity extends Activity {
                 .setMessage(tr("Yayıncı: Abdussamed Talha ASLAN\nİletişim: vektoryazilimtasarim@gmail.com\n\nÜrün adları ve hesaplar varsayılan olarak cihazda saklanır. İsteğe bağlı hesap ve bulut eşitleme kullanılırsa hesap kayıtları Supabase üzerinde kullanıcı bazlı erişim kurallarıyla saklanır. Oturum anahtarları Android Keystore ile şifrelenir; şifreler açık metin tutulmaz. Yerel kayıtları uygulamadan silebilirsiniz. Bulut verilerinin silinmesini istemek için destek adresine başvurun. Uygulamayı kaldırmak bulut verilerini otomatik silmez. Dışa aktarılan dosyalar seçtiğiniz konumda kalabilir.",
                     "Publisher: Abdussamed Talha ASLAN\nContact: vektoryazilimtasarim@gmail.com\n\nProduct names and calculations are stored on the device by default. If you choose account and cloud sync, calculation records are stored on Supabase with user-scoped access controls. Session tokens are encrypted with Android Keystore; passwords are not stored in plaintext. Contact support to request cloud data deletion. Uninstalling does not automatically delete cloud data. Exported files may remain at the selected location."))
                 .setPositiveButton(tr("Kapat","Close"),null).show()));
-        gap(body,16);add(body,label("ProfitLens · 1.0.0",12,MUTED,false));
+        gap(body,16);add(body,label("ProfitLens · 1.1.0",12,MUTED,false));
     }
     void authenticate(boolean create){
         String email=cloudEmail==null?"":cloudEmail.getText().toString().trim();
         String password=cloudPassword==null?"":cloudPassword.getText().toString();
         if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){toast(tr("Geçerli bir e-posta girin.","Enter a valid email address."));return;}
         if(password.length()<8){toast(tr("Şifre en az 8 karakter olmalı.","Password must be at least 8 characters."));return;}
-        toast(tr("Hesap işlemi başlatıldı...","Account request started..."));
+        if(authBusy)return;
+        setAuthBusy(true);setAuthMessage(tr("Hesabınız doğrulanıyor…","Verifying your account…"),false);
         new Thread(()->{try{
             String verifier="",challenge="";
-            if(create){verifier=createVerifier();challenge=challengeFor(verifier);prefs.edit().putString("pkce_verifier",verifier).apply();}
+            if(create){verifier=createVerifier();challenge=challengeFor(verifier);authPrefs.edit().putString("pkce_verifier",verifier).apply();}
             JSONObject response=create?SupabaseApi.signUp(email,password,challenge):SupabaseApi.signIn(email,password);
             JSONObject user=response.optJSONObject("user");
             String access=response.optString("access_token"),refresh=response.optString("refresh_token");
             if(access.isEmpty()||refresh.isEmpty()){
-                runOnUiThread(()->toast(tr("Kayıt isteği alındı. E-posta doğrulaması gerekiyorsa gelen kutunuzu kontrol edin.","Signup accepted. If email confirmation is required, check your inbox.")));
+                runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Kayıt alındı. E-posta adresinize gönderilen doğrulama bağlantısını açın, ardından giriş yapın.","Account created. Open the verification link sent to your email, then sign in."),false);});
                 return;
             }
-            if(create)prefs.edit().remove("pkce_verifier").apply();
+            if(create)authPrefs.edit().remove("pkce_verifier").apply();
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
-            runOnUiThread(()->{render();toast(tr("Giriş başarılı. Bulut eşitlemesi başlatılıyor.","Signed in. Cloud sync is starting."));syncCloud(true);});
-        }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Hesap işlemi başarısız: ","Account request failed: ")+msg));}}).start();
+            activateUserScope(uid);
+            runOnUiThread(()->{authBusy=false;render();toast(tr("Giriş başarılı. Bulut eşitlemesi başlatılıyor.","Signed in. Cloud sync is starting."));syncCloud(true);});
+        }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Giriş yapılamadı: ","Sign-in failed: ")+msg,true);});}}).start();
     }
     void syncCloud(){syncCloud(false);}
     void syncCloud(boolean silent){
@@ -443,7 +563,7 @@ public class MainActivity extends Activity {
     void startGoogleSignIn(){
         try{
             String verifier=createVerifier(),challenge=challengeFor(verifier);
-            prefs.edit().putString("pkce_verifier",verifier).apply();
+            authPrefs.edit().putString("pkce_verifier",verifier).apply();
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge))));
         }catch(Exception e){toast(tr("Google girişi başlatılamadı.","Could not start Google sign-in."));}
     }
@@ -454,16 +574,17 @@ public class MainActivity extends Activity {
         String authError=uri.getQueryParameter("error");
         if(authError!=null&&!authError.isEmpty()){
             String description=uri.getQueryParameter("error_description");
-            prefs.edit().remove("pkce_verifier").apply();
-            toast(tr("Giriş iptal edildi veya başarısız oldu: ","Sign-in was cancelled or failed: ")+(description==null?authError:description));
+            authPrefs.edit().remove("pkce_verifier").apply();
+            if(authStore.load()==null)renderAuthScreen();
+            setAuthMessage(tr("Giriş bağlantısı tamamlanamadı: ","Sign-in could not be completed: ")+(description==null?authError:description),true);
             return;
         }
         String code=uri.getQueryParameter("code");
         if(code==null||code.isEmpty())return;
         boolean recovery="/reset".equals(uri.getPath());
-        String verifier=prefs.getString("pkce_verifier","");
+        String verifier=authPrefs.getString("pkce_verifier","");
         if(verifier.isEmpty()){toast(tr("Güvenli oturum doğrulaması bulunamadı. Yeniden deneyin.","Secure sign-in state was not found. Please try again."));return;}
-        prefs.edit().remove("pkce_verifier").apply();
+        authPrefs.edit().remove("pkce_verifier").apply();
         new Thread(()->{
             try{
                 JSONObject session=SupabaseApi.exchangeCode(code,verifier);
@@ -473,6 +594,7 @@ public class MainActivity extends Activity {
                 String uid=user.optString("id"),email=user.optString("email","");
                 if(uid.isEmpty())throw new Exception("Authenticated user id missing");
                 authStore.save(access,refresh,uid,email);
+                activateUserScope(uid);
                 final String finalEmail=email;
                 runOnUiThread(()->{
                     if(recovery)showPasswordResetDialog(finalEmail);
@@ -500,34 +622,36 @@ public class MainActivity extends Activity {
                         if(current==null)throw new Exception("Recovery session expired");
                         SupabaseApi.updatePassword(current.getString("access"),p);
                         JSONObject login=SupabaseApi.signIn(email,p);
-                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),
-                            login.getJSONObject("user").getString("id"),email);
+                        String userId=login.getJSONObject("user").getString("id");
+                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),userId,email);
+                        activateUserScope(userId);
                         runOnUiThread(()->{render();toast(tr("Şifreniz güncellendi.","Your password was updated."));syncCloud(true);});
                     }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Şifre güncellenemedi: ","Password update failed: ")+msg));}
                 }).start();
-            }).setNegativeButton(tr("Daha sonra","Later"),(d,w)->{authStore.clear();render();}).show();
+            }).setNegativeButton(tr("Daha sonra","Later"),(d,w)->{authStore.clear();renderAuthScreen();}).show();
     }
     void recoverPassword(){
         String email=cloudEmail==null?"":cloudEmail.getText().toString().trim();
         if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){
             toast(tr("Önce geçerli e-posta adresinizi girin.","Enter your valid email address first."));return;
         }
+        setAuthBusy(true);setAuthMessage(tr("Sıfırlama bağlantısı hazırlanıyor…","Preparing password reset…"),false);
         new Thread(()->{
             try{
                 String verifier=createVerifier(),challenge=challengeFor(verifier);
-                prefs.edit().putString("pkce_verifier",verifier).apply();
+                authPrefs.edit().putString("pkce_verifier",verifier).apply();
                 SupabaseApi.recoverPassword(email,challenge);
-                runOnUiThread(()->toast(tr("E-posta hesabı için sıfırlama bağlantısı gönderildiyse gelen kutunuzu kontrol edin.","If a reset link was sent, check your inbox.")));
+                runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Şifre sıfırlama bağlantısı e-posta adresinize gönderildiyse gelen kutunuzu kontrol edin.","If a password reset link was sent, check your inbox."),false);});
             }catch(Exception e){
                 String msg=e.getMessage()==null?"":e.getMessage();
-                runOnUiThread(()->toast(tr("Şifre sıfırlama isteği başarısız: ","Password reset request failed: ")+msg));
+                runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Şifre sıfırlama isteği başarısız: ","Password reset failed: ")+msg,true);});
             }
         }).start();
     }
     void signOut(){
         JSONObject session=authStore.load();
         String access=session==null?"":session.optString("access","");
-        authStore.clear();render();
+        authStore.clear();renderAuthScreen();
         toast(tr("Oturum bu cihazda kapatıldı.","Signed out on this device."));
         if(session!=null&&!access.isEmpty())new Thread(()->{
             try{SupabaseApi.signOut(access);}

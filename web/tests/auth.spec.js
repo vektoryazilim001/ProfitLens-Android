@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 
 const mockModule = String.raw`
 let listener=null, loginError=null; const rows=[]; const calls=[];
+if(window.location.hash.includes("access_token"))history.replaceState(null,"",window.location.pathname+window.location.search);
 const client={auth:{
  onAuthStateChange(cb){listener=cb;return {data:{subscription:{unsubscribe(){}}}}},
  async getSession(){return {data:{session:null},error:null}},
@@ -36,9 +37,13 @@ test("signup, password visibility, confirmation resend and actionable login erro
   await expect(page.locator("#password")).toHaveAttribute("type","password");
   await page.locator("#auth-submit").click();
   await expect(page.locator("#auth-message")).toContainText("e-posta doğrulaması gerekiyor");
+  const signupCall=await page.evaluate(()=>window.__plMock.calls.find(x=>x[0]==="signUp"));
+  expect(signupCall[1].options.emailRedirectTo).toBe("http://127.0.0.1:5173/?auth_return=1&flow=verify");
   await expect(page.locator("#resend-confirmation")).toBeVisible();
   await page.locator("#resend-confirmation").click();
   await expect(page.locator("#auth-message")).toContainText("yeniden gönderildi");
+  const resendCall=await page.evaluate(()=>window.__plMock.calls.find(x=>x[0]==="resend"));
+  expect(resendCall[1].options.emailRedirectTo).toBe("http://127.0.0.1:5173/?auth_return=1&flow=verify");
   await page.getByRole("button",{name:"Giriş yap"}).first().click();
   await page.evaluate(()=>window.__plMock.setLoginError("Invalid login credentials"));
   await page.locator("#auth-submit").click();
@@ -88,6 +93,8 @@ test("forgot password and password recovery update",async({page})=>{
   await page.locator("#email").fill("buyer@example.com");
   await page.locator("#forgot-password").click();
   await expect(page.locator("#auth-message")).toContainText("Şifre sıfırlama bağlantısı gönderildi");
+  const recoveryCall=await page.evaluate(()=>window.__plMock.calls.find(x=>x[0]==="resetPasswordForEmail"));
+  expect(recoveryCall[1].opts.redirectTo).toBe("http://127.0.0.1:5173/?auth_return=1&flow=reset");
   await page.evaluate(()=>window.__plMock.emit("PASSWORD_RECOVERY",{user:{id:"user-1",email:"buyer@example.com"}}));
   await expect(page.locator("#reset-panel")).toBeVisible();
   await page.locator("#new-password").fill("NewStrongPass123");
@@ -99,3 +106,21 @@ test("forgot password and password recovery update",async({page})=>{
 // Covers email confirmation, recovery, and workspace controls.
 
 // Auth form and all workspace navigation actions are exercised in Chromium.
+
+test("email confirmation opens the branded verification landing",async({page})=>{
+  await page.goto("/?auth_return=1&flow=verify#access_token=mock-token&type=signup");
+  await expect(page.locator("#auth-return-view")).toBeVisible();
+  await expect(page.locator("#return-heading")).toContainText("kontrol ediliyor");
+  await page.evaluate(()=>window.__plMock.emit("SIGNED_IN",{user:{id:"user-1",email:"buyer@example.com"}}));
+  await expect(page.locator("#return-heading")).toContainText("E-posta adresiniz doğrulandı");
+  await expect(page.locator("#return-home")).toBeVisible();
+});
+
+test("password recovery has a dedicated branded reset page",async({page})=>{
+  await page.goto("/auth/reset");
+  await page.evaluate(()=>window.__plMock.emit("PASSWORD_RECOVERY",{user:{id:"user-1",email:"buyer@example.com"}}));
+  await expect(page.locator("#return-reset-form")).toBeVisible();
+  await page.locator("#return-new-password").fill("NewStrongPass123");
+  await page.locator("#return-reset-form button").click();
+  await expect(page.locator("#return-heading")).toContainText("Şifreniz güncellendi");
+});

@@ -6,6 +6,10 @@ on:
       - main
       - recovery/schema-migrations-and-rls-hardening
       - feature/reliable-cloud-sync
+      - feat/android-native-auth-experience
+  pull_request:
+    branches:
+      - feature/profitlens-web-dashboard
 concurrency:
   group: android-ci-${{ github.ref }}
   cancel-in-progress: true
