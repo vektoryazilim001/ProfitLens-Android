@@ -29,8 +29,9 @@ export function initializeProfitLensTheme() {
   }
   setProfitLensTheme(stored);
 
-  const toggle = document.getElementById("theme-toggle");
-  toggle?.addEventListener("click", () => {
+  document.addEventListener("click", event => {
+    const toggle = event.target.closest?.("#theme-toggle");
+    if (!toggle) return;
     const current = normalizeTheme(document.documentElement.dataset.tema);
     setProfitLensTheme(current === "koyu" ? "acik" : "koyu");
   });
