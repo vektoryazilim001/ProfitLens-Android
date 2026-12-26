@@ -70,6 +70,15 @@ Trendyol seller API only exposes the authenticated seller's own store data. It d
 
 ## 5. AI marketplace product research
 
+### Product Radar v1 (new)
+- Native Android and web research screens submit a product idea/category and optional budget, unit cost and target margin.
+- The authenticated `profitlens-product-radar` Edge Function invokes the OpenAI Responses API hosted `web_search` tool and returns a Turkish report with extracted source URLs.
+- Search scope can target Trendyol, Hepsiburada, Amazon Türkiye, n11, Pazarama or the general Turkish market.
+- Evidence policy: public listing prices are asking prices, not completed sales; ratings/reviews/rankings are indirect demand signals; private seller data is not accessed; sales volumes, revenue and seller counts must not be invented.
+- This v1 does not yet persist general keyword research reports or run scheduled background scans. The in-memory burst guard is best-effort only and is not a durable quota; persistent rate limits are required before broad paid rollout.
+- Requires `OPENAI_API_KEY`; optional `OPENAI_RESEARCH_MODEL` overrides the default research model. Deploy the Edge Function with JWT verification enabled.
+
+
 Implemented foundation:
 - User can add HTTPS product URLs from Trendyol, Hepsiburada, Amazon TR/US, n11, Pazarama, Çiçeksepeti and idefix.
 - User can enter competitor observations (marketplace, price and optional product URL).
