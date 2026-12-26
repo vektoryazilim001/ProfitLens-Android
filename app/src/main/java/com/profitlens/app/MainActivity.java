@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     static final int BG=0xff09111f, SURFACE=0xff141f31, WHITE=0xffffffff, INK=0xfff1f5ff, MUTED=0xff9baac2,
         PRIMARY=0xff8b7cff, DARK=0xff171d3b, LIGHT=0xff292849, GREEN=0xff45d6a4, RED=0xffff7185;
     static final int EXPORT=10, IMPORT=11;
-    SharedPreferences prefs;
+    SharedPreferences prefs, authPrefs;
     AuthStore authStore;
     EditText cloudEmail, cloudPassword;
     TextView authMessageView, authSubmitView, authLoginTab, authSignupTab, authHeadingView, authSubheadingView, authForgotView, authPasswordToggle, authGoogleView;
@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
+        authPrefs=getSharedPreferences("profitlens_auth",MODE_PRIVATE);
         authStore=new AuthStore(this);
         JSONObject existingSession=authStore.load();
         if(existingSession!=null)activateUserScope(existingSession.optString("user_id"));
@@ -467,7 +468,7 @@ public class MainActivity extends Activity {
         setAuthBusy(true);setAuthMessage(tr("Hesabınız doğrulanıyor…","Verifying your account…"),false);
         new Thread(()->{try{
             String verifier="",challenge="";
-            if(create){verifier=createVerifier();challenge=challengeFor(verifier);prefs.edit().putString("pkce_verifier",verifier).apply();}
+            if(create){verifier=createVerifier();challenge=challengeFor(verifier);authPrefs.edit().putString("pkce_verifier",verifier).apply();}
             JSONObject response=create?SupabaseApi.signUp(email,password,challenge):SupabaseApi.signIn(email,password);
             JSONObject user=response.optJSONObject("user");
             String access=response.optString("access_token"),refresh=response.optString("refresh_token");
@@ -475,7 +476,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Kayıt alındı. E-posta adresinize gönderilen doğrulama bağlantısını açın, ardından giriş yapın.","Account created. Open the verification link sent to your email, then sign in."),false);});
                 return;
             }
-            if(create)prefs.edit().remove("pkce_verifier").apply();
+            if(create)authPrefs.edit().remove("pkce_verifier").apply();
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
@@ -562,7 +563,7 @@ public class MainActivity extends Activity {
     void startGoogleSignIn(){
         try{
             String verifier=createVerifier(),challenge=challengeFor(verifier);
-            prefs.edit().putString("pkce_verifier",verifier).apply();
+            authPrefs.edit().putString("pkce_verifier",verifier).apply();
             startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge))));
         }catch(Exception e){toast(tr("Google girişi başlatılamadı.","Could not start Google sign-in."));}
     }
@@ -573,7 +574,7 @@ public class MainActivity extends Activity {
         String authError=uri.getQueryParameter("error");
         if(authError!=null&&!authError.isEmpty()){
             String description=uri.getQueryParameter("error_description");
-            prefs.edit().remove("pkce_verifier").apply();
+            authPrefs.edit().remove("pkce_verifier").apply();
             if(authStore.load()==null)renderAuthScreen();
             setAuthMessage(tr("Giriş bağlantısı tamamlanamadı: ","Sign-in could not be completed: ")+(description==null?authError:description),true);
             return;
@@ -581,9 +582,9 @@ public class MainActivity extends Activity {
         String code=uri.getQueryParameter("code");
         if(code==null||code.isEmpty())return;
         boolean recovery="/reset".equals(uri.getPath());
-        String verifier=prefs.getString("pkce_verifier","");
+        String verifier=authPrefs.getString("pkce_verifier","");
         if(verifier.isEmpty()){toast(tr("Güvenli oturum doğrulaması bulunamadı. Yeniden deneyin.","Secure sign-in state was not found. Please try again."));return;}
-        prefs.edit().remove("pkce_verifier").apply();
+        authPrefs.edit().remove("pkce_verifier").apply();
         new Thread(()->{
             try{
                 JSONObject session=SupabaseApi.exchangeCode(code,verifier);
@@ -638,7 +639,7 @@ public class MainActivity extends Activity {
         new Thread(()->{
             try{
                 String verifier=createVerifier(),challenge=challengeFor(verifier);
-                prefs.edit().putString("pkce_verifier",verifier).apply();
+                authPrefs.edit().putString("pkce_verifier",verifier).apply();
                 SupabaseApi.recoverPassword(email,challenge);
                 runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Şifre sıfırlama bağlantısı e-posta adresinize gönderildiyse gelen kutunuzu kontrol edin.","If a password reset link was sent, check your inbox."),false);});
             }catch(Exception e){
