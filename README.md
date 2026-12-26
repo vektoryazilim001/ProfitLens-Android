@@ -35,7 +35,7 @@ Test APK'sı geliştirme amaçlı imzalanmıştır. Google Play'e yüklenmez. İ
 
 Uygulama açılışta ProfitLens e-posta/şifre hesabıyla giriş ister. Web ve Android aynı ProfitLens Supabase Auth projesini kullanır; aynı hesapla iki platformda da oturum açılabilir. Hesap oluşturma sırasında e-posta doğrulaması istenirse gelen kutusundaki bağlantı tamamlanmalıdır. Android oturum anahtarları Android Keystore ile şifrelenir.
 
-Hesap olmadan uygulama paneline erişilmez. Girişten sonra hesaplama kayıtları cihazda tutulmaya devam eder ve bulut eşitlemesiyle aynı hesaba bağlı web/Android cihazlarına aktarılır. İnternet kesilse de mevcut yerel hesaplama kayıtları kullanılabilir. Kullanıcı isterse Android dosya seçicisiyle JSON yedeğini seçtiği sağlayıcıya kaydedebilir. Uygulamanın kaldırılması yerel kayıtları siler.
+Hesap olmadan uygulama paneline erişilmez. Her hesabın yerel kayıtları cihazda ayrı bir alanda tutulur; hesap değiştirildiğinde başka kullanıcının kayıtları gösterilmez veya eşitlenmez. İlk oturum açılışında eski yerel kayıtlar ilk hesaba bir kez taşınır. Girişten sonra hesaplama kayıtları cihazda tutulmaya devam eder ve bulut eşitlemesiyle aynı hesaba bağlı web/Android cihazlarına aktarılır. İnternet kesilse de mevcut yerel hesaplama kayıtları kullanılabilir. Kullanıcı isterse Android dosya seçicisiyle JSON yedeğini seçtiği sağlayıcıya kaydedebilir. Uygulamanın kaldırılması yerel kayıtları siler.
 
 ## Backend integration (in progress)
 

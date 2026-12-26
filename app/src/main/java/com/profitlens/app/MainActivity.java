@@ -72,6 +72,8 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
         authStore=new AuthStore(this);
+        JSONObject existingSession=authStore.load();
+        if(existingSession!=null)activateUserScope(existingSession.optString("user_id"));
         currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
         try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
         try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
@@ -94,6 +96,26 @@ public class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("tab",tab);b.putString("editing",editing);}
     void persist(){prefs.edit().putString("records",records.toString()).putString("deleted_ids",deletedIds.toString()).putString("currency",currency).putString("lang",lang).apply();}
+    void activateUserScope(String userId){
+        if(userId==null||userId.trim().isEmpty())return;
+        SharedPreferences legacy=getSharedPreferences("profitlens",MODE_PRIVATE);
+        SharedPreferences scoped=getSharedPreferences("profitlens_user_"+userId,MODE_PRIVATE);
+        if(!legacy.getBoolean("legacy_data_migrated",false)){
+            if(!scoped.contains("records")){
+                scoped.edit()
+                    .putString("records",legacy.getString("records","[]"))
+                    .putString("deleted_ids",legacy.getString("deleted_ids","{}"))
+                    .putString("currency",legacy.getString("currency","TRY"))
+                    .putString("lang",legacy.getString("lang","tr"))
+                    .apply();
+            }
+            legacy.edit().putBoolean("legacy_data_migrated",true).apply();
+        }
+        prefs=scoped;
+        currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
+        try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
+        try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
+    }
 
     void renderAuthScreen(){
         authBusy=false;authPasswordVisible=false;
@@ -457,6 +479,7 @@ public class MainActivity extends Activity {
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
+            activateUserScope(uid);
             runOnUiThread(()->{authBusy=false;render();toast(tr("Giriş başarılı. Bulut eşitlemesi başlatılıyor.","Signed in. Cloud sync is starting."));syncCloud(true);});
         }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->{setAuthBusy(false);setAuthMessage(tr("Giriş yapılamadı: ","Sign-in failed: ")+msg,true);});}}).start();
     }
@@ -570,6 +593,7 @@ public class MainActivity extends Activity {
                 String uid=user.optString("id"),email=user.optString("email","");
                 if(uid.isEmpty())throw new Exception("Authenticated user id missing");
                 authStore.save(access,refresh,uid,email);
+                activateUserScope(uid);
                 final String finalEmail=email;
                 runOnUiThread(()->{
                     if(recovery)showPasswordResetDialog(finalEmail);
@@ -597,8 +621,9 @@ public class MainActivity extends Activity {
                         if(current==null)throw new Exception("Recovery session expired");
                         SupabaseApi.updatePassword(current.getString("access"),p);
                         JSONObject login=SupabaseApi.signIn(email,p);
-                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),
-                            login.getJSONObject("user").getString("id"),email);
+                        String userId=login.getJSONObject("user").getString("id");
+                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),userId,email);
+                        activateUserScope(userId);
                         runOnUiThread(()->{render();toast(tr("Şifreniz güncellendi.","Your password was updated."));syncCloud(true);});
                     }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Şifre güncellenemedi: ","Password update failed: ")+msg));}
                 }).start();
