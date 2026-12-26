@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/profitlens_icon_track"
+        android:strokeWidth="0.3"
+        android:pathData="M54,20 A34,34 0,1 1,53.9 20" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/profitlens_icon_violet"
+        android:strokeWidth="2.8"
+        android:pathData="M54,21 A33,33 0,1 1,53.9 21" />
+    <path
+        android:fillColor="@color/profitlens_icon_teal"
+        android:pathData="M40,35 A33,33 0,0 1,45,22 L47,23 A31,31 0,0 0,42,35 Z" />
+    <path
+        android:fillColor="@color/profitlens_icon_white"
+        android:fillType="evenOdd"
+        android:pathData="M39,26 H54 C65,26 72,32 72,42 C72,52 65,58 54,58 H47 V66 H39 Z M47,34 V50 H54 C60,50 64,47 64,42 C64,37 60,34 54,34 Z" />
+    <path
+        android:fillColor="@color/profitlens_icon_teal"
+        android:pathData="M73,22 A3.2,3.2 0,1 1,66.6 22 A3.2,3.2 0,1 1,73 22" />
+</vector>
