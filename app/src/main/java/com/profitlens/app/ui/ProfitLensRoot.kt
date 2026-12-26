@@ -13,8 +13,11 @@ import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -53,6 +56,8 @@ internal enum class AppTab(val label: String) {
 fun ProfitLensRoot(
     repository: ProfitLensRepository,
     authUri: Uri?,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onStartGoogleOAuth: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -156,6 +161,14 @@ fun ProfitLensRoot(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                actions = {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            contentDescription = if (darkTheme) "Açık temaya geç" else "Koyu temaya geç"
+                        )
+                    }
+                },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
