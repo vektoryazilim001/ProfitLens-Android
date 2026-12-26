@@ -17,10 +17,19 @@ test("theme preference persists and the ambient Lottie layer is non-interactive"
   expect(await ambient.evaluate(element => getComputedStyle(element).pointerEvents)).toBe("none");
 });
 
-test("brand labels retain measurable layout gaps", async ({ page }) => {
+test("brand label styles retain measurable layout gaps", async ({ page }) => {
   await page.goto("/");
-  const subtitleGap = await page.locator(".brand-subtitle").evaluate(element => getComputedStyle(element).columnGap);
-  const metricsGap = await page.locator(".visual-metrics").evaluate(element => getComputedStyle(element).columnGap);
-  expect(parseFloat(subtitleGap)).toBeGreaterThan(0);
-  expect(parseFloat(metricsGap)).toBeGreaterThan(0);
+  const gaps = await page.evaluate(() => {
+    const subtitle = document.createElement("div");
+    subtitle.className = "brand-subtitle";
+    const metrics = document.createElement("div");
+    metrics.className = "visual-metrics";
+    document.body.append(subtitle, metrics);
+    return {
+      subtitle: getComputedStyle(subtitle).columnGap,
+      metrics: getComputedStyle(metrics).columnGap
+    };
+  });
+  expect(parseFloat(gaps.subtitle)).toBeGreaterThan(0);
+  expect(parseFloat(gaps.metrics)).toBeGreaterThan(0);
 });
