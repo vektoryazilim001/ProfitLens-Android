@@ -22,8 +22,7 @@ function foldSearchText(value: string): string {
 }
 const ignoredIdentityTokens = new Set([
   "fiyat","urun","ürün","satin","al","yorum","inceleme","turkiye","turkiye",
-  "trend","talep","adet","stok","kategori","pro","plus","max",
-  "mini","new","yeni","orijinal"
+  "trend","talep","adet","stok","kategori","new","yeni","orijinal"
 ]);
 function identityTokens(query: string): string[] {
   return [...new Set(foldSearchText(query).split(/[^a-z0-9]+/)
@@ -52,8 +51,7 @@ function identityMatch(text: string, query: string): boolean {
   ));
   // For named products, require the brand/model identity rather than a single
   // generic substring. One-character spelling slips are tolerated only on words.
-  const required = wanted.length === 1 ? 1 : wanted.length === 2 ? 2 : Math.max(2, Math.ceil(wanted.length * 0.75));
-  return matched.length >= required;
+  return matched.length === wanted.length;
 }
 function isRelevantResult(item: SearchResult, query: string): boolean {
   return identityMatch(item.title + " " + item.snippet, query);
