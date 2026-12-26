@@ -48,11 +48,11 @@ Supabase projesi `viiyfnexmxdacoywwedc` aktif. Üretim veritabanına aşağıdak
 Aktif Edge Functions:
 - `profitlens-products`: desteklenen pazaryerlerinden ürün bağlantısı ekleme, listeleme ve silme.
 - `profitlens-ai-research`: kullanıcının sağladığı ürün ve rakip gözlemlerini AI ile analiz etme.
-- `profitlens-product-radar`: PR #7 ile hazırlanan, henüz canlıya dağıtılmamış ürün fikri/kategori araştırma fonksiyonu; Android ve web arayüzlerine bağlanmıştır.
+- `profitlens-product-radar`: ürün fikri/kategori araştırması. Varsayılan olarak ücretli API anahtarı gerektirmeyen herkese açık Bing, Google RSS ve DuckDuckGo arama uçlarını kullanır; Android ve web arayüzlerine bağlıdır. İsteğe bağlı OpenAI modu yalnızca istek açıkça `provider: openai` gönderirse çalışır.
 - `profitlens-trendyol`: Trendyol satıcı hesabı bağlantısı, ürün ve sipariş verisi alma.
 
 **Sunucu yapılandırması tamamlanması gerekenler:**
-- AI raporları için Supabase Edge Function secret `OPENAI_API_KEY` gerekir. İsteğe bağlı `OPENAI_MODEL` varsayılanı `gpt-6-luna` şeklindedir.
+- Product Radar ücretsiz modu için API anahtarı gerekmez. Diğer AI raporları ve isteğe bağlı OpenAI Product Radar modu için Supabase Edge Function secret `OPENAI_API_KEY` gerekir. OpenAI modu ücretli olabilir; Product Radar'da varsayılan olarak çağrılmaz.
 - Trendyol API anahtarı ve parolası sunucu tarafında AES-GCM ile şifrelenir. Bunun için 32 baytlık Base64 anahtarın `TRENDYOL_CREDENTIALS_ENCRYPTION_KEY` adıyla Edge Function secret olarak tanımlanması gerekir.
 - Google ile giriş akışı uygulamada hazırdır; Supabase Auth içindeki Google sağlayıcısının OAuth Client ID ve Client Secret bilgileri ayrıca yapılandırılmalıdır.
 - Supabase Auth URL Configuration içinde web adresi `https://profitlens-web-public.vercel.app` ve Android geri dönüş adresleri `profitlens://auth/callback`, `profitlens://auth/reset` izinli yönlendirmeler olarak korunmalıdır. Web için `https://profitlens-web-public.vercel.app/**` de eklenmelidir.
