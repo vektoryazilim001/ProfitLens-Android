@@ -38,27 +38,38 @@ function radarMoney(value){
 function renderRadarExecutive(data, inputs){
   const meta=data?.metadata||{};
   const resultCount=Number(meta.search_results)||0;
+  const verifiedCount=Number(meta.verified_product_pages)||0;
   const coverage=Array.isArray(meta.marketplace_coverage)?meta.marketplace_coverage:[];
-  const keywords=radarSectionLines(data.report,"İlgili anahtar kelimeler");
+  const keywords=radarSectionLines(data.report,"İlgili aramalar");
   const reportRisks=radarSectionLines(data.report,"Riskler");
   const buy=inputs.unitCost;
-  const sale=inputs.salePrice;
+  const userSale=inputs.salePrice;
   const extras=inputs.otherCosts;
+  const sourcePrices=(Array.isArray(data?.sources)?data.sources:[])
+    .filter(source=>Number(source?.price)>0&&String(source?.currency||"TRY").toUpperCase()==="TRY")
+    .map(source=>Number(source.price)).sort((a,b)=>a-b);
+  const observedSale=sourcePrices.length
+    ?sourcePrices.length%2?sourcePrices[(sourcePrices.length-1)/2]:(sourcePrices[sourcePrices.length/2-1]+sourcePrices[sourcePrices.length/2])/2
+    :null;
+  const sale=Number.isFinite(userSale)&&userSale>0?userSale:observedSale;
   const hasBuy=Number.isFinite(buy)&&buy>=0;
   const hasSale=Number.isFinite(sale)&&sale>0;
   const hasExtras=Number.isFinite(extras)&&extras>=0;
-  const decision=resultCount===0?"Kanıt yetersiz":resultCount<3?"Sınırlı kaynak":"İncelenebilir";
+  const decision=resultCount===0?"Eşleşme bulunamadı":resultCount<3?"Sınırlı ürün verisi":"Ürünler karşılaştırılabilir";
   $("radar-decision-title").textContent=decision;
   $("radar-decision-copy").textContent=resultCount===0
-    ?"Ürünle yeterince eşleşen güvenilir listeleme bulunamadı. Bu ürün için alım kararı vermeyin."
+    ?"Ürün adı/modeliyle eşleşen pazaryeri ürün sayfası bulunamadı. Bu sonuçla alım kararı vermeyin."
     :resultCount<3
-      ?"Az sayıda ilgili kaynak bulundu. Fiyat ve ürün eşleşmesini manuel doğrulayın."
-      :"İlgili kaynaklar bulundu. Bu sonuçlar talep veya satış kanıtı değildir.";
-  $("radar-confidence").textContent=resultCount===0?"Düşük kanıt":resultCount<3?"Sınırlı kanıt":"Ön araştırma";
+      ?"Az sayıda ürün sayfası eşleşti. Satıcı, fiyat ve ürün varyantını manuel doğrulayın."
+      :"Ürün detay sayfaları eşleşti. Bu, satış hacmi veya talep kanıtı değildir.";
+  $("radar-confidence").textContent=resultCount===0?"Kanıt yok":verifiedCount===0?"Listeleme eşleşti · sayfa verisi yok":verifiedCount+" sayfa verisi doğrulandı";
   $("radar-buy-value").textContent=hasBuy?radarMoney(buy):"Girilmedi";
   $("radar-buy-note").textContent=hasBuy?"Kullanıcının girdiği birim alış maliyeti":"Birim tedarik maliyeti gerekli";
   $("radar-sale-value").textContent=hasSale?radarMoney(sale):"Doğrulanmadı";
-  $("radar-sale-note").textContent=hasSale?"Kullanıcının girdiği satış varsayımı":"Açık kaynaklardan güvenilir fiyat alınamadı";
+  $("radar-sale-note").textContent=Number.isFinite(userSale)&&userSale>0
+    ?"Kullanıcının girdiği satış varsayımı"
+    :observedSale!==null?sourcePrices.length+" ürün sayfasından okunan listeleme fiyatı"
+    :"Erişilebilen sayfalardan fiyat okunamadı";
   if(hasBuy&&hasSale){
     const spread=sale-buy-(hasExtras?extras:0);
     $("radar-profit-label").textContent=hasExtras?"Tahmini birim katkı":"Alış-satış farkı";
@@ -69,15 +80,15 @@ function renderRadarExecutive(data, inputs){
   }else{
     $("radar-profit-label").textContent="Tahmini kazanç";
     $("radar-profit-value").textContent="Hesaplanamıyor";
-    $("radar-profit-note").textContent="Alış ve satış fiyatını birlikte girin";
+    $("radar-profit-note").textContent="Alış maliyeti ve satış fiyatı gerekli";
   }
   const risks=[];
-  if(resultCount===0)risks.push("Ürünle eşleşen doğrulanabilir listeleme bulunamadı; arama terimini ve ürün modelini kontrol edin.");
-  else if(resultCount<3)risks.push("İlgili kaynak sayısı sınırlı; rekabet ve fiyat karşılaştırması için yeterli kanıt yok.");
-  if(!hasBuy)risks.push("Alış maliyeti girilmediği için ürünün kârlılığı hesaplanamıyor.");
-  if(!hasSale)risks.push("Satış fiyatı otomatik doğrulanmadı; pazaryerindeki güncel fiyatı girin.");
-  if(hasBuy&&hasSale&&!hasExtras)risks.push("Komisyon, kargo, reklam, vergi ve iade giderleri düşülmedi; gösterilen tutar net kâr değildir.");
-  risks.push("Arama bağlantısı sayısı satıcı, satış adedi veya gerçek talep ölçümü değildir.");
+  if(resultCount===0)risks.push("Ürün kimliğiyle eşleşen ürün sayfası bulunamadı; marka/model yazımını kontrol edin.");
+  if(resultCount>0&&verifiedCount===0)risks.push("Ürün bağlantıları eşleşti ancak ürün sayfasından yapılandırılmış fiyat/stok verisi okunamadı.");
+  if(!hasBuy)risks.push("Alış maliyeti girilmediği için kârlılık hesaplanamıyor.");
+  if(!hasSale)risks.push("Doğrulanabilir listeleme fiyatı bulunamadı; satış fiyatı varsayımı girin.");
+  if(hasBuy&&hasSale&&!hasExtras)risks.push("Ek giderler düşülmedi. Gösterilen fark net kâr değildir.");
+  if(resultCount>0)risks.push("Listeleme fiyatı satış adedi veya gerçek talep ölçümü değildir.");
   for(const risk of reportRisks){if(risks.length>=4)break;if(!risks.includes(risk))risks.push(risk);}
   $("radar-risk-level").textContent=resultCount===0||!hasBuy||!hasSale?"Yüksek belirsizlik":resultCount<3?"Orta-yüksek belirsizlik":"Ek doğrulama gerekli";
   const riskList=$("radar-risk-list");riskList.replaceChildren();
@@ -88,13 +99,11 @@ function renderRadarExecutive(data, inputs){
   const marketplaceWrap=$("radar-marketplaces");marketplaceWrap.replaceChildren();
   coverage.forEach(item=>{
     const chip=document.createElement("span");chip.className="radar-marketplace-chip";
-    const count=Number(item.resultCount)||0;
-    chip.textContent=item.label+" · "+count+" bağlantı";
+    chip.textContent=item.label+" · "+(Number(item.resultCount)||0)+" eşleşen ürün";
     marketplaceWrap.append(chip);
   });
-  if(!coverage.length){const note=document.createElement("span");note.className="radar-muted";note.textContent="Pazaryeri bağlantısı bulunamadı.";marketplaceWrap.append(note);}
+  if(!coverage.length){const note=document.createElement("span");note.className="radar-muted";note.textContent="Eşleşen ürün sayfası bulunamadı.";marketplaceWrap.append(note);}
 }
-
 function showPage(page){
   state.page=page;
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
