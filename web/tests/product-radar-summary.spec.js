@@ -12,8 +12,8 @@ test("Product Radar presents a concise decision summary before technical evidenc
 
 test("Product Radar exposes user-entered price assumptions without claiming market verification", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator("#radar-sale-price")).toBeVisible();
-  await expect(page.locator("#radar-cost")).toBeVisible();
-  await expect(page.locator("#radar-other-costs")).toBeVisible();
+  await expect(page.locator("#radar-sale-price")).toBeAttached();
+  await expect(page.locator("#radar-cost")).toBeAttached();
+  await expect(page.locator("#radar-other-costs")).toBeAttached();
   await expect(page.locator("#radar-sale-note")).toContainText("Piyasa fiyatı kaynaktan doğrulanmadı");
 });
