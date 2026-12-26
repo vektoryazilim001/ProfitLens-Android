@@ -36,7 +36,10 @@ public class ResearchActivity extends Activity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
-        authStore=new AuthStore(this);prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
+        authStore=new AuthStore(this);
+        JSONObject activeSession=authStore.load();
+        String userId=activeSession==null?"":activeSession.optString("user_id","");
+        prefs=getSharedPreferences(userId.isEmpty()?"profitlens":"profitlens_user_"+userId,MODE_PRIVATE);
         getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
         render();
         loadProducts();
