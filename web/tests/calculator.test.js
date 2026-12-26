@@ -76,3 +76,5 @@ test("provides editable planning presets for the requested marketplaces", () => 
   assert.deepEqual(getMarketplacePreset("n11"), { marketplace: "n11", commissionPercent: 15 });
   assert.equal(getMarketplacePreset("unknown"), null);
 });
+
+test("scales total costs and contribution by entered quantity",()=>{const r=calculateProfit({price:200,cost:80,fee:10,shipping:5,advertising:0,tax:0,extra:0,reserve:0,reserveMode:"fixed",vatMode:"excluded",vatRate:0,quantity:3});assert.equal(r.unitContribution,95);assert.equal(r.totalContribution,285);assert.equal(r.totalExpenses,315);});

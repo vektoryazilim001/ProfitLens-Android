@@ -1,6 +1,7 @@
 import { supabase } from "./supabase-client.js";
-import { initializeProfitLensTheme } from "./theme.js";
+import { initializeProfitLensTheme, setProfitLensTheme } from "./theme.js";
 import { calculateProfit, getMarketplacePreset } from "./calculator.js";
+import { mergeCalculationRecords } from "./record-sync.js";
 
 const $ = (id) => document.getElementById(id);
 initializeProfitLensTheme();
@@ -165,22 +166,17 @@ function renderRadarExecutive(data, inputs){
 }
 async function loadSubscription(){
   if(!state.user)return;
-  const status=$("subscription-status");
-  if(!status)return;
-  status.textContent="Abonelik durumu kontrol ediliyor…";
+  const status=$("subscription-status"),badge=$("user-plan-badge"),upgrade=$("topbar-upgrade");
+  if(status)status.textContent="Abonelik durumu kontrol ediliyor…";
+  badge?.classList.add("hidden");upgrade?.classList.add("hidden");
   try{
-    const {data,error}=await supabase.from("subscriptions")
-      .select("status,source_platform,current_period_end")
-      .eq("user_id",state.user.id)
-      .maybeSingle();
+    const {data,error}=await supabase.from("subscriptions").select("status,source_platform,current_period_end").eq("user_id",state.user.id).maybeSingle();
     if(error)throw error;
     const plan=data?.status||"free";
-    status.textContent=plan==="pro"
-      ? "Pro etkin"+(data?.source_platform==="google_play"?" · Google Play":" · Web")
-      : plan==="expired"?"Pro süresi doldu · Free özellikler etkin":"Free plan etkin";
-  }catch{
-    status.textContent="Abonelik bilgisi şu anda alınamadı.";
-  }
+    if(status)status.textContent=plan==="pro"?"Pro etkin"+(data?.source_platform==="google_play"?" · Google Play":" · Web"):plan==="expired"?"Pro süresi doldu · Free özellikler etkin":"Free plan etkin";
+    if(plan==="pro"){if(badge){badge.textContent="PRO ÜYE";badge.classList.remove("hidden");}}
+    else if(plan==="free"||plan==="expired")upgrade?.classList.remove("hidden");
+  }catch(error){if(status)status.textContent="Abonelik bilgisi şu anda alınamadı.";badge?.classList.add("hidden");upgrade?.classList.add("hidden");console.warn("Subscription status could not be loaded:",error?.message||"unknown error");}
 }
 function showPage(page){
   state.page=page;
@@ -206,6 +202,7 @@ async function mountWorkspace(){
     if(generation!==workspaceMountGeneration||!state.user)return;
     root.replaceChildren(document.importNode(workspace,true));
     root.classList.remove("hidden");
+    setProfitLensTheme(document.documentElement.dataset.tema);
     bindWorkspaceEvents();
   })();
   try{await workspaceMountPromise;}
@@ -265,39 +262,29 @@ function authReturnErrorFromUrl(){
   return authReturnContext.error||params.get("error_description")||params.get("error")||hash.get("error_description")||hash.get("error")||"";
 }
 async function loadRecords(){
-  if(!state.user || state.loadingRecords)return;
+  if(!state.user||state.loadingRecords)return;
   state.loadingRecords=true;
-  try {
-  setSyncLabel("Bulut kayıtları yükleniyor…",true);
-  const cacheKey="profitlens_web_records_"+state.user.id;
-  let local=[];
-  try{local=JSON.parse(localStorage.getItem(cacheKey)||"[]");}catch{}
-  state.records=local;
-  renderDashboard();renderRecords();
-  const {data,error}=await withTimeout(supabase.from("calculation_records").select("record_id,payload,updated_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000),12000,"Bulut kayıtları zaman aşımına uğradı.");
-  if(error){state.records=local;setSyncLabel("Bulut okunamadı · Yerel önbellek",false);renderDashboard();renderRecords();toast("Bulut kayıtları yüklenemedi: "+error.message);return;}
-  const remote=(data||[]).map(row=>row.payload).filter(Boolean);
-  const merged=new Map();
-  for(const r of local)if(r?.id)merged.set(r.id,r);
-  for(const r of remote)if(r?.id){const old=merged.get(r.id);if(!old||Number(r.date||0)>=Number(old.date||0))merged.set(r.id,r);}
-  state.records=[...merged.values()].sort((a,b)=>Number(b.date||0)-Number(a.date||0));
-  localStorage.setItem(cacheKey,JSON.stringify(state.records));
-  setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
-  renderDashboard();renderRecords();
-  const remoteById=new Map(remote.filter(r=>r?.id).map(r=>[r.id,r]));
-  const unsynced=state.records.filter(r=>{
-    const server=remoteById.get(r.id);
-    return !server || Number(r.date||0)>Number(server.date||0);
-  });
-  if(unsynced.length)await withTimeout(uploadRecords(unsynced,false),12000,"Bulut eşitlemesi zaman aşımına uğradı.");
-  } catch(error) {
-    setSyncLabel("Bulut yanıt vermiyor · Yerel veriler",false);
-    toast(error?.message||"Bulut kayıtları yüklenemedi. Daha sonra yeniden deneyin.");
-  } finally { state.loadingRecords=false; }
+  try{
+    setSyncLabel("Bulut kayıtları yükleniyor…",true);
+    const cacheKey="profitlens_web_records_"+state.user.id;
+    let local=[];try{local=JSON.parse(localStorage.getItem(cacheKey)||"[]");}catch{}
+    state.records=local;renderDashboard();renderRecords();
+    const {data,error}=await withTimeout(supabase.from("calculation_records").select("record_id,payload,updated_at,deleted_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000),12000,"Bulut kayıtları zaman aşımına uğradı.");
+    if(error){state.records=local;setSyncLabel("Bulut okunamadı · Yerel önbellek",false);renderDashboard();renderRecords();toast("Bulut kayıtları yüklenemedi: "+error.message);return;}
+    const remoteRows=data||[];
+    state.records=mergeCalculationRecords(local,remoteRows);
+    localStorage.setItem(cacheKey,JSON.stringify(state.records));
+    setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
+    renderDashboard();renderRecords();
+    const remoteById=new Map(remoteRows.filter(row=>!row.deleted_at&&row.payload?.id).map(row=>[row.record_id,row.payload]));
+    const unsynced=state.records.filter(record=>{const server=remoteById.get(record.id);return !server||Number(record.date||0)>Number(server.date||0);});
+    if(unsynced.length)await withTimeout(uploadRecords(unsynced,false),12000,"Bulut eşitlemesi zaman aşımına uğradı.");
+  }catch(error){setSyncLabel("Bulut yanıt vermiyor · Yerel veriler",false);toast(error?.message||"Bulut kayıtları yüklenemedi. Daha sonra yeniden deneyin.");}
+  finally{state.loadingRecords=false;}
 }
 async function uploadRecords(records,showToast=true){
   if(!state.user||!records.length)return;
-  const rows=records.map(r=>({user_id:state.user.id,record_id:r.id,payload:r,updated_at:new Date(Number(r.date)||Date.now()).toISOString()}));
+  const rows=records.map(r=>({user_id:state.user.id,record_id:r.id,payload:r,updated_at:new Date(Number(r.date)||Date.now()).toISOString(),deleted_at:null}));
   const {error}=await supabase.from("calculation_records").upsert(rows,{onConflict:"user_id,record_id"});
   if(error){setSyncLabel("Eşitleme bekliyor",false);if(showToast)toast("Buluta kaydedilemedi: "+error.message);return false;}
   localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
@@ -316,17 +303,30 @@ function renderDashboard(){
 function renderRecords(){
   const q=$("record-search").value.trim().toLocaleLowerCase("tr-TR"),filter=$("record-filter").value,sort=$("record-sort").value;
   let rows=state.records.filter(r=>(r.name||"").toLocaleLowerCase("tr-TR").includes(q));
-  if(filter==="profit")rows=rows.filter(r=>profit(r)>0);
-  if(filter==="loss")rows=rows.filter(r=>profit(r)<=0);
-  if(filter==="margin")rows=rows.filter(r=>margin(r)>=20);
+  if(filter==="profit")rows=rows.filter(r=>profit(r)>0);if(filter==="loss")rows=rows.filter(r=>profit(r)<=0);if(filter==="margin")rows=rows.filter(r=>margin(r)>=20);
   rows.sort((a,b)=>sort==="profit"?profit(b)-profit(a):sort==="margin"?margin(b)-margin(a):sort==="name"?(a.name||"").localeCompare(b.name||"","tr"):Number(b.date||0)-Number(a.date||0));
-  $("records-body").innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>${money(r.cost,r.currency)}</td><td>${money(r.price,r.currency)}</td><td class="${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency)}</td><td>${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="${escapeHtml(r.id)}">Düzenle</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
-  document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecord(b.dataset.edit)));
+  const empty=state.records.length===0?'<div class="records-empty-state"><lottie-player src="./assets/lottie/profitlens-empty.json" background="transparent" speed="0.75" loop autoplay></lottie-player><strong>Henüz kayıtlı hesap yok</strong><span>İlk ürün hesabınızı oluşturduğunuzda burada görünecek.</span></div>':'Bu filtrede kayıt bulunamadı.';
+  $("records-body").innerHTML=rows.length?rows.map(r=>'<tr><td><strong>'+escapeHtml(r.name)+'</strong><small>'+new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")+'</small></td><td>'+money(r.cost,r.currency)+'</td><td>'+money(r.price,r.currency)+'</td><td class="'+(profit(r)>=0?"positive":"negative")+'">'+money(profit(r),r.currency)+'</td><td>'+margin(r).toFixed(1).replace(".",",")+'%</td><td><button class="table-action" data-edit="'+escapeHtml(r.id)+'">Düzenle</button><button class="table-action table-action-danger" data-delete="'+escapeHtml(r.id)+'">⌫ Sil</button></td></tr>').join(""):'<tr><td colspan="6" class="empty-state-cell">'+empty+'</td></tr>';
+  document.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>editRecord(button.dataset.edit)));
+  document.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>deleteRecord(button.dataset.delete,button)));
+}
+async function deleteRecord(id,button){
+  if(!state.user)return;const record=state.records.find(item=>item.id===id);if(!record)return;
+  if(!window.confirm("“"+(record.name||"Bu hesap")+"” kaydını silmek istiyor musunuz? Kayıt tüm cihazlarda gizlenecek."))return;
+  if(button){button.disabled=true;button.textContent="Siliniyor…";}
+  const deletedAt=new Date().toISOString();
+  try{
+    const {error}=await supabase.from("calculation_records").upsert({user_id:state.user.id,record_id:id,payload:record,updated_at:deletedAt,deleted_at:deletedAt},{onConflict:"user_id,record_id"});
+    if(error)throw error;
+    state.records=state.records.filter(item=>item.id!==id);
+    localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
+    renderDashboard();renderRecords();setSyncLabel("Silme eşitlendi",true);toast("Hesap silindi ve tüm cihazlarla eşitlendi.");
+  }catch(error){toast("Kayıt silinemedi: "+(error?.message||"Bulut bağlantısını kontrol edin."));if(button){button.disabled=false;button.textContent="⌫ Sil";}}
 }
 function calculate(){
   const r=recordFromForm();
   const result=calculateProfit(r);
-  $("result-profit").textContent=money(result.unitContribution,r.currency);
+  const profitElement=$("result-profit");profitElement.classList.add("is-updating");profitElement.textContent=money(result.unitContribution,r.currency);requestAnimationFrame(()=>profitElement.classList.remove("is-updating"));
   $("result-profit").classList.toggle("positive",result.unitContribution>=0);
   $("result-profit").classList.toggle("negative",result.unitContribution<0);
   $("result-margin").textContent="Net marj "+result.marginPercent.toFixed(1).replace(".",",")+"%";
@@ -366,6 +366,7 @@ async function saveCalculation(event){
   const ok=await uploadRecords([r]);
   setMessage("calc-message",ok?"Hesap kaydedildi ve bulutla eşitlendi.":"Hesap yerel olarak saklandı; bulut eşitlemesi bekliyor.",!ok);
   showPage("records");
+  const success=$("record-save-success");if(success){success.classList.remove("hidden");$("record-save-success-copy").textContent=ok?"Bulut hesabınızla eşitlendi.":"Cihazda saklandı; bulut eşitlemesi bekliyor.";const player=$("save-success-lottie");player?.stop?.();player?.play?.();}
 }
 function exportCsv(){
   if(!state.records.length){toast("Dışa aktarılacak kayıt yok.");return;}
@@ -497,6 +498,11 @@ function configurePaddleCheckout(){
     }
   });
 }
+function setRadarState(mode){
+  const card=$("radar-state-card");if(!card)return;const loading=mode==="loading";card.classList.toggle("is-loading",loading);card.classList.toggle("hidden",mode==="complete");
+  $("radar-state-title").textContent=loading?"Pazar Verileri Taranıyor…":"Pazar Analizi Bekleniyor";$("radar-state-description").textContent=loading?"Açık web kaynakları ve ürün sayfaları taranıyor.":"Soldan ürün bilgilerini girip taramayı başlatın.";
+  const indicator=card.querySelector(".radar-state-indicator");if(indicator)indicator.innerHTML=loading?"<i></i> TARAMA AKTİF":"<i></i> HAZIR";
+}
 function bindWorkspaceEvents(){
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
@@ -514,6 +520,7 @@ $("radar-form").addEventListener("submit",async event=>{
   }
   if(!payload.query){setMessage("radar-message","Ürün veya anahtar kelime girin.",true);return;}
   button.disabled=true;button.textContent="Araştırılıyor…";$("radar-output-card").classList.add("hidden");
+  setRadarState("loading");
   setMessage("radar-message","Güncel açık web kaynakları taranıyor. Bu işlem biraz sürebilir.");
   try{
     const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Araştırma zaman aşımına uğradı. Tekrar deneyin.");
@@ -534,7 +541,8 @@ $("radar-form").addEventListener("submit",async event=>{
     $("radar-output-card").classList.remove("hidden");
     setMessage("radar-message","Araştırma tamamlandı. Karar vermeden önce kaynakları ve kanıt seviyesini inceleyin.");
     $("radar-output-card").scrollIntoView({behavior:"smooth",block:"start"});
-  }catch(error){setMessage("radar-message",error?.message||"Araştırma şu anda tamamlanamadı.",true);}
+    setRadarState("complete");
+  }catch(error){setRadarState("idle");setMessage("radar-message",error?.message||"Araştırma şu anda tamamlanamadı.",true);}
   finally{button.disabled=false;button.innerHTML='Pazarı araştır <span>→</span>';}
 });
 $("calc-form").addEventListener("input",calculate);$("calc-form").addEventListener("submit",saveCalculation);
@@ -542,6 +550,7 @@ $("reset-calc").addEventListener("click",clearCalculator);
 $("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
 $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").addEventListener("click",exportCsv);$("signout-button").addEventListener("click",async()=>{await supabase.auth.signOut();state.records=[];showAuth();toast("Oturum kapatıldı.");});
 
+  document.querySelectorAll("[data-marketplace-preset]").forEach(button=>button.addEventListener("click",()=>{const preset=getMarketplacePreset(button.dataset.marketplacePreset);if(!preset)return;$("marketplace-template").value=preset.marketplace;$("fee").value=preset.commissionPercent;calculate();setMessage("calc-message",preset.marketplace.toUpperCase()+" komisyon varsayımı uygulandı; oranı değiştirebilirsiniz.");}));
   $("marketplace-template").addEventListener("change",event=>{
     const preset=getMarketplacePreset(event.target.value);
     if(preset){
@@ -550,17 +559,8 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
       setMessage("calc-message","Komisyon oranı düzenlenebilir bir varsayılan olarak uygulandı.");
     }
   });
-  const playUrl=import.meta.env.VITE_GOOGLE_PLAY_LISTING_URL||"";
-  const playLink=$("google-play-cta");
-  const playStatus=$("play-store-status");
-  try{
-    const parsed=new URL(playUrl);
-    if(parsed.protocol==="https:"&&parsed.hostname==="play.google.com"&&parsed.searchParams.get("id")==="com.profitlens.app"){
-      playLink.href=parsed.toString();
-      playLink.classList.remove("hidden");
-      playStatus.textContent="Resmî Google Play mağaza sayfası.";
-    }
-  }catch{}
+  configureStoreListing();
+  configurePaddleCheckout();
   $("delete-account-button")?.addEventListener("click",async()=>{
     const confirmed=window.confirm("ProfitLens hesabınız ve bu hesaba ait bulut kayıtları kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?");
     if(!confirmed)return;
