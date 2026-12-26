@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test("theme preference persists and the ambient Lottie layer is non-interactive", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("profitlens-tema", "acik"));
+  await page.addInitScript(() => { if (localStorage.getItem("profitlens-tema") === null) localStorage.setItem("profitlens-tema", "acik"); });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-tema", "acik");
   await expect(page.locator("#theme-toggle")).toBeVisible();
