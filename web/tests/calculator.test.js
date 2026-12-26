@@ -56,7 +56,7 @@ test("returns a per-unit break-even price and quantity-scaled totals", () => {
     tax: 0, extra: 0, reserve: 0, reserveMode: "fixed",
     vatMode: "excluded", vatRate: 0, quantity: 4
   });
-  assert.equal(result.breakEvenPrice, 116.6666666667);
+  assert.equal(result.breakEvenPrice, 116.67);
   assert.equal(result.totalContribution, 140);
 });
 
