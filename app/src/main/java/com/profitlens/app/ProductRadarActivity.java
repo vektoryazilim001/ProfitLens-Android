@@ -82,13 +82,13 @@ public class ProductRadarActivity extends Activity {
         if (numeric) edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
         return edit;
     }
-    private LinearLayout metricCard(String title, TextView value, TextView note, boolean highlighted) {
+    private LinearLayout metricCard(TextView title, TextView value, TextView note, boolean highlighted) {
         LinearLayout metric = column();
         metric.setBackground(shape(highlighted ? R.color.radar_surface_emphasis : R.color.radar_surface_subtle,
             R.dimen.radar_metric_radius));
         metric.setPadding(dim(R.dimen.radar_metric_padding), dim(R.dimen.radar_metric_padding),
             dim(R.dimen.radar_metric_padding), dim(R.dimen.radar_metric_padding));
-        add(metric, text(title, R.dimen.radar_label_text, R.color.radar_text_secondary, true));
+        add(metric, title);
         gap(metric, R.dimen.radar_gap_xs);
         add(metric, value);
         gap(metric, R.dimen.radar_gap_xs);
