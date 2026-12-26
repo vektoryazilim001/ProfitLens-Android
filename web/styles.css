@@ -168,14 +168,14 @@
 @media(max-width:850px){.auth-return-view{grid-template-columns:1fr;gap:28px;max-width:560px;padding:38px 22px 64px}.return-brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.return-emblem{width:58px;height:58px;margin:0}.return-emblem svg{width:54px;height:54px}.return-brand h1{font-size:48px;letter-spacing:-3px;margin:0}.return-brand>.eyebrow{width:100%;order:2}.return-brand p{width:100%;margin:0;order:3}.return-card{padding:30px 25px 22px}.return-footer{bottom:14px}}
 @media(prefers-reduced-motion:reduce){.return-orb,.return-state-icon:before{animation:none!important}}
 
-/* Product Radar */
-.radar-output-card{margin-top:18px;scroll-margin-top:18px}
-.radar-report{white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.85 "DM Sans",sans-serif;color:#d4deef;margin:0;background:rgba(5,12,24,.34);border:1px solid var(--line);border-radius:12px;padding:20px}
-.radar-sources{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
-.radar-sources a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:#b8afff;border:1px solid rgba(151,139,255,.24);background:rgba(151,139,255,.07);border-radius:8px;padding:8px 10px;font-size:10px;text-decoration:none}
-.radar-sources a:hover{background:rgba(151,139,255,.15)}
+/* Product Radar base components use centralized semantic theme tokens. */
+.radar-output-card{margin-top:var(--bosluk-md);scroll-margin-top:var(--radar-scroll-offset)}
+.radar-report{white-space:pre-wrap;overflow-wrap:anywhere;font:400 var(--radar-body-size)/1.85 var(--font);color:var(--metin-ana);margin:0;background:var(--kart-arka-plani-ikincil);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);padding:var(--radar-panel-padding)}
+.radar-sources{display:flex;flex-wrap:wrap;gap:var(--bosluk-sm);margin-top:var(--bosluk-sm)}
+.radar-sources a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:var(--vurgu-renk);border:var(--radar-border-width) solid var(--kenarlik-renk);background:var(--kart-arka-plani-ikincil);border-radius:var(--radius-kontrol);padding:var(--bosluk-xs) var(--bosluk-sm);font-size:var(--radar-small-size);text-decoration:none}
+.radar-sources a:hover{background:color-mix(in srgb,var(--kart-arka-plani-ikincil) 82%,var(--vurgu-renk))}
 #radar-submit:disabled{opacity:.65;cursor:wait}
-
+.radar-note-title{font:700 var(--radar-title-size) var(--display);margin:var(--bosluk-md) 0}
 /* Product Radar executive summary: semantic theme tokens only. */
 .radar-executive{display:grid;gap:var(--bosluk-md);color:var(--metin-ana)}
 .radar-decision-row{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-md);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani-ikincil)}
