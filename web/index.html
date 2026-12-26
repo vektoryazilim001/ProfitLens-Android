@@ -74,7 +74,9 @@
     </section>
   </main>
 
-  <div id="app-view" class="app-shell hidden">
+  <div id="app-view-root" class="hidden"></div>
+  <template id="workspace-template">
+  <div id="app-view" class="app-shell">
     <aside class="sidebar">
       <div class="sidebar-brand"><div class="brand-emblem small" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="emblem-orbit orbit-a" cx="50" cy="50" r="39"/><circle class="emblem-orbit orbit-b" cx="50" cy="50" r="31"/><path class="emblem-core" d="M34 69V31h19c12 0 19 6 19 16S65 63 53 63H45v6H34Zm11-16h8c5 0 8-2 8-6s-3-6-8-6h-8v12Z"/></svg></div><div><strong>ProfitLens</strong><small>SATIŞ ANALİZÖRÜ</small></div></div>
       <div class="side-caption">ÇALIŞMA ALANI</div>
@@ -83,6 +85,7 @@
         <button class="nav-item" data-page="calculator"><span>⌗</span> Kâr hesaplayıcı</button>
         <button class="nav-item" data-page="records"><span>▤</span> Kayıtlı hesaplar</button>
         <button class="nav-item" data-page="radar"><span>⌕</span> Ürün radarı</button>
+        <button class="nav-item" data-page="plans"><span>◇</span> Planlar</button>
       </nav>
       <div class="sidebar-bottom">
         <div class="sync-card"><span class="sync-dot"></span><div><strong>Bulut bağlantısı</strong><small id="sync-label">Bağlantı hazırlanıyor</small></div></div>
@@ -128,6 +131,7 @@
               <div class="field full"><label for="product-name">Ürün adı</label><input id="product-name" required placeholder="Örn. Kablosuz kulaklık" /></div>
               <div class="form-grid">
                 <div class="field"><label for="currency">Para birimi</label><select id="currency"><option>TRY</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
+                <div class="field"><label for="marketplace-template">Pazaryeri şablonu</label><select id="marketplace-template"><option value="">Özel / şablonsuz</option><option value="trendyol">Trendyol · %18 varsayım</option><option value="hepsiburada">Hepsiburada · %15 varsayım</option><option value="amazon_tr">Amazon TR · %12 varsayım</option><option value="n11">n11 · %15 varsayım</option></select></div>
                 <div class="field"><label for="price">Satış fiyatı</label><input id="price" type="number" min="0" step="0.01" value="1000" required /></div>
                 <div class="field"><label for="cost">Alış maliyeti</label><input id="cost" type="number" min="0" step="0.01" value="500" required /></div>
                 <div class="field"><label for="fee">Komisyon (%)</label><input id="fee" type="number" min="0" max="99.99" step="0.01" value="15" /></div>
@@ -135,9 +139,14 @@
                 <div class="field"><label for="advertising">Reklam gideri</label><input id="advertising" type="number" min="0" step="0.01" value="20" /></div>
                 <div class="field"><label for="tax">Vergi payı (%)</label><input id="tax" type="number" min="0" max="99.99" step="0.01" value="0" /></div>
                 <div class="field"><label for="extra">Diğer giderler</label><input id="extra" type="number" min="0" step="0.01" value="0" /></div>
-                <div class="field"><label for="reserve">İade / fire payı</label><input id="reserve" type="number" min="0" step="0.01" value="0" /></div>
+                <div class="field"><label for="reserve-mode">İade / fire türü</label><select id="reserve-mode"><option value="fixed">Sabit tutar · ₺</option><option value="percent">Satış oranı · %</option></select></div>
+                <div class="field"><label for="reserve">İade / fire değeri</label><input id="reserve" type="number" min="0" step="0.01" value="0" /></div>
+                <div class="field"><label for="vat-mode">KDV fiyat gösterimi</label><select id="vat-mode"><option value="excluded">KDV hariç</option><option value="included">KDV dahil</option></select></div>
+                <div class="field"><label for="vat-rate">KDV oranı (%)</label><input id="vat-rate" type="number" min="0" max="100" step="0.01" value="20" /></div>
+                <div class="field"><label for="quantity">Satış adedi</label><input id="quantity" type="number" min="1" max="1000000" step="1" value="1" /></div>
                 <div class="field"><label for="target">Hedef net marj (%)</label><input id="target" type="number" min="0" max="99.99" step="0.01" value="20" /></div>
               </div>
+              <p class="calculator-assumption-note">Pazaryeri komisyon oranları düzenlenebilir planlama varsayımlarıdır; güncel resmî tarifeler değildir. KDV hesabı basitleştirilmiş fiyat analizidir, vergi beyannamesi hesabı değildir.</p>
               <div class="form-actions"><button type="submit" class="primary-button">Hesabı kaydet <span>→</span></button><button type="button" id="reset-calc" class="subtle-button">Temizle</button></div>
               <p id="calc-message" class="form-message" aria-live="polite"></p>
             </form>
@@ -147,9 +156,11 @@
             <div class="result-divider"></div>
             <div class="result-line"><span>Brüt kâr</span><strong id="result-gross">—</strong></div>
             <div class="result-line"><span>Toplam gider</span><strong id="result-expenses">—</strong></div>
+            <div class="result-line"><span>Başabaş satış fiyatı</span><strong id="result-break-even">—</strong></div>
             <div class="result-line"><span>Hedef satış fiyatı</span><strong id="result-target">—</strong></div>
+            <div class="result-line"><span>Adet bazlı toplam katkı</span><strong id="result-total-profit">—</strong></div>
             <div class="cost-breakdown"><div class="breakdown-head"><span>Gider dağılımı</span><span id="breakdown-total">—</span></div><div class="breakdown-bar"><i id="bar-cost"></i><i id="bar-fee"></i><i id="bar-shipping"></i><i id="bar-other"></i></div><div class="breakdown-legend"><span><i class="dot cost"></i> Maliyet</span><span><i class="dot fee"></i> Komisyon + vergi</span><span><i class="dot shipping"></i> Kargo</span><span><i class="dot other"></i> Diğer</span></div></div>
-            <p class="result-disclaimer">Sonuçlar girilen varsayımlara dayanır; muhasebe veya vergi danışmanlığı değildir.</p>
+            <p class="result-disclaimer">KDV, komisyon ve giderler girilen varsayımlara göre modellenir. Sonuçlar muhasebe veya vergi danışmanlığı değildir.</p>
           </aside>
         </div>
       </section>
@@ -207,6 +218,14 @@
             <div class="radar-keyword-panel"><div class="radar-section-heading"><strong>İlgili aramalar</strong><span id="radar-keyword-count"></span></div><div id="radar-keywords" class="radar-keywords"></div></div>
             <div class="radar-marketplace-panel"><div class="radar-section-heading"><strong>Pazaryeri görünürlüğü</strong><span>İndeks bağlantısı · satış adedi değil</span></div><div id="radar-marketplaces" class="radar-marketplaces"></div></div>
           </section>
+      <section id="page-plans" class="page hidden">
+        <div class="page-intro"><div><span class="eyebrow">PROFITLENS / ABONELİK</span><h3>İşinizi büyütmek için planlar</h3><p>Web ve Android'de aynı hesap ve abonelik hakları.</p></div></div>
+        <div class="plan-grid">
+          <article class="panel plan-card"><span class="eyebrow">BAŞLANGIÇ</span><h3>Free</h3><p class="plan-price">Ücretsiz</p><ul><li>Temel kâr hesaplama</li><li>Bulut kayıt eşitleme</li><li>Ürün Radarı temel tarama</li></ul><span class="tag">Mevcut ücretsiz plan</span></article>
+          <article class="panel plan-card plan-card-featured"><span class="eyebrow">GELİŞMİŞ ANALİZ</span><h3>Pro</h3><p class="plan-price">Fiyatlandırma yapılandırılacak</p><ul><li>Gelişmiş ürün ve rakip takibi</li><li>Detaylı raporlar ve karşılaştırmalar</li><li>Çapraz platform Pro erişimi</li></ul><button id="web-upgrade-button" class="primary-button full-button" type="button" disabled>Web ödeme sağlayıcısı bağlanıyor</button><a id="google-play-cta" class="google-play-cta hidden" href="#" target="_blank" rel="noopener noreferrer">Google Play'den Alın</a><p id="play-store-status" class="plan-note">Resmî Google Play listeleme bağlantısı yayın sonrası etkinleştirilecek.</p></article>
+        </div>
+        <p id="subscription-status" class="plan-note" aria-live="polite">Abonelik durumu kontrol ediliyor…</p>
+      </section>
           <details class="radar-details">
             <summary>Teknik araştırma ayrıntıları ve kaynaklar</summary>
             <p class="radar-details-note">Bu bölümde eşleşen ürün sayfaları ve kaynak bağlantıları bulunur. Okunamayan fiyat veya stok bilgisi tahmin edilmez.</p>
@@ -219,7 +238,8 @@
       </section>
       <footer class="app-footer"><span>ProfitLens · Vektör Yazılım & Tasarım</span><span>Bulut eşitleme açık olduğunda değişiklikler hesabınıza kaydedilir.</span></footer>
     </section>
-  </div>
+  </div></div>
+  </template>
   <div id="toast" class="toast" role="status"></div>
 
   <script>
