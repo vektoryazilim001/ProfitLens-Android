@@ -6,7 +6,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "test:e2e": "playwright test",
-    "test:unit": "node --test tests/calculator.test.js"
+    "test:unit": "node --test tests/calculator.test.js tests/record-sync.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.57.4"

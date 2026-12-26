@@ -2,21 +2,16 @@ const STORAGE_KEY = "profitlens-tema";
 const normalizeTheme = value => value === "acik" ? "acik" : "koyu";
 
 export function setProfitLensTheme(value) {
-  const theme = normalizeTheme(value);
-  document.documentElement.dataset.tema = theme;
-  try {
-    localStorage.setItem(STORAGE_KEY, theme);
-  } catch {
-    // Theme remains active for the current page when storage is unavailable.
-  }
-  const toggle = document.getElementById("theme-toggle");
-  if (toggle) {
-    const isDark = theme === "koyu";
-    toggle.textContent = isDark ? "Açık tema" : "Koyu tema";
-    toggle.setAttribute("aria-label", isDark ? "Açık temaya geç" : "Koyu temaya geç");
-    toggle.setAttribute("aria-pressed", String(!isDark));
-  }
-  window.dispatchEvent(new CustomEvent("profitlens:theme-change", { detail: theme }));
+  const theme=normalizeTheme(value);
+  document.documentElement.dataset.tema=theme;
+  try{localStorage.setItem(STORAGE_KEY,theme);}catch{}
+  document.querySelectorAll("[data-theme-toggle]").forEach(toggle=>{
+    const isDark=theme==="koyu",icon=toggle.querySelector(".theme-toggle-icon");
+    if(icon)icon.textContent=isDark?"☼":"☾";
+    toggle.setAttribute("aria-label",isDark?"Açık temaya geç":"Koyu temaya geç");
+    toggle.setAttribute("aria-pressed",String(!isDark));
+  });
+  window.dispatchEvent(new CustomEvent("profitlens:theme-change",{detail:theme}));
   return theme;
 }
 
@@ -30,30 +25,34 @@ export function initializeProfitLensTheme() {
   setProfitLensTheme(stored);
 
   document.addEventListener("click", event => {
-    const toggle = event.target.closest?.("#theme-toggle");
+    const toggle = event.target.closest?.("[data-theme-toggle]");
     if (!toggle) return;
     const current = normalizeTheme(document.documentElement.dataset.tema);
     setProfitLensTheme(current === "koyu" ? "acik" : "koyu");
   });
+  window.addEventListener("storage",event=>{if(event.key===STORAGE_KEY)setProfitLensTheme(event.newValue);});
 
-  const player = document.getElementById("ambient-lottie");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const syncAnimation = () => {
-    if (!player) return;
-    if (document.hidden || reducedMotion.matches) {
-      player.pause?.();
-    } else {
-      player.play?.();
-    }
+  const observedPlayers = new WeakSet();
+  const syncMotion = () => {
+    const pause = document.hidden || reducedMotion.matches;
+    document.querySelectorAll("lottie-player").forEach(player => {
+      if (!observedPlayers.has(player)) {
+        observedPlayers.add(player);
+        player.addEventListener("ready", syncMotion);
+        player.addEventListener("load", syncMotion);
+      }
+      if (pause) player.pause?.();
+      else player.play?.();
+    });
   };
-  document.addEventListener("visibilitychange", syncAnimation);
-  reducedMotion.addEventListener?.("change", syncAnimation);
-  player?.addEventListener("ready", syncAnimation);
-  player?.addEventListener("load", syncAnimation);
-  syncAnimation();
+  document.addEventListener("visibilitychange", syncMotion);
+  reducedMotion.addEventListener?.("change", syncMotion);
+  syncMotion();
 
   window.profitLensTheme = {
     set: setProfitLensTheme,
+    syncMotion,
     toggle: () => setProfitLensTheme(
       normalizeTheme(document.documentElement.dataset.tema) === "koyu" ? "acik" : "koyu"
     )
