@@ -53,6 +53,27 @@ Deno.serve(async (request: Request) => {
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
+  const { data: subscription } = await admin
+    .from("subscriptions")
+    .select("billing_provider, provider_subscription_id")
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+
+  if (subscription?.billing_provider === "paddle" && subscription.provider_subscription_id) {
+    const paddleApiKey = Deno.env.get("PADDLE_API_KEY");
+    const paddleBaseUrl = Deno.env.get("PADDLE_API_BASE") || "https://sandbox-api.paddle.com";
+    if (!paddleApiKey) return json(503, { error: "paddle_cancellation_not_configured" });
+    const cancelResponse = await fetch(
+      paddleBaseUrl + "/subscriptions/" + encodeURIComponent(subscription.provider_subscription_id) + "/cancel",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + paddleApiKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ effective_from: "immediately" })
+      }
+    );
+    if (!cancelResponse.ok) return json(502, { error: "paddle_subscription_cancellation_failed" });
+  }
+
   const { data: deletionRequest, error: requestError } = await admin
     .from("account_deletion_requests")
     .insert({ user_id: userData.user.id, status: "processing" })
