@@ -34,6 +34,18 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Install web dependencies
+        working-directory: web
+        run: npm install --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        working-directory: web
+        run: npx playwright install --with-deps chromium
+
+      - name: Run web end-to-end tests before deployment
+        working-directory: web
+        run: npm run test:e2e
+
       - name: Install pinned Vercel CLI
         run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
 
