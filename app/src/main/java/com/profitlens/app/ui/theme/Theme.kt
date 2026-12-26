@@ -1,6 +1,9 @@
 package com.profitlens.app.ui.theme
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.profitlens.app.ui.theme.ProfitLensSpacing
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -38,6 +41,15 @@ private val LightColors = lightColorScheme(
     outline = ProfitLensPalette.LightBorder
 )
 
+
+private val ProfitLensShapes = Shapes(
+    extraSmall = RoundedCornerShape(ProfitLensSpacing.TinyRadius),
+    small = RoundedCornerShape(ProfitLensSpacing.ControlRadius),
+    medium = RoundedCornerShape(ProfitLensSpacing.MediumRadius),
+    large = RoundedCornerShape(ProfitLensSpacing.LargeRadius),
+    extraLarge = RoundedCornerShape(ProfitLensSpacing.CardRadius)
+)
+
 @Composable
 fun ProfitLensTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -46,6 +58,7 @@ fun ProfitLensTheme(
     MaterialTheme(
         colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = ProfitLensTypography,
+        shapes = ProfitLensShapes,
         content = content
     )
 }
