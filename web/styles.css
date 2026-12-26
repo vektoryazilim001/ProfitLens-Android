@@ -268,3 +268,21 @@
 @media (max-width: 760px) {
   .plan-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.theme-toggle-global {
+  position: fixed;
+  top: var(--bosluk-md);
+  right: var(--bosluk-md);
+  z-index: 20;
+}
+.danger-button {
+  align-self: flex-start;
+  min-height: 42px;
+  padding: var(--bosluk-sm) var(--bosluk-md);
+  border: 1px solid var(--hata-renk);
+  border-radius: var(--radius-kontrol);
+  background: transparent;
+  color: var(--hata-renk);
+  font-weight: 700;
+}
+.danger-button:disabled { opacity: 0.55; cursor: wait; }
