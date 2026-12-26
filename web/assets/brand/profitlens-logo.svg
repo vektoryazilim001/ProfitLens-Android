@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">ProfitLens</title>
+  <desc id="description">Geometric P monogram inside a violet lens ring with a teal radar signal.</desc>
+  <rect width="1024" height="1024" rx="88" fill="#09111F"/>
+  <circle cx="512" cy="390" r="200" fill="none" stroke="#34435B" stroke-width="2"/>
+  <circle cx="512" cy="390" r="184" fill="none" stroke="#978BFF" stroke-width="26"/>
+  <path d="M370 484 A200 200 0 0 1 420 220" fill="none" stroke="#45D6A4" stroke-width="12" stroke-linecap="round"/>
+  <path d="M425 250 H525 C625 250 680 305 680 390 C680 475 625 530 525 530 H475 V610 H425 Z M475 330 V450 H525 C570 450 600 430 600 390 C600 350 570 330 525 330 Z" fill="#F3F5FF" fill-rule="evenodd"/>
+  <circle cx="688" cy="248" r="18" fill="#45D6A4" stroke="#09111F" stroke-width="7"/>
+  <text x="512" y="730" text-anchor="middle" fill="#F3F5FF" font-family="Manrope, Inter, sans-serif" font-size="92" font-weight="800" letter-spacing="-2">ProfitLens</text>
+  <text x="512" y="812" text-anchor="middle" fill="#45D6A4" font-family="Manrope, Inter, sans-serif" font-size="27" font-weight="700" letter-spacing="7">SATIŞ ANALİZÖRÜ</text>
+</svg>
