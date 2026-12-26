@@ -264,6 +264,22 @@
   --radius-token-j6460m: var(--radius-kart);
   --radius-token-z06l1e: 999px;
   --radius-token-gskdol: var(--radius-pill);
+  --shadow-ccln3q: 0 0 14px var(--palette-rgba-69-214-164-7);
+  --shadow-ehyo3a: 0 28px 80px var(--palette-rgba-0-0-0-32);
+  --shadow-1099juq: inset 0 1px 0 var(--palette-rgba-255-255-255-07);
+  --shadow-1mqzp3r: 0 0 0 3px var(--palette-rgba-151-139-255-12);
+  --shadow-ecs6lo: inset 2px 0 var(--palette-9c91ff);
+  --shadow-1qfvu0s: 0 12px 34px var(--palette-rgba-105-88-235-22),inset 0 1px 0 var(--palette-rgba-255-255-255-45);
+  --shadow-dm4o4w: 0 18px 48px var(--palette-rgba-105-88-235-42),inset 0 1px 0 var(--palette-rgba-255-255-255-62);
+  --shadow-1p84y9i: 0 34px 100px var(--palette-rgba-0-0-0-4),inset 0 1px var(--palette-rgba-255-255-255-05);
+  --shadow-3syx8d: inset 0 0 0 1px var(--palette-rgba-174-163-255-13);
+  --shadow-284hcd: 0 12px 32px var(--palette-rgba-0-0-0-2);
+  --shadow-182lob0: inset 0 0 0 3px var(--palette-rgba-169-159-255-08);
+  --shadow-14uq1bg: 0 0 0 3px var(--palette-rgba-142-130-255-12);
+  --shadow-1trcxnu: 0 0 12px var(--palette-rgba-91-213-173-65);
+  --radius-token-15qfod8: 9px;
+  --radius-token-ypljiu: 16px;
+  --radius-token-19zksv1: 13px;
 }
 [data-tema="koyu"] {
   color-scheme: dark;
