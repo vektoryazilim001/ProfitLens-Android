@@ -124,3 +124,11 @@ test("password recovery has a dedicated branded reset page",async({page})=>{
   await page.locator("#return-reset-form button").click();
   await expect(page.locator("#return-heading")).toContainText("Şifreniz güncellendi");
 });
+
+test("unauthenticated pages do not mount workspace DOM or workspace loading text",async({page})=>{
+  await expect(page.locator("#app-view")).toHaveCount(0);
+  await expect(page.locator("#workspace-template")).toHaveCount(0);
+  const text=await page.locator("body").innerText();
+  expect(text).not.toContain("Kayıtlar yükleniyor");
+  expect(text).not.toContain("Bulut kayıtları yükleniyor");
+});
