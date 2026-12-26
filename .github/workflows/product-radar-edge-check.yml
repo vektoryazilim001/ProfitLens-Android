@@ -1,0 +1,25 @@
+name: Product Radar Edge Function Check
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/profitlens-product-radar/**"
+      - ".github/workflows/product-radar-edge-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/functions/profitlens-product-radar/**"
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Product Radar Edge Function
+        run: deno check supabase/functions/profitlens-product-radar/index.ts
