@@ -43,6 +43,8 @@ jobs:
           deno check supabase/functions/profitlens-ai-research/index.ts
           deno check supabase/functions/profitlens-trendyol/index.ts
           deno check supabase/functions/profitlens-product-radar/index.ts
+          deno check supabase/functions/profitlens-account-delete/index.ts
+          deno check supabase/functions/profitlens-google-play-verify/index.ts
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build and run unit tests
