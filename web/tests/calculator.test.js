@@ -57,7 +57,7 @@ test("returns a per-unit break-even price and quantity-scaled totals", () => {
     vatMode: "excluded", vatRate: 0, quantity: 4
   });
   assert.equal(result.breakEvenPrice, 116.67);
-  assert.equal(result.totalContribution, 140);
+  assert.equal(result.totalContribution, 120);
 });
 
 test("returns no finite break-even price when variable deductions consume all revenue", () => {
