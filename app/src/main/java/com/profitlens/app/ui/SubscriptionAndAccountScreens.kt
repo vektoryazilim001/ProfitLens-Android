@@ -38,17 +38,12 @@ fun NativeSubscriptionScreen(
 ) {
     val context = LocalContext.current
     val activity = context as? Activity
-    var manager by remember { mutableStateOf<GooglePlayBillingManager?>(null) }
-
-    if (activity != null) {
-        val currentManager = remember(activity, repository) {
-            GooglePlayBillingManager(context, activity, repository, onSubscriptionChanged)
-        }
-        manager = currentManager
-        DisposableEffect(currentManager) {
-            currentManager.connect()
-            onDispose { currentManager.close() }
-        }
+    val manager = remember(activity, repository) {
+        activity?.let { GooglePlayBillingManager(context, it, repository, onSubscriptionChanged) }
+    }
+    DisposableEffect(manager) {
+        manager?.connect()
+        onDispose { manager?.close() }
     }
 
     Column(
