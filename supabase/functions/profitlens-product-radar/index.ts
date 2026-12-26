@@ -15,6 +15,8 @@ function boundedText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+const recentRequests = new Map<string, number[]>();
+
 function optionalMoney(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const n = Number(value);
@@ -68,6 +70,12 @@ Deno.serve(async (req: Request) => {
   if (body.target_margin !== undefined && (targetMargin === null || targetMargin >= 90)) {
     return json(400, { error: "invalid_target_margin" });
   }
+
+  const now = Date.now();
+  const recent = (recentRequests.get(userData.user.id) ?? []).filter((time) => now - time < 10 * 60 * 1000);
+  if (recent.length >= 3) return json(429, { error: "research_rate_limit_reached", retry_after_seconds: Math.ceil((10 * 60 * 1000 - (now - recent[0])) / 1000) });
+  recent.push(now);
+  recentRequests.set(userData.user.id, recent);
 
   const marketplaceNames: Record<string, string> = {
     trendyol: "Trendyol Türkiye",
@@ -147,7 +155,6 @@ Deno.serve(async (req: Request) => {
         currency,
         generated_at: new Date().toISOString(),
         evidence_mode: "public_web_research",
-        user_id: userData.user.id,
       },
     });
   } catch {
