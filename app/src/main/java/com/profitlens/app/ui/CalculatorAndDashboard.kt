@@ -1,5 +1,6 @@
 package com.profitlens.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -88,9 +89,18 @@ fun NativeDashboardScreen(
             }
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Tiny)) {
                 repeat(3) { index ->
-                    FilterChip(selected = pagerState.currentPage == index, onClick = {}, label = { Text("${index + 1}") })
+                    val selected = pagerState.currentPage == index
+                    androidx.compose.foundation.layout.Box(
+                        Modifier
+                            .width(if (selected) ProfitLensSpacing.PagerIndicatorActiveWidth else ProfitLensSpacing.PagerIndicatorWidth)
+                            .height(ProfitLensSpacing.PagerIndicatorHeight)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                                RoundedCornerShape(ProfitLensSpacing.PagerIndicatorRadius)
+                            )
+                    )
                 }
             }
         }
