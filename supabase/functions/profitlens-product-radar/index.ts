@@ -12,7 +12,7 @@ function json(status: number, body: unknown) {
 }
 
 function normalizeResearchTerm(value: string): string {
-  return value.trim().replace(/\\s+/g, " ")
+  return value.trim().replace(/\s+/g, " ")
     .replace(/havıt/gi, "havit")
     .replace(/fuxy/gi, "fuxi")
     .replace(/kulkaklık/gi, "kulaklık")
@@ -21,7 +21,7 @@ function normalizeResearchTerm(value: string): string {
 function relevanceTokens(query: string, category: string): string[] {
   const ignored = new Set(["fiyat","ürün","urun","satın","satin","al","yorum","inceleme","türkiye","turkiye","trend","talep"]);
   return [...new Set((query + " " + category).toLocaleLowerCase("tr-TR")
-    .normalize("NFD").replace(/\\p{Diacritic}/gu, "")
+    .normalize("NFD").replace(/\p{Diacritic}/gu, "")
     .split(/[^a-z0-9]+/).filter((token) => token.length >= 2 && !ignored.has(token)))];
 }
 function isRelevantResult(item: SearchResult, query: string, category: string): boolean {
