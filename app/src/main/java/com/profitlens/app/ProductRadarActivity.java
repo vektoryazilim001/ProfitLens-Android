@@ -352,12 +352,14 @@ public class ProductRadarActivity extends Activity {
             : marketSummary + "\nÜrün bağlantısı satış veya talep adedi değildir.");
         StringBuilder listingSummary = new StringBuilder();
         java.util.ArrayList<Double> listingPrices = new java.util.ArrayList<>();
+        int listingCount = 0;
         if (sourcesArray != null) {
             for (int i = 0; i < sourcesArray.length(); i++) {
                 JSONObject source = sourcesArray.optJSONObject(i);
                 if (source == null) continue;
                 String url = source.optString("url", "");
                 if (!url.startsWith("https://")) continue;
+                listingCount++;
                 String title = source.optString("title", url);
                 listingSummary.append("• ").append(source.optString("marketplace", "Pazaryeri"))
                     .append(" — ").append(title);
@@ -381,7 +383,9 @@ public class ProductRadarActivity extends Activity {
             }
         }
         java.util.Collections.sort(listingPrices);
-        if (!listingPrices.isEmpty()) {
+        if (listingCount == 0) {
+            listingSummary.append("Ürün kimliğiyle eşleşen doğrulanabilir ürün sayfası bulunamadı.");
+        } else if (!listingPrices.isEmpty()) {
             int middle = listingPrices.size() / 2;
             double median = listingPrices.size() % 2 == 1 ? listingPrices.get(middle)
                 : (listingPrices.get(middle - 1) + listingPrices.get(middle)) / 2.0;
@@ -391,9 +395,7 @@ public class ProductRadarActivity extends Activity {
         } else {
             listingSummary.insert(0, "Karşılaştırılabilir fiyat verisi okunamadı.\n\n");
         }
-        if (listingSummary.length() == 0)
-            listingSummary.append("Ürün kimliğiyle eşleşen doğrulanabilir ürün sayfası bulunamadı.");
-        listingText.setText(listingSummary.toString());
+                listingText.setText(listingSummary.toString());
         Linkify.addLinks(listingText, Linkify.WEB_URLS);
         listingText.setMovementMethod(LinkMovementMethod.getInstance());
     }
