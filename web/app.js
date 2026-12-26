@@ -12,6 +12,8 @@ const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnQuery.get("a
 const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
 let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
+let workspaceMountPromise = null;
+let workspaceMountGeneration = 0;
 const fields = ["cost","price","fee","shipping","advertising","tax","extra","reserve","target"];
 const money = (value, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 const number = (id) => Math.max(0, Number($(id).value)||0);
@@ -141,7 +143,7 @@ function showPage(page){
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   $("page-"+page).classList.remove("hidden");
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"]};
+  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"],plans:["PROFITLENS / ABONELİK","Planlar ve hesap güvenliği"]};
   $("page-kicker").textContent=labels[page][0];$("page-title").textContent=labels[page][1];
   if(page==="records")renderRecords();
   if(page==="plans")void loadSubscription();
@@ -149,16 +151,25 @@ function showPage(page){
 async function mountWorkspace(){
   const root=$("app-view-root");
   if(root.querySelector("#app-view"))return;
-  const response=await fetch("./workspace.html",{cache:"no-store"});
-  if(!response.ok)throw new Error("Çalışma alanı yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
-  const parsed=new DOMParser().parseFromString(await response.text(),"text/html");
-  const workspace=parsed.querySelector("#app-view");
-  if(!workspace)throw new Error("Çalışma alanı bileşeni bulunamadı.");
-  root.replaceChildren(document.importNode(workspace,true));
-  root.classList.remove("hidden");
-  bindWorkspaceEvents();
+  if(workspaceMountPromise){await workspaceMountPromise;return;}
+  const generation=workspaceMountGeneration;
+  workspaceMountPromise=(async()=>{
+    const response=await fetch("./workspace.html",{cache:"no-store"});
+    if(!response.ok)throw new Error("Çalışma alanı yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+    const parsed=new DOMParser().parseFromString(await response.text(),"text/html");
+    const workspace=parsed.querySelector("#app-view");
+    if(!workspace)throw new Error("Çalışma alanı bileşeni bulunamadı.");
+    if(generation!==workspaceMountGeneration||!state.user)return;
+    root.replaceChildren(document.importNode(workspace,true));
+    root.classList.remove("hidden");
+    bindWorkspaceEvents();
+  })();
+  try{await workspaceMountPromise;}
+  finally{workspaceMountPromise=null;}
 }
 function unmountWorkspace(){
+  workspaceMountGeneration++;
+  workspaceMountPromise=null;
   const root=$("app-view-root");
   root.classList.add("hidden");
   root.replaceChildren();
@@ -168,6 +179,8 @@ async function showApp(user){
   state.user=user;
   try{await mountWorkspace();}
   catch(error){state.user=null;unmountWorkspace();showAuth();setMessage("auth-message",error?.message||"Çalışma alanı açılamadı.",true);return;}
+  if(!state.user||state.user.id!==user.id)return;
+  if(!$("app-view"))return;
   $("auth-view").classList.add("hidden");
   $("auth-return-view").classList.add("hidden");
   $("user-email").textContent=user.email||"ProfitLens hesabı";
@@ -290,7 +303,7 @@ function editRecord(id){
   for(const key of fields)$(key).value=Number(r[key]||0);
   $("reserve-mode").value=r.reserveMode==="percent"?"percent":"fixed";
   $("vat-mode").value=r.vatMode==="included"?"included":"excluded";
-  $("vat-rate").value=Number(r.vatRate??20);
+  $("vat-rate").value=Number(r.vatRate??0);
   $("quantity").value=Math.max(1,Math.floor(Number(r.quantity)||1));
   $("marketplace-template").value=r.marketplace||"";
   $("calc-message").textContent="Kayıt düzenleniyor. Kaydettiğinizde diğer cihazlarla eşitlenir.";
@@ -501,7 +514,7 @@ async function initializeProfitLens(){
       if(isPasswordReturn&&session?.user){showAuthReturn("reset");}
       else if(!isPasswordReturn&&session?.user){showAuthReturn("success");}
       else if(!authReturnErrorFromUrl()){showAuthReturn("pending");}
-    }else if(session?.user&&!state.recoveryMode){showApp(session.user);void loadRecords();}
+    }else if(session?.user&&!state.recoveryMode){await showApp(session.user);}
     else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
   }catch(error){
     if(isAuthReturnPage)showAuthReturn("error",error?.message||"Oturum doğrulanamadı.");
