@@ -140,9 +140,11 @@ public class ProductRadarActivity extends Activity {
         contributionLabel = text("Tahmini kazanç", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
         contributionValue = text("Hesaplanamıyor", R.dimen.radar_metric_value, R.color.radar_status_success, true);
         contributionNote = text("Alış ve satış fiyatı gerekli", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
-        addWeighted(metrics, metricCard("ALIŞ MALİYETİ", buyValue, buyNote, false), 1f);
-        addWeighted(metrics, metricCard("SATIŞ FİYATI", saleValue, saleNote, false), 1f);
-        addWeighted(metrics, metricCard("BİRİM KAZANÇ", contributionValue, contributionNote, true), 1f);
+        TextView buyLabel = text("ALIŞ MALİYETİ", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
+        TextView saleLabel = text("SATIŞ FİYATI", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
+        addWeighted(metrics, metricCard(buyLabel, buyValue, buyNote, false), 1f);
+        addWeighted(metrics, metricCard(saleLabel, saleValue, saleNote, false), 1f);
+        addWeighted(metrics, metricCard(contributionLabel, contributionValue, contributionNote, true), 1f);
         add(parent, metrics);
     }
 
