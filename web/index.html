@@ -192,11 +192,11 @@
       const query = new URLSearchParams(window.location.search);
       const path = window.location.pathname.replace(/\/+$/, "") || "/";
       window.__profitlensAuthReturn = {
-        active: path === "/auth/callback" || path === "/auth/reset" ||
+        active: query.get("auth_return") === "1" || path === "/auth/callback" || path === "/auth/reset" ||
           hash.has("access_token") || hash.has("error_description") ||
           hash.get("type") === "recovery" || query.has("error") ||
           query.has("error_description") || query.has("code"),
-        reset: path === "/auth/reset" || hash.get("type") === "recovery",
+        reset: query.get("flow") === "reset" || path === "/auth/reset" || hash.get("type") === "recovery",
         error: query.get("error_description") || query.get("error") ||
           hash.get("error_description") || hash.get("error") || ""
       };

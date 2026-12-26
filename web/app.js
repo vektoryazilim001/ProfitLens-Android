@@ -5,8 +5,8 @@ const authReturnContext=window.__profitlensAuthReturn||{};
 const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
 const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
 const authReturnQuery=new URLSearchParams(window.location.search);
-const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
-const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
+const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnQuery.get("auth_return")==="1"||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
+const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
 let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
 const fields = ["cost","price","fee","shipping","advertising","tax","extra","reserve","target"];
@@ -174,7 +174,7 @@ async function handleAuth(mode,email,password){
   setMessage("auth-message",mode==="signup"?"Hesabınız güvenli şekilde oluşturuluyor…":"Oturum açılıyor…");
   try{
     const result=mode==="signup"
-      ?await withTimeout(supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin}}),15000,"Kayıt isteği zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.")
+      ?await withTimeout(supabase.auth.signUp({email,password,options:{emailRedirectTo:`${window.location.origin}/?auth_return=1&flow=verify`}}),15000,"Kayıt isteği zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar deneyin.")
       :await withTimeout(supabase.auth.signInWithPassword({email,password}),15000,"Giriş isteği zaman aşımına uğradı. Bağlantı yanıt vermiyor; tekrar deneyin.");
     if(result.error){
       const message=result.error.message||"Kimlik doğrulama tamamlanamadı.";
@@ -214,9 +214,9 @@ $("auth-form").addEventListener("submit",async e=>{
   if(!email||!password){setMessage("auth-message","E-posta ve şifre alanlarını doldurun.",true);return;}
   await handleAuth(mode,email,password);
 });
-$("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);$("email").focus();return;}const button=$("forgot-password");button.disabled=true;try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı gönderildi. E-posta kutunuzu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Şifre sıfırlama isteği gönderilemedi.",true);}finally{button.disabled=false;}});
+$("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);$("email").focus();return;}const button=$("forgot-password");button.disabled=true;try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/?auth_return=1&flow=reset`});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı gönderildi. E-posta kutunuzu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Şifre sıfırlama isteği gönderilemedi.",true);}finally{button.disabled=false;}});
 $("toggle-password").addEventListener("click",()=>{const field=$("password"),visible=field.type==="password";field.type=visible?"text":"password";$("toggle-password").textContent=visible?"Gizle":"Göster";$("toggle-password").setAttribute("aria-pressed",String(visible));$("toggle-password").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
-$("resend-confirmation").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce kayıt olduğunuz e-posta adresini yazın.",true);return;}const button=$("resend-confirmation");button.disabled=true;try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:window.location.origin}});setMessage("auth-message",error?error.message:"Doğrulama e-postası yeniden gönderildi. Gelen kutusu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Doğrulama e-postası gönderilemedi.",true);}finally{button.disabled=false;}});
+$("resend-confirmation").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce kayıt olduğunuz e-posta adresini yazın.",true);return;}const button=$("resend-confirmation");button.disabled=true;try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:`${window.location.origin}/?auth_return=1&flow=verify`}});setMessage("auth-message",error?error.message:"Doğrulama e-postası yeniden gönderildi. Gelen kutusu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Doğrulama e-postası gönderilemedi.",true);}finally{button.disabled=false;}});
 
 $("return-reset-form").addEventListener("submit",async event=>{
   event.preventDefault();
