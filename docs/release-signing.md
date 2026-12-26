@@ -1,6 +1,6 @@
 # ProfitLens Android release signing
 
-The repository can build a signed Android release APK and Play Store AAB through GitHub Actions. The signing key is intentionally not stored in Git.
+The repository contains a GitHub Actions workflow that builds a signed Android release APK and Play Store AAB. The signing key is intentionally not stored in Git.
 
 ## One-time setup
 
@@ -19,9 +19,10 @@ The repository can build a signed Android release APK and Play Store AAB through
    - `ANDROID_KEYSTORE_PASSWORD`: keystore password
    - `ANDROID_KEY_ALIAS`: key alias (for the command above, `profitlens`)
    - `ANDROID_KEY_PASSWORD`: key password
-4. In **Actions → Android Signed Release → Run workflow**, select the branch containing the release code and run it.
+4. The workflow is currently in the ProfitLens feature branch. It becomes available in **Actions → Android Signed Release → Run workflow** after the existing pull-request chain is merged into the default `main` branch. The chain should be merged from the leaf upward: PR #3, then PR #2, then PR #1. Do not merge the chain until its checks and the intended production changes have been reviewed.
+5. After it appears in Actions, select the release branch and run the workflow.
 
-The workflow runs unit tests, then creates both a signed APK and a signed AAB. Download the `profitlens-signed-release` artifact from the successful run.
+The workflow validates the signing secrets, runs Android unit tests, then creates both a signed APK and a signed AAB. Download the `profitlens-signed-release` artifact from the successful run.
 
 ## Security
 
