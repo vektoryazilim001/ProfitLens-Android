@@ -16,7 +16,7 @@ Implemented in the Android client:
 - Conflict resolution by record timestamp; local records and JSON/CSV backups remain available offline.
 
 Database dependency:
-- `20261226020000_profitlens_sync_tombstones.sql` adds `deleted_at`.
+- `20261226113727_profitlens_sync_tombstones.sql` adds `deleted_at`.
 - Migration order: recovery/security PR first, sync PR second, research/credentials migration third.
 
 Important:
