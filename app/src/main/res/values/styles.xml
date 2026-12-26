@@ -2,11 +2,11 @@
     <string name="app_name">ProfitLens</string>
     <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#8B7CFF</item>
+        <item name="android:colorAccent">@color/radar_accent</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:statusBarColor">#09111F</item>
-        <item name="android:navigationBarColor">#101A2B</item>
-        <item name="android:windowBackground">#09111F</item>
+        <item name="android:statusBarColor">@color/radar_background</item>
+        <item name="android:navigationBarColor">@color/radar_background</item>
+        <item name="android:windowBackground">@color/radar_background</item>
         <item name="android:windowActionModeOverlay">true</item>
     </style>
 </resources>
