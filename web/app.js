@@ -1,6 +1,8 @@
 import { supabase } from "./supabase-client.js";
+import { initializeProfitLensTheme } from "./theme.js";
 
 const $ = (id) => document.getElementById(id);
+initializeProfitLensTheme();
 const authReturnContext=window.__profitlensAuthReturn||{};
 const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
 const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
