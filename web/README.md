@@ -19,4 +19,4 @@ The web app reads and upserts \`calculation_records(user_id, record_id, payload,
 The web preview deliberately does not issue physical DELETE requests. The Android cross-device tombstone migration has not yet been applied to the live database; physical deletes here could cause stale Android copies to reappear. Deletion UI will be enabled after the tombstone migration is safely applied and verified.
 
 ## Current preview scope
-Email/password auth, calculator, saved calculations, KPI overview, CSV export, and cloud sync. AI research and Trendyol seller views remain Android-side until their provider secrets and web-specific UX are configured.
+Email/password auth, calculator, saved calculations, KPI overview, CSV export, cloud sync, and the Product Radar research workspace. Product Radar calls the authenticated `profitlens-product-radar` Edge Function; the OpenAI key remains server-side. Trendyol seller account operations remain Android-side.

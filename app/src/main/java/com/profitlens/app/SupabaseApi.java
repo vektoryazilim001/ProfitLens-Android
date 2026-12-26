@@ -139,6 +139,10 @@ final class SupabaseApi {
         requestRaw("/functions/v1/profitlens-products?id=" + enc(id), "DELETE", accessToken, null, null);
     }
 
+    static JSONObject productRadar(String accessToken, JSONObject input) throws Exception {
+        return request("/functions/v1/profitlens-product-radar", "POST", accessToken, input, null);
+    }
+
     static JSONObject analyzeProduct(String accessToken, JSONObject input) throws Exception {
         return request("/functions/v1/profitlens-ai-research", "POST", accessToken, input, null);
     }

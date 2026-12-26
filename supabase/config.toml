@@ -8,3 +8,6 @@ verify_jwt = true
 
 [functions.profitlens-trendyol]
 verify_jwt = true
+
+[functions.profitlens-product-radar]
+verify_jwt = true

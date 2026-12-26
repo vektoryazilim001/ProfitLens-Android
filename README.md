@@ -48,6 +48,7 @@ Supabase projesi `viiyfnexmxdacoywwedc` aktif. Üretim veritabanına aşağıdak
 Aktif Edge Functions:
 - `profitlens-products`: desteklenen pazaryerlerinden ürün bağlantısı ekleme, listeleme ve silme.
 - `profitlens-ai-research`: kullanıcının sağladığı ürün ve rakip gözlemlerini AI ile analiz etme.
+- `profitlens-product-radar`: PR #7 ile hazırlanan, henüz canlıya dağıtılmamış ürün fikri/kategori araştırma fonksiyonu; Android ve web arayüzlerine bağlanmıştır.
 - `profitlens-trendyol`: Trendyol satıcı hesabı bağlantısı, ürün ve sipariş verisi alma.
 
 **Sunucu yapılandırması tamamlanması gerekenler:**

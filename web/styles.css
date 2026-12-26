@@ -126,3 +126,11 @@
 @keyframes returnSpin{to{transform:rotate(360deg)}}@keyframes returnGlow{from{transform:translate3d(0,0,0) scale(.92);opacity:.65}to{transform:translate3d(24px,18px,0) scale(1.1);opacity:1}}@keyframes returnCheck{from{opacity:0;transform:rotate(-45deg) scale(.55)}to{opacity:1;transform:rotate(-45deg) scale(1)}}
 @media(max-width:850px){.auth-return-view{grid-template-columns:1fr;gap:28px;max-width:560px;padding:38px 22px 64px}.return-brand{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.return-emblem{width:58px;height:58px;margin:0}.return-emblem svg{width:54px;height:54px}.return-brand h1{font-size:48px;letter-spacing:-3px;margin:0}.return-brand>.eyebrow{width:100%;order:2}.return-brand p{width:100%;margin:0;order:3}.return-card{padding:30px 25px 22px}.return-footer{bottom:14px}}
 @media(prefers-reduced-motion:reduce){.return-orb,.return-state-icon:before{animation:none!important}}
+
+/* Product Radar */
+.radar-output-card{margin-top:18px;scroll-margin-top:18px}
+.radar-report{white-space:pre-wrap;overflow-wrap:anywhere;font:400 12px/1.85 "DM Sans",sans-serif;color:#d4deef;margin:0;background:rgba(5,12,24,.34);border:1px solid var(--line);border-radius:12px;padding:20px}
+.radar-sources{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.radar-sources a{display:inline-flex;max-width:100%;overflow-wrap:anywhere;color:#b8afff;border:1px solid rgba(151,139,255,.24);background:rgba(151,139,255,.07);border-radius:8px;padding:8px 10px;font-size:10px;text-decoration:none}
+.radar-sources a:hover{background:rgba(151,139,255,.15)}
+#radar-submit:disabled{opacity:.65;cursor:wait}
