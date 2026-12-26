@@ -265,22 +265,44 @@ public class ProductRadarActivity extends Activity {
     private void updateExecutiveSummary(JSONObject response) {
         JSONObject metadata = response.optJSONObject("metadata");
         int resultCount = metadata == null ? 0 : metadata.optInt("search_results", 0);
-        String decision = resultCount == 0 ? "Kanıt yetersiz" : resultCount < 3 ? "Sınırlı kaynak" : "İncelenebilir";
-        decisionTitle.setText(decision);
+        int verifiedCount = metadata == null ? 0 : metadata.optInt("verified_product_pages", 0);
+        decisionTitle.setText(resultCount == 0 ? "Eşleşme bulunamadı" : resultCount < 3 ? "Sınırlı ürün verisi" : "Ürünler karşılaştırılabilir");
         decisionCopy.setText(resultCount == 0
-            ? "Ürünle yeterince eşleşen doğrulanabilir listeleme bulunamadı. Alım kararı vermeden önce ürün adını kontrol edin."
+            ? "Ürün adı/modeliyle eşleşen pazaryeri ürün sayfası bulunamadı. Bu sonuçla alım kararı vermeyin."
             : resultCount < 3
-                ? "Az sayıda ilgili kaynak bulundu. Fiyat ve ürün eşleşmesini manuel doğrulayın."
-                : "İlgili kaynaklar bulundu. Bu sonuçlar satış veya kesin talep kanıtı değildir.");
-        confidence.setText(resultCount == 0 ? "Düşük kanıt" : resultCount < 3 ? "Sınırlı kanıt" : "Ön araştırma");
+                ? "Az sayıda ürün sayfası eşleşti. Satıcı, fiyat ve ürün varyantını manuel doğrulayın."
+                : "Ürün detay sayfaları eşleşti. Bu, satış hacmi veya talep kanıtı değildir.");
+        confidence.setText(resultCount == 0 ? "Kanıt yok" :
+            verifiedCount == 0 ? "Listeleme eşleşti · sayfa verisi yok" : verifiedCount + " sayfa verisi doğrulandı");
 
         Double buy = number(unitCost);
-        Double sale = number(salePrice);
+        Double userSale = number(salePrice);
         Double extras = number(otherCosts);
+        java.util.ArrayList<Double> observedPrices = new java.util.ArrayList<>();
+        JSONArray sourcesArray = response.optJSONArray("sources");
+        if (sourcesArray != null) {
+            for (int i = 0; i < sourcesArray.length(); i++) {
+                JSONObject source = sourcesArray.optJSONObject(i);
+                if (source == null || !source.has("price") || source.isNull("price")) continue;
+                if (!"TRY".equalsIgnoreCase(source.optString("currency", "TRY"))) continue;
+                double value = source.optDouble("price", Double.NaN);
+                if (Double.isFinite(value) && value > 0) observedPrices.add(value);
+            }
+        }
+        java.util.Collections.sort(observedPrices);
+        Double observedSale = null;
+        if (!observedPrices.isEmpty()) {
+            int middle = observedPrices.size() / 2;
+            observedSale = observedPrices.size() % 2 == 1 ? observedPrices.get(middle)
+                : (observedPrices.get(middle - 1) + observedPrices.get(middle)) / 2.0;
+        }
+        Double sale = userSale != null && userSale > 0 ? userSale : observedSale;
         buyValue.setText(buy == null ? "Girilmedi" : money(buy));
-        buyNote.setText(buy == null ? "Birim tedarik maliyeti gerekli" : "Kullanıcının girdiği alış fiyatı");
-        saleValue.setText(sale == null || sale <= 0 ? "Doğrulanmadı" : money(sale));
-        saleNote.setText(sale == null || sale <= 0 ? "Açık kaynak fiyatı doğrulanmadı" : "Kullanıcının girdiği satış varsayımı");
+        buyNote.setText(buy == null ? "Birim tedarik maliyeti gerekli" : "Kullanıcının girdiği alış maliyeti");
+        saleValue.setText(sale == null ? "Doğrulanmadı" : money(sale));
+        saleNote.setText(userSale != null && userSale > 0 ? "Kullanıcının girdiği satış varsayımı"
+            : observedSale != null ? observedPrices.size() + " ürün sayfasından okunan listeleme fiyatı"
+            : "Erişilebilen sayfalardan fiyat okunamadı");
         if (buy != null && sale != null && sale > 0) {
             double spread = sale - buy - (extras == null ? 0 : extras);
             contributionLabel.setText(extras == null ? "ALIŞ-SATIŞ FARKI" : "TAHMİNİ BİRİM KATKI");
@@ -291,23 +313,23 @@ public class ProductRadarActivity extends Activity {
         } else {
             contributionLabel.setText("TAHMİNİ KAZANÇ");
             contributionValue.setText("Hesaplanamıyor");
-            contributionNote.setText("Alış ve satış fiyatını birlikte girin.");
+            contributionNote.setText("Alış maliyeti ve satış fiyatı gerekli.");
         }
 
         StringBuilder risks = new StringBuilder();
-        if (resultCount == 0) risks.append("• Ürünle eşleşen doğrulanabilir listeleme bulunamadı.\n");
-        else if (resultCount < 3) risks.append("• İlgili kaynak sayısı sınırlı; fiyat ve rekabet karşılaştırması için yeterli kanıt yok.\n");
+        if (resultCount == 0) risks.append("• Ürün kimliğiyle eşleşen ürün sayfası bulunamadı; marka/model yazımını kontrol edin.\n");
+        if (resultCount > 0 && verifiedCount == 0) risks.append("• Ürün bağlantıları eşleşti ancak sayfadan fiyat/stok verisi okunamadı.\n");
         if (buy == null) risks.append("• Alış maliyeti girilmediği için kârlılık hesaplanamıyor.\n");
-        if (sale == null || sale <= 0) risks.append("• Satış fiyatı otomatik doğrulanmadı; güncel fiyatı girin.\n");
-        if (buy != null && sale != null && sale > 0 && extras == null) risks.append("• Komisyon, kargo, reklam, vergi ve iade giderleri düşülmedi.\n");
-        risks.append("• Arama bağlantısı sayısı satıcı, satış adedi veya gerçek talep ölçümü değildir.");
+        if (sale == null || sale <= 0) risks.append("• Doğrulanabilir listeleme fiyatı bulunamadı; satış fiyatı varsayımı girin.\n");
+        if (buy != null && sale != null && sale > 0 && extras == null) risks.append("• Ek giderler düşülmedi; gösterilen fark net kâr değildir.\n");
+        if (resultCount > 0) risks.append("• Listeleme fiyatı satış adedi veya gerçek talep ölçümü değildir.");
         riskLevel.setText(resultCount == 0 || buy == null || sale == null || sale <= 0
             ? "Yüksek belirsizlik" : resultCount < 3 ? "Orta-yüksek belirsizlik" : "Ek doğrulama gerekli");
-        riskText.setText(risks.toString());
+        riskText.setText(risks.length() == 0 ? "Önemli bir veri bulunamadı; karar vermeden önce kaynakları inceleyin." : risks.toString());
 
         String raw = response.optString("report", "");
-        String keywords = sectionItems(raw, "İlgili anahtar kelimeler", 5);
-        keywordText.setText(keywords.isEmpty() ? "İlgili arama önerisi bulunamadı." : keywords);
+        String keywords = sectionItems(raw, "İlgili aramalar", 5);
+        keywordText.setText(keywords.isEmpty() ? "Ürün kimliğiyle eşleşen arama önerisi bulunamadı." : keywords);
         JSONArray coverage = metadata == null ? null : metadata.optJSONArray("marketplace_coverage");
         StringBuilder marketSummary = new StringBuilder();
         if (coverage != null) {
@@ -316,12 +338,12 @@ public class ProductRadarActivity extends Activity {
                 if (item == null) continue;
                 if (marketSummary.length() > 0) marketSummary.append("   ·   ");
                 marketSummary.append(item.optString("label", "Pazaryeri"))
-                    .append(": ").append(item.optInt("resultCount", 0)).append(" bağlantı");
+                    .append(": ").append(item.optInt("resultCount", 0)).append(" eşleşen ürün");
             }
         }
         marketplaceText.setText(marketSummary.length() == 0
-            ? "İlgili pazaryeri bağlantısı bulunamadı."
-            : marketSummary + "\nİndeks bağlantıları satış veya satıcı adedi değildir.");
+            ? "Eşleşen ürün sayfası bulunamadı."
+            : marketSummary + "\nÜrün bağlantısı satış veya talep adedi değildir.");
     }
 
     private void runResearch() {
