@@ -33,6 +33,10 @@ Uygulama kimliği `com.profitlens.app`, mevcut sürüm `1.1.0` / `versionCode 2`
 
 Uygulama açılışta ProfitLens hesabıyla giriş ister. Web ve Android aynı Supabase Auth projesini kullanır. Android oturum anahtarları Android Keystore ile şifrelenir. Her hesabın yerel kayıtları cihazda ayrı alanda tutulur; hesap değiştirildiğinde başka kullanıcının kayıtları gösterilmez veya eşitlenmez. Girişten sonra hesaplama kayıtları yerel olarak saklanır ve aynı hesaba bağlı web/Android cihazları arasında bulutla eşitlenir. İnternet kesilse de daha önce indirilmiş yerel kayıtlar kullanılabilir.
 
+## Web yayını
+
+Canlı web adresi: [profitlens-web-public.vercel.app](https://profitlens-web-public.vercel.app). GitHub Actions üzerinden onay kapılı Vercel dağıtım iş akışı hazırlandı; Vercel token ve GitHub `production` ortamı onaylayıcısı tanımlandıktan, PR #3 → PR #2 → PR #1 zinciri `main` dalına ulaştıktan sonra web değişiklikleri otomatik yayınlanabilir. Ayrıntılar: [docs/vercel-deploy.md](docs/vercel-deploy.md).
+
 ## Backend durumu
 
 Supabase projesi `viiyfnexmxdacoywwedc` aktif. Üretim veritabanına aşağıdaki eklemeler uygulandı:
