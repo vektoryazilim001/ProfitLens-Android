@@ -225,4 +225,25 @@ final class SupabaseApi {
                 "resolution=merge-duplicates,return=minimal");
         }
     }
+
+    static JSONArray subscription(String accessToken, String userId) throws Exception {
+        String raw = requestRaw("/rest/v1/subscriptions?select=status,source_platform,current_period_end&user_id=eq."
+            + enc(userId) + "&limit=1", "GET", accessToken, null, null);
+        return new JSONArray(raw);
+    }
+
+    static JSONObject deleteAccount(String accessToken) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("confirm", true);
+        return request("/functions/v1/profitlens-account-delete", "POST", accessToken, body, null);
+    }
+
+    static JSONObject verifyGooglePlayPurchase(String accessToken, String purchaseToken,
+                                                String productId, String obfuscatedAccountId) throws Exception {
+        JSONObject body = new JSONObject();
+        body.put("purchase_token", purchaseToken);
+        body.put("product_id", productId);
+        body.put("obfuscated_account_id", obfuscatedAccountId);
+        return request("/functions/v1/profitlens-google-play-verify", "POST", accessToken, body, null);
+    }
 }
