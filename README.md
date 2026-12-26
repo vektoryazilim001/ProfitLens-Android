@@ -41,9 +41,9 @@ Hesap olmadan uygulama paneline erişilmez. Her hesabın yerel kayıtları cihaz
 
 The dedicated ProfitLens Supabase project now contains the marketplace monitoring schema with Row Level Security enabled. An authenticated Edge Function named `profitlens-products` has been deployed for listing, adding and deleting tracked product URLs. See `docs-integration.md` and `supabase/functions/profitlens-products/README.md` for the exact contract and current integration boundary.
 
-The Android app has not yet been connected to Supabase. Local calculation records remain on-device and the app remains usable offline. Do not add service-role credentials to the Android project.
+The Android app uses the same Supabase Auth project as the web app. Email/password and Google sign-in are supported; Android access/refresh tokens are encrypted with Android Keystore. Calculator records are scoped to the signed-in user and synchronized with per-user RLS. Never add service-role credentials to the Android project.
 
 
-## Optional cloud sync integration
+## Cloud integration
 
-ProfitLens now includes an optional Supabase email/password sign-in and manual calculator-record sync flow. Local calculations remain available offline. Session tokens are encrypted with Android Keystore. See `docs-integration.md` and `play/privacy-policy.html` for the implementation boundary and privacy disclosure.
+ProfitLens requires a signed-in account to enter the app. Local calculations remain available offline after sign-in, and cloud sync keeps the same account's records available on web and Android. See `docs-integration.md` and `play/privacy-policy.html` for implementation and privacy details.

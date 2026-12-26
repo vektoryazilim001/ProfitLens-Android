@@ -2,7 +2,7 @@
 
 ## Existing Android application
 
-The current app is a Java Android application (minSdk 26, targetSdk 36, Java 17). It stores calculations in `SharedPreferences`; the current calculator and local export/import flows remain the source of truth until cloud sync is implemented and tested. No existing local records are migrated or deleted by this integration.
+The current app is a Java Android application (minSdk 26, targetSdk 36, Java 17). It stores calculations in account-scoped `SharedPreferences`; the calculator and local export/import flows remain available offline. Legacy local records are migrated once to the first account that signs in. Other accounts use separate local stores.
 
 ## Supabase project
 
@@ -12,12 +12,16 @@ The `profitlens-products` Edge Function is deployed with JWT verification enable
 
 ## Implemented in Android source (requires device testing)
 
-- Optional Supabase email/password sign-up and sign-in.
+- Full-screen native sign-in and account-creation screen, matching the web visual system.
+- Supabase email/password and Google sign-in using the same project as the web app.
+- Authentication is required before the calculator dashboard is shown.
 - Android Keystore AES-GCM encryption for stored access/refresh tokens.
 - Refresh-token flow before cloud sync.
-- Manual bidirectional merge of calculator records using record IDs and record dates; local records are not deleted by sign-out.
+- Bidirectional calculator-record sync using record IDs, timestamps and deletion tombstones; automatic sync after saves and on app resume, plus manual sync from settings.
+- Local records are partitioned by Supabase user ID so switching accounts cannot expose or upload another user's local calculations.
 - Supabase REST calls use only the project's publishable key and the signed-in user's JWT; no service-role key is embedded.
-- Privacy policy updated to disclose optional cloud storage.
+- Android Keystore AES-GCM protects stored access/refresh tokens; only the publishable Supabase key is embedded.
+- Branded Android 12+ system splash screen.
 
 ## Not yet implemented
 
