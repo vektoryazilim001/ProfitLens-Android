@@ -15,4 +15,8 @@ internal object ProfitLensSpacing {
     val TinyRadius = 8.dp
     val MediumRadius = 18.dp
     val LargeRadius = 26.dp
+    val PagerIndicatorWidth = 8.dp
+    val PagerIndicatorActiveWidth = 22.dp
+    val PagerIndicatorHeight = 6.dp
+    val PagerIndicatorRadius = 999.dp
 }
