@@ -12,4 +12,7 @@ internal object ProfitLensSpacing {
     val ButtonHeight = 52.dp
     val CardRadius = 22.dp
     val ControlRadius = 14.dp
+    val TinyRadius = 8.dp
+    val MediumRadius = 18.dp
+    val LargeRadius = 26.dp
 }
