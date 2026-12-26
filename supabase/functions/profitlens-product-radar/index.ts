@@ -12,28 +12,52 @@ function json(status: number, body: unknown) {
 }
 
 function normalizeResearchTerm(value: string): string {
-  return value.trim().replace(/\s+/g, " ")
-    .replace(/havıt/gi, "havit")
-    .replace(/fuxy/gi, "fuxi")
-    .replace(/kulkaklık/gi, "kulaklık")
-    .replace(/kulkaklik/gi, "kulaklık");
+  // Preserve the user's product spelling. Only normalize whitespace and Unicode;
+  // never silently rewrite a brand or model name.
+  return value.normalize("NFC").trim().replace(/\s+/g, " ");
 }
 function foldSearchText(value: string): string {
   return value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i")
     .normalize("NFD").replace(/\p{Diacritic}/gu, "");
 }
-function relevanceTokens(query: string, category: string): string[] {
-  const ignored = new Set(["fiyat","urun","satin","al","yorum","inceleme","turkiye","trend","talep"]);
-  return [...new Set(foldSearchText(query + " " + category)
-    .split(/[^a-z0-9]+/).filter((token) => token.length >= 2 && !ignored.has(token)))];
+const ignoredIdentityTokens = new Set([
+  "fiyat","urun","ürün","satin","al","yorum","inceleme","turkiye","turkiye",
+  "trend","talep","adet","stok","kategori","kulaklik","kulaklık","oyuncu",
+  "gaming","headset","wireless","kablosuz","bluetooth","pro","plus","max",
+  "mini","new","yeni","orijinal"
+]);
+function identityTokens(query: string): string[] {
+  return [...new Set(foldSearchText(query).split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 2 && !ignoredIdentityTokens.has(token)))];
 }
-function isRelevantResult(item: SearchResult, query: string, category: string): boolean {
-  const tokens = relevanceTokens(query, category);
-  if (!tokens.length) return true;
-  const haystack = foldSearchText(item.title + " " + item.snippet);
-  const matches = tokens.filter((token) => haystack.includes(token)).length;
-  const required = tokens.length >= 4 ? 2 : 1;
-  return matches >= required;
+function editDistanceAtMostOne(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 4) return false;
+  let i = 0, j = 0, edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  if (i < a.length || j < b.length) edits++;
+  return edits <= 1;
+}
+function identityMatch(text: string, query: string): boolean {
+  const wanted = identityTokens(query);
+  const found = new Set(foldSearchText(text).split(/[^a-z0-9]+/).filter(Boolean));
+  if (!wanted.length) return false;
+  const matched = wanted.filter((token) => [...found].some((candidate) =>
+    token.length >= 4 ? editDistanceAtMostOne(token, candidate) : token === candidate
+  ));
+  // For named products, require the brand/model identity rather than a single
+  // generic substring. One-character spelling slips are tolerated only on words.
+  const required = wanted.length === 1 ? 1 : wanted.length === 2 ? 2 : Math.max(2, Math.ceil(wanted.length * 0.75));
+  return matched.length >= required;
+}
+function isRelevantResult(item: SearchResult, query: string): boolean {
+  return identityMatch(item.title + " " + item.snippet, query);
 }
 
 function boundedText(value: unknown, max: number): string {
@@ -143,174 +167,203 @@ async function keywordSuggestions(query: string): Promise<string[]> {
     for (const value of values) {
       if (typeof value !== "string") continue;
       const clean = value.trim().replace(/\s+/g, " ").slice(0, 120);
-      const key = clean.toLocaleLowerCase("tr-TR");
-      if (clean.length >= 3 && key !== query.toLocaleLowerCase("tr-TR")) ideas.set(key, clean);
+      const key = foldSearchText(clean);
+      if (clean.length >= 3 && key !== foldSearchText(query) && identityMatch(clean, query)) ideas.set(key, clean);
     }
   }
-  return [...ideas.values()].slice(0, 10);
+  return [...ideas.values()].slice(0, 5);
 }
 
-async function freeWebResearch(query: string, category: string, marketplace: string): Promise<{
-  results: SearchResult[];
+const marketplaceDefinitions = [
+  { key: "trendyol", label: "Trendyol", domain: "trendyol.com" },
+  { key: "hepsiburada", label: "Hepsiburada", domain: "hepsiburada.com" },
+  { key: "amazon_tr", label: "Amazon Türkiye", domain: "amazon.com.tr" },
+  { key: "n11", label: "n11", domain: "n11.com" },
+  { key: "pazarama", label: "Pazarama", domain: "pazarama.com" },
+];
+type ProductListing = {
+  marketplace: string; title: string; url: string; snippet: string;
+  price: number | null; currency: string | null; availability: string | null;
+  rating: number | null; reviewCount: number | null; pageVerified: boolean;
+};
+function marketplaceForUrl(url: URL): typeof marketplaceDefinitions[number] | null {
+  return marketplaceDefinitions.find((item) => url.hostname === item.domain || url.hostname.endsWith("." + item.domain)) ?? null;
+}
+function isProductDetailUrl(url: URL, marketKey: string): boolean {
+  const path = url.pathname.toLowerCase();
+  if (marketKey === "amazon_tr") return /\/(?:dp|gp\/product)\/[a-z0-9]{8,}/i.test(path);
+  if (marketKey === "trendyol") return /-p-\d+/i.test(path);
+  if (marketKey === "hepsiburada") return /(?:-p-|\/urun\/|\/product\/)/i.test(path);
+  if (marketKey === "n11") return /\/urun\//i.test(path) || /-p-\d+/i.test(path);
+  if (marketKey === "pazarama") return /\/urun\//i.test(path) || /\/product\//i.test(path) || /-p-\d+/i.test(path);
+  return false;
+}
+function productNodes(value: unknown, output: Record<string, unknown>[] = []): Record<string, unknown>[] {
+  if (Array.isArray(value)) { for (const item of value) productNodes(item, output); return output; }
+  if (!value || typeof value !== "object") return output;
+  const object = value as Record<string, unknown>;
+  const types = Array.isArray(object["@type"]) ? object["@type"] : [object["@type"]];
+  if (types.some((type) => typeof type === "string" && type.toLowerCase() === "product")) output.push(object);
+  for (const [key, child] of Object.entries(object)) if (key === "@graph" || Array.isArray(child)) productNodes(child, output);
+  return output;
+}
+function firstOffer(product: Record<string, unknown>): Record<string, unknown> | null {
+  const offers = product.offers;
+  if (Array.isArray(offers)) return (offers.find((item) => item && typeof item === "object") as Record<string, unknown>) ?? null;
+  return offers && typeof offers === "object" ? offers as Record<string, unknown> : null;
+}
+function numericValue(value: unknown): number | null {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 && number <= 100_000_000 ? number : null;
+}
+function extractStructuredProduct(html: string, query: string): Omit<ProductListing, "marketplace" | "url" | "snippet"> | null {
+  const scripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+  for (const script of scripts) {
+    try {
+      const data = JSON.parse(script[1].replace(/^\s*<!--|-->\s*$/g, ""));
+      for (const product of productNodes(data)) {
+        const title = boundedText(product.name, 240);
+        if (!title || !identityMatch(title + " " + boundedText(product.model, 120) + " " + boundedText(product.sku, 120), query)) continue;
+        const offer = firstOffer(product);
+        const aggregate = product.aggregateRating && typeof product.aggregateRating === "object"
+          ? product.aggregateRating as Record<string, unknown> : {};
+        const price = numericValue(offer?.price ?? offer?.lowPrice);
+        const currency = boundedText(offer?.priceCurrency, 3).toUpperCase() || null;
+        const rawAvailability = boundedText(offer?.availability, 120);
+        return {
+          title,
+          price,
+          currency,
+          availability: rawAvailability.includes("InStock") ? "Stokta" :
+            rawAvailability.includes("OutOfStock") ? "Stokta yok" : null,
+          rating: numericValue(aggregate.ratingValue),
+          reviewCount: numericValue(aggregate.reviewCount ?? aggregate.ratingCount),
+          pageVerified: true,
+        };
+      }
+    } catch { /* Ignore malformed or non-product structured data. */ }
+  }
+  return null;
+}
+async function fetchProductEvidence(candidate: SearchResult, market: typeof marketplaceDefinitions[number], query: string): Promise<ProductListing | null> {
+  let url: URL;
+  try { url = new URL(candidate.url); } catch { return null; }
+  if (!marketplaceForUrl(url) || !isProductDetailUrl(url, market.key) || !isRelevantResult(candidate, query)) return null;
+  let structured: ReturnType<typeof extractStructuredProduct> = null;
+  try {
+    const html = await fetchText(url.href);
+    structured = extractStructuredProduct(html, query);
+  } catch { /* A marketplace may block server-side page access. Keep the source listing, not invented details. */ }
+  return {
+    marketplace: market.label,
+    title: structured?.title || candidate.title,
+    url: url.href,
+    snippet: candidate.snippet,
+    price: structured?.price ?? null,
+    currency: structured?.currency ?? null,
+    availability: structured?.availability ?? null,
+    rating: structured?.rating ?? null,
+    reviewCount: structured?.reviewCount ?? null,
+    pageVerified: Boolean(structured),
+  };
+}
+async function freeWebResearch(query: string, category: string): Promise<{
+  results: ProductListing[];
   keywordIdeas: string[];
   marketplaceCoverage: MarketplaceCoverage[];
 }> {
-  const site = marketplace === "trendyol" ? "site:trendyol.com"
-    : marketplace === "hepsiburada" ? "site:hepsiburada.com"
-    : marketplace === "amazon_tr" ? "site:amazon.com.tr"
-    : marketplace === "n11" ? "site:n11.com"
-    : marketplace === "pazarama" ? "site:pazarama.com"
-    : "";
   const productQuery = [query, category].filter(Boolean).join(" ");
-  const searches = [
-    { query: [site, '"' + query + '"', category, "fiyat"].filter(Boolean).join(" ") },
-    { query: productQuery + " ürün inceleme satın al" },
-  ];
-  const searchJobs: Promise<SearchResult[]>[] = [];
-  for (const search of searches) {
-    const q = encodeURIComponent(search.query);
-    searchJobs.push(fetchText("https://www.bing.com/search?format=rss&q=" + q).then((body) => parseRss(body, "Bing")));
-    searchJobs.push(fetchText("https://www.google.com/search?output=rss&q=" + q).then((body) => parseRss(body, "Google RSS")));
-    searchJobs.push(fetchText("https://html.duckduckgo.com/html/?q=" + q).then(parseDuckDuckGo));
-  }
-
-  const marketplaces = [
-    { key: "trendyol", label: "Trendyol", domain: "trendyol.com" },
-    { key: "hepsiburada", label: "Hepsiburada", domain: "hepsiburada.com" },
-    { key: "amazon_tr", label: "Amazon Türkiye", domain: "amazon.com.tr" },
-    { key: "n11", label: "n11", domain: "n11.com" },
-    { key: "pazarama", label: "Pazarama", domain: "pazarama.com" },
-  ];
-  const marketplaceJobs = marketplaces.map(async (item) => {
-    const q = encodeURIComponent("site:" + item.domain + " " + productQuery);
+  const searchJobs = marketplaceDefinitions.map(async (market) => {
+    const q = encodeURIComponent("site:" + market.domain + ' "' + query + '" ' + category);
     const body = await fetchText("https://www.bing.com/search?format=rss&q=" + q);
-    return { key: item.key, label: item.label, results: parseRss(body, "Bing · " + item.label).slice(0, 5) };
+    return { market, candidates: parseRss(body, "Bing · " + market.label) };
   });
-
-  const [searchSettled, marketplaceSettled, keywordIdeas] = await Promise.all([
+  const [settled, keywordIdeas] = await Promise.all([
     Promise.allSettled(searchJobs),
-    Promise.allSettled(marketplaceJobs),
     keywordSuggestions(query),
   ]);
-  const unique = new Map<string, SearchResult>();
-  for (const result of searchSettled) {
-    if (result.status !== "fulfilled") continue;
-    for (const item of result.value) {
+  const byMarket = new Map<string, ProductListing[]>();
+  const allListings: ProductListing[] = [];
+  for (const item of settled) {
+    if (item.status !== "fulfilled") continue;
+    const { market, candidates } = item.value;
+    const unique = new Map<string, SearchResult>();
+    for (const candidate of candidates) {
       try {
-        const url = new URL(item.url);
-        if (url.protocol !== "https:" || unique.has(url.href) || !isRelevantResult(item, query, category)) continue;
-        unique.set(url.href, { ...item, url: url.href });
-      } catch { /* Ignore malformed search results. */ }
+        const url = new URL(candidate.url);
+        if (!marketplaceForUrl(url) || marketplaceForUrl(url)?.key !== market.key ||
+            !isProductDetailUrl(url, market.key) || !isRelevantResult(candidate, query)) continue;
+        unique.set(url.href, { ...candidate, url: url.href });
+      } catch { /* Ignore malformed search URLs. */ }
     }
+    const evidence = await Promise.all([...unique.values()].slice(0, 3)
+      .map((candidate) => fetchProductEvidence(candidate, market, query)));
+    const listings = evidence.filter((entry): entry is ProductListing => Boolean(entry));
+    byMarket.set(market.key, listings);
+    allListings.push(...listings);
   }
-  const marketplaceCoverage: MarketplaceCoverage[] = [];
-  for (const result of marketplaceSettled) {
-    if (result.status !== "fulfilled") continue;
-    const relevantResults = result.value.results.filter((item) => isRelevantResult(item, query, category));
-    marketplaceCoverage.push({
-      key: result.value.key,
-      label: result.value.label,
-      resultCount: relevantResults.length,
-    });
-    for (const item of relevantResults) {
-      try {
-        const url = new URL(item.url);
-        if (url.protocol !== "https:" || unique.has(url.href)) continue;
-        unique.set(url.href, { ...item, url: url.href });
-      } catch { /* Ignore malformed marketplace results. */ }
-    }
-  }
-  return {
-    results: [...unique.values()].slice(0, 24),
-    keywordIdeas,
-    marketplaceCoverage,
-  };
+  const marketplaceCoverage = marketplaceDefinitions.map((market) => ({
+    key: market.key,
+    label: market.label,
+    resultCount: byMarket.get(market.key)?.length ?? 0,
+  }));
+  const uniqueListings = [...new Map(allListings.map((item) => [item.url, item])).values()];
+  return { results: uniqueListings.slice(0, 12), keywordIdeas, marketplaceCoverage };
 }
 
 function buildFreeReport(input: {
   query: string; marketplaceName: string; category: string; currency: string;
   budget: number | null; unitCost: number | null; targetMargin: number | null;
 }, research: {
-  results: SearchResult[];
+  results: ProductListing[];
   keywordIdeas: string[];
   marketplaceCoverage: MarketplaceCoverage[];
 }): string {
   const { results, keywordIdeas, marketplaceCoverage } = research;
-  const engines = new Set(results.map((item) => item.engine.split(" · ")[0]));
+  const priced = results.filter((item) => item.price !== null);
+  const pageVerified = results.filter((item) => item.pageVerified);
   const lines = [
-    "# ProfitLens Ürün Fırsat Raporu",
+    "# ProfitLens Ürün Radarı",
     "",
-    "## Yönetici özeti",
+    "## Kısa karar özeti",
     results.length
-      ? "Ücretsiz açık web kaynaklarından " + results.length + " farklı bağlantı toplandı. " + keywordIdeas.length + " ilişkili arama fikri ve " + marketplaceCoverage.filter((item) => item.resultCount > 0).length + "/5 pazaryerinde indekslenmiş sonuç bulundu. Bu bir ön elemedir; satış adedi veya kesin talep ölçümü değildir."
-      : "Arama motorları bu isteğe kullanılabilir sonuç döndürmedi. Bu nedenle pazar hakkında doğrulanmış bir sonuç üretilemiyor.",
+      ? results.length + " ürün listeleme bağlantısı ürün adı/model eşleşmesiyle bulundu. " +
+        priced.length + " sayfada yapılandırılmış fiyat bilgisi, " + pageVerified.length + " sayfada ürün verisi doğrulandı."
+      : "Bu ürün için doğrulanabilir pazaryeri ürün listelemesi bulunamadı. Bu raporla alım kararı vermeyin.",
     "",
-    "## Araştırma kapsamı",
-    "- Ürün / anahtar kelime: " + input.query,
-    "- Hedef pazaryeri: " + input.marketplaceName,
-    "- Kategori: " + (input.category || "Belirtilmedi"),
-    "- Rapor para birimi: " + input.currency,
-    "- Bütçe: " + (input.budget === null ? "Belirtilmedi" : input.budget + " " + input.currency),
-    "- Birim tedarik maliyeti: " + (input.unitCost === null ? "Belirtilmedi" : input.unitCost + " " + input.currency),
-    "- Hedef net marj: " + (input.targetMargin === null ? "Belirtilmedi" : input.targetMargin + "%"),
-    "- Çalışan arama motoru sayısı: " + engines.size,
+    "## Ürün listelemeleri",
+    results.length ? "Yalnızca ürün detay sayfası biçimindeki ve ürün adı/modeliyle eşleşen bağlantılar listelenir." :
+      "Arama sonuçları ürün kimliği ve ürün sayfası doğrulamasını geçemedi.",
+    ...results.map((item) => "- " + item.marketplace + " — " + item.title +
+      (item.price !== null ? " — " + item.price + " " + (item.currency || input.currency) : " — fiyat okunamadı") +
+      (item.availability ? " — " + item.availability : "") +
+      (item.rating !== null ? " — puan " + item.rating : "") +
+      (item.reviewCount !== null ? " — " + item.reviewCount + " yorum/değerlendirme" : "") +
+      " — " + item.url),
     "",
-    "## İlgili anahtar kelimeler",
-    keywordIdeas.length
-      ? "Arama motorlarının otomatik tamamlama önerileri. Bunlar arama hacmi veya satın alma niyeti ölçümü değildir:"
-      : "Bu sorgu için otomatik tamamlama önerisi alınamadı.",
-    ...keywordIdeas.map((idea) => "- " + idea),
+    "## Pazaryeri karşılaştırması",
+    ...marketplaceCoverage.map((item) => "- " + item.label + ": " + item.resultCount + " eşleşen ürün sayfası"),
     "",
-    "## Çoklu pazaryeri görünümü",
-    "Aşağıdaki sayılar satıcı veya ürün adedi değildir; Bing'in ilgili alan adında indekslediği bağlantı sayısıdır:",
-    ...marketplaceCoverage.map((item) => "- " + item.label + ": " + item.resultCount + " indekslenmiş bağlantı"),
+    "## İlgili aramalar",
+    keywordIdeas.length ? ...keywordIdeas.map((idea) => "- " + idea) : "Ürün kimliğiyle yeterince eşleşen arama önerisi bulunamadı.",
     "",
-    "## Ürün ve pazar sinyalleri",
-    results.length
-      ? "Aşağıdaki başlıklar arama motorlarının indekslediği herkese açık sayfalardan alınmıştır. Arama sonucu görünürlüğü, satış veya talep kanıtı olarak yorumlanmamalıdır."
-      : "Sonuç bulunamadı. Farklı bir ürün adı veya daha dar bir kategoriyle tekrar deneyin.",
-    "",
-  ];
-  for (const [index, item] of results.entries()) {
-    lines.push((index + 1) + ". **" + item.title + "** (" + item.engine + ")");
-    if (item.snippet) lines.push("   " + item.snippet);
-    lines.push("   Kaynak: " + item.url);
-  }
-  lines.push(
-    "",
-    "## Rakip ve fiyat görünümü",
-    "Bu tarama farklı pazaryerlerinde herkese açık listeleme bağlantıları bulmaya çalışır. İndekslenmiş bağlantı sayısı rakip sayısı değildir. Sayfaların güncel satış fiyatını, stok durumunu, satıcı sayısını veya tamamlanmış satışları doğrulamaz. Karşılaştırma için kaynak sayfalarını açıp fiyat, kargo, yorum sayısı ve satıcı koşullarını ayrıca kontrol edin.",
-    "",
-    "## Birim ekonomi",
+    "## Kârlılık",
     input.unitCost === null
-      ? "Birim tedarik maliyeti girilmedi. Net katkı = satış fiyatı − komisyon − kargo − reklam − vergi − tedarik maliyeti − diğer giderler."
-      : "Birim tedarik maliyeti: " + input.unitCost + " " + input.currency + ". Net katkıyı hesaplamak için satış fiyatı, pazaryeri komisyonu, kargo, reklam, vergi ve iade maliyetleri de gereklidir.",
-    input.targetMargin === null ? "Hedef marj belirtilmedi." : "Hedef net marj: " + input.targetMargin + "%. Gerçekleşebilirliği tüm giderler girildikten sonra hesaplayın.",
+      ? "Alış maliyeti girilmedi. Net katkı hesaplanamaz."
+      : "Girilen birim alış maliyeti: " + input.unitCost + " " + input.currency + ".",
+    priced.length
+      ? "Yapılandırılmış veriden okunan fiyatlar listeleme fiyatıdır; satıcının ödeme adımındaki nihai fiyatı, kargo ve kupon koşulları farklı olabilir."
+      : "Pazaryeri sayfalarından güvenilir yapılandırılmış fiyat okunamadı. Satış fiyatı varsayımı kullanıcı tarafından girilmelidir.",
+    input.targetMargin === null ? "Hedef marj girilmedi." : "Hedef net marj: " + input.targetMargin + "%.",
     "",
     "## Riskler",
-    "- Arama motoru sonuçları eksik, kişiselleştirilmiş veya güncelliğini yitirmiş olabilir.",
-    "- Otomatik tamamlama önerileri arama hacmini veya satın alma niyetini göstermez.",
-    "- İndekslenmiş bağlantı sayısı satıcı, ürün veya satış adedi değildir.",
-    "- Yorumlar, sıralamalar ve arama görünürlüğü satış adedini göstermez.",
-    "- Bu sürüm özel satıcı paneli verilerine erişmez; stok veya fiyatı gerçek zamanlı garanti etmez.",
-    "- Otomatik arama bazı sitelerde engellenebilir; sitelerin kullanım şartlarına uyulmalıdır.",
+    "- Listeleme fiyatı satış adedi, talep veya gerçekleşmiş satış kanıtı değildir.",
+    "- Stok ve fiyat bilgisi sayfa erişimine ve yayınlanan yapılandırılmış veriye bağlıdır; anlık garanti edilmez.",
+    "- Komisyon, kargo, vergi, reklam ve iade giderleri dahil edilmeden net kâr hesaplanamaz.",
+    "- Ürün sayfası erişime kapalıysa fiyat veya stok bilgisi tahmin edilmez.",
     "",
-    "## Test planı",
-    "- İlk 5-10 rakip listelemeyi manuel açıp fiyat, teslimat, yorum ve satıcı koşullarını kaydedin.",
-    "- İlgili anahtar kelimeleri ayrı ayrı arayıp gerçek ürün listelemelerini doğrulayın.",
-    "- Tedarik maliyeti ve tüm satış giderlerini ProfitLens hesaplayıcısına girin.",
-    "- Küçük adetli bir test satışından dönüşüm ve iade oranını ölçmeden yüksek stok alımı yapmayın.",
-    "",
-    "## Güven seviyesi",
-    results.length >= 8 && engines.size >= 2
-      ? "Düşük-orta: birden fazla arama kaynağı ve pazaryeri bağlantısı bulundu; ticari talebi doğrulamaz."
-      : "Düşük: sınırlı veya tek kaynağa dayalı sonuç bulundu. Karar vermeden önce ek kanıt toplayın.",
-    "",
-    "## Kaynaklar",
-    results.length ? "Her bağlantı yukarıdaki bulgu maddesinde listelenmiştir." : "Bu çalışmada doğrulanabilir kaynak bulunamadı.",
-    "",
-    "Araştırma modu: ücretsiz açık web araması ve otomatik tamamlama. Ücretli arama kredisi veya yapay zekâ API'si kullanılmadı."
-  );
+    "Araştırma modu: ücretsiz açık web araması ve erişilebilen ürün sayfalarının yapılandırılmış verisi. Satış hacmi veya talep uydurulmaz."
+  ];
   return lines.join("\n");
 }
 Deno.serve(async (req: Request) => {
@@ -427,15 +480,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const research = await freeWebResearch(query, category, marketplace);
+    const research = await freeWebResearch(query, category);
     const report = buildFreeReport(input, research);
     return json(200, {
       report,
-      sources: research.results.map(({ title, url, engine }) => ({ title, url, engine })),
+      sources: research.results.map(({ title, url, marketplace: sourceMarketplace, price, currency: priceCurrency, availability, rating, reviewCount, pageVerified }) => ({ title, url, marketplace: sourceMarketplace, price, currency: priceCurrency, availability, rating, review_count: reviewCount, page_verified: pageVerified })),
       metadata: {
         marketplace, currency, generated_at: new Date().toISOString(),
         evidence_mode: "free_public_search", provider: "open-source-compatible-free",
         search_results: research.results.length,
+        verified_product_pages: research.results.filter((item) => item.pageVerified).length,
+        priced_product_pages: research.results.filter((item) => item.price !== null).length,
         keyword_ideas: research.keywordIdeas.length,
         marketplace_coverage: research.marketplaceCoverage,
         normalized_query: [query, category].filter(Boolean).join(" "),
