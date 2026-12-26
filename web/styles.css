@@ -286,3 +286,12 @@
   font-weight: 700;
 }
 .danger-button:disabled { opacity: 0.55; cursor: wait; }
+
+.radar-listings-panel{display:grid;gap:var(--bosluk-sm);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani-ikincil)}
+.radar-price-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-sm)}
+.radar-price-stat{display:grid;gap:var(--bosluk-xs);padding:var(--bosluk-sm);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);background:var(--kart-arka-plani)}
+.radar-price-stat span{font-size:var(--radar-small-size);color:var(--metin-ikincil)}
+.radar-price-stat strong{font:750 var(--radar-body-size) var(--display);color:var(--metin-ana);overflow-wrap:anywhere}
+.radar-listings{display:grid;gap:var(--bosluk-sm)}
+.radar-listing{display:grid;gap:var(--bosluk-xs);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);background:var(--kart-arka-plani)}
+.radar-listing-heading,.radar-listing-details{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-sm)}
