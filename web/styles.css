@@ -305,3 +305,6 @@
 .legal-meta { margin-bottom: 28px; color: var(--muted); font-size: 12px; }
 .legal-actions { display: flex; flex-wrap: wrap; gap: var(--bosluk-md); margin-top: 28px; }
 .legal-actions a { padding: 12px 18px; border: 1px solid var(--line); border-radius: var(--radius-kontrol); text-decoration: none; font-weight: 700; }
+
+.plan-legal-links { display: flex; flex-wrap: wrap; gap: var(--bosluk-md); margin-top: var(--bosluk-md); }
+.plan-legal-links a { color: var(--vurgu-renk); font-size: var(--radar-body-size); text-decoration: underline; text-underline-offset: 3px; }
