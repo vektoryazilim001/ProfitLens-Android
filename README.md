@@ -1,6 +1,6 @@
 # ProfitLens
 
-Android için çevrimdışı satış katkısı hesaplayıcısı. Ürün maliyeti, satış fiyatı, komisyon, kargo, diğer giderler ve satış başına iade payı üzerinden tahmini katkıyı ve hedef katkı marjı için gerekli fiyatı hesaplar.
+Android için ProfitLens hesap girişli satış katkısı ve kârlılık analiz uygulaması. Ürün maliyeti, satış fiyatı, komisyon, kargo, diğer giderler ve satış başına iade payı üzerinden tahmini katkıyı ve hedef katkı marjı için gerekli fiyatı hesaplar.
 
 ## Kullanım
 
@@ -31,9 +31,11 @@ Test APK'sı geliştirme amaçlı imzalanmıştır. Google Play'e yüklenmez. İ
 - Yayıncı ve destek iletişim bilgilerinizi ekleyin. Taslak gizlilik metnini gerçek uygulama davranışına ve yayıncı bilgilerinize göre tamamlayıp herkese açık bir adreste yayınlayın.
 - Hesap türünüze bağlı test koşullarını Play Console'dan kontrol edin. Google Play incelemesi ayrıca yapılır.
 
-## Veri kullanımı
+## Hesap ve veri kullanımı
 
-Uygulama kendi sunucusuna bağlanmaz. Hesaplar uygulamanın yerel depolamasında tutulur. Kullanıcı isterse Android dosya seçicisiyle yedeği seçtiği sağlayıcıya kaydeder. Uygulamanın kaldırılması yerel kayıtları siler.
+Uygulama açılışta ProfitLens e-posta/şifre hesabıyla giriş ister. Web ve Android aynı ProfitLens Supabase Auth projesini kullanır; aynı hesapla iki platformda da oturum açılabilir. Hesap oluşturma sırasında e-posta doğrulaması istenirse gelen kutusundaki bağlantı tamamlanmalıdır. Android oturum anahtarları Android Keystore ile şifrelenir.
+
+Hesap olmadan uygulama paneline erişilmez. Girişten sonra hesaplama kayıtları cihazda tutulmaya devam eder ve bulut eşitlemesiyle aynı hesaba bağlı web/Android cihazlarına aktarılır. İnternet kesilse de mevcut yerel hesaplama kayıtları kullanılabilir. Kullanıcı isterse Android dosya seçicisiyle JSON yedeğini seçtiği sağlayıcıya kaydedebilir. Uygulamanın kaldırılması yerel kayıtları siler.
 
 ## Backend integration (in progress)
 
