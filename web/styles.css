@@ -226,3 +226,45 @@
 @media (prefers-reduced-motion: reduce) {
   .ambient-lottie-layer { display: none; }
 }
+
+
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--bosluk-md);
+  align-items: stretch;
+}
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bosluk-md);
+  padding: var(--radar-panel-padding);
+  min-width: 0;
+}
+.plan-card h3 { margin: 0; color: var(--metin-ana); font: 800 28px var(--display); }
+.plan-price { margin: 0; color: var(--vurgu-renk); font: 700 18px var(--display); }
+.plan-card ul { display: grid; gap: var(--bosluk-sm); margin: 0; padding-inline-start: var(--radar-list-indent); color: var(--metin-ikincil); line-height: var(--radar-line-height); }
+.plan-card-featured { border-color: var(--vurgu-renk); }
+.plan-note { color: var(--metin-ikincil); font-size: var(--radar-body-size); line-height: var(--radar-line-height); }
+.google-play-cta {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--kenarlik-renk);
+  border-radius: var(--radius-kontrol);
+  color: var(--metin-ana);
+  text-decoration: none;
+  font-weight: 700;
+}
+.calculator-assumption-note {
+  color: var(--metin-ikincil);
+  font-size: var(--radar-small-size);
+  line-height: var(--radar-line-height);
+}
+.result-value.positive { color: var(--basari-renk); }
+.result-value.negative { color: var(--hata-renk); }
+.form-message.error { color: var(--hata-renk); }
+@media (max-width: 760px) {
+  .plan-grid { grid-template-columns: minmax(0, 1fr); }
+}
