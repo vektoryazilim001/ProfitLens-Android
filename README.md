@@ -8,11 +8,11 @@ ProfitLens, Android ve web üzerinde aynı hesapla kullanılabilen satış katk�
 
 ## Hesaplama
 
-Katkı = satış fiyatı × (1 − komisyon / 100) − alış maliyeti − kargo − reklam − vergi − diğer giderler − iade payı.
+Katkı = satış fiyatı × (1 − komisyon / 100 − vergi / 100) − alış maliyeti − kargo − reklam − diğer giderler − iade payı.
 
 Katkı marjı = katkı / satış fiyatı × 100.
 
-Hedef fiyat = sabit giderler / (1 − komisyon / 100 − değişken vergi / 100 − hedef marj / 100).
+Hedef fiyat = sabit giderler / (1 − komisyon / 100 − vergi / 100 − hedef marj / 100).
 
 Komisyon, vergi ve hedef marj toplamı %100 veya üzerindeyse hedef fiyat gösterilmez. Tutarlar aynı para biriminde ve aynı vergi bazında girilmelidir. Sonuçlar girilmeyen masrafları içermez; bu bir muhasebe veya vergi hesaplama aracı değildir.
 
@@ -25,7 +25,7 @@ Windows test APK'sı:
 .\gradlew.bat :app:assembleDebug
 ```
 
-İmzalı yayın APK'sı ve Google Play AAB dosyası GitHub Actions üzerinden oluşturulabilir. İlk kullanımda yükleme anahtarını ve GitHub Actions secret'larını tanımlamak gerekir. Ayrıntılar: [docs/release-signing.md](docs/release-signing.md).
+İmzalı yayın APK'sı ve Google Play AAB dosyası için GitHub Actions iş akışı hazırlandı. Bu iş akışı, PR #3 → PR #2 → PR #1 zinciri birleştirilip `main` dalına ulaştıktan sonra Actions bölümünde görünür. Yükleme anahtarı ve GitHub Actions secret'ları bir defa tanımlanmalıdır. Ayrıntılar: [docs/release-signing.md](docs/release-signing.md).
 
 Uygulama kimliği `com.profitlens.app`, mevcut sürüm `1.1.0` / `versionCode 2` olarak korunur. Gelecek sürümlerde uygulama kimliği ve imzalama anahtarı değiştirilmemelidir; her mağaza sürümünde versionCode artırılmalıdır.
 
