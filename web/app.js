@@ -453,6 +453,23 @@ $("return-reset-form").addEventListener("submit",async event=>{
   finally{button.disabled=false;button.innerHTML='Şifremi güncelle <span>→</span>';}
 });
 $("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");$("auth-heading").textContent="Şifreniz güncellendi";setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
+function configureStoreListing(){
+  const link=$("google-play-cta");
+  const status=$("play-store-status");
+  const listingUrl=import.meta.env.VITE_GOOGLE_PLAY_LISTING_URL||"";
+  let valid=false;
+  try{
+    const parsed=new URL(listingUrl);
+    valid=parsed.protocol==="https:"&&parsed.hostname==="play.google.com"&&parsed.pathname==="/store/apps/details"&&parsed.searchParams.get("id")==="com.profitlens.app";
+  }catch{}
+  if(link&&valid){
+    link.href=listingUrl;
+    link.classList.remove("hidden");
+    if(status)status.textContent="Resmî Google Play mağaza sayfasını açın.";
+  }else if(status){
+    status.textContent="Google Play mağaza bağlantısı uygulama yayımlandıktan sonra etkinleştirilecek.";
+  }
+}
 function bindWorkspaceEvents(){
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
