@@ -5,7 +5,6 @@ on:
   pull_request:
     paths:
       - 'web/**'
-      - '.github/workflows/profitlens-web.yml'
 permissions:
   contents: read
 jobs:
