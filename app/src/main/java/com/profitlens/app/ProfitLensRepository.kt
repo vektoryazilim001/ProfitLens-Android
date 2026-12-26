@@ -292,7 +292,16 @@ class ProfitLensRepository(context: Context) {
 
     private fun currentAccessToken(): String {
         val session = authStore.load() ?: throw IllegalStateException("Oturum bulunamadı.")
-        return session.getString("access")
+        val access = session.getString("access")
+        val expiry = runCatching {
+            val payload = access.split(".")[1]
+            val decoded = String(Base64.decode(payload, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP))
+            JSONObject(decoded).optLong("exp", 0L)
+        }.getOrDefault(0L)
+        if (expiry > System.currentTimeMillis() / 1000L + 60L) return access
+        val refreshed = authStore.refreshSession()
+        return refreshed.optString("access_token").takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Oturum yenilenemedi. Yeniden giriş yapın.")
     }
 
     private fun createVerifier(): String {
