@@ -12,7 +12,8 @@ test("workspace upgrade markup keeps unique IDs and requested controls", async (
       hasProBadge: Boolean(document.querySelector("#user-plan-badge")),
       hasThemeToggle: Boolean(document.querySelector("[data-theme-toggle]")),
       hasDeleteActionSlot: document.querySelector("#records-body") !== null,
-      hasPlayStoreCta: Boolean(document.querySelector("#google-play-sidebar-cta"))
+      hasPlayStoreCta: Boolean(document.querySelector("#google-play-sidebar-cta")),
+      saveAnimationIsOneShot: Boolean(document.querySelector("#save-success-lottie")) && !document.querySelector("#save-success-lottie").hasAttribute("loop")
     };
   }, markup);
   expect(result.duplicates).toEqual([]);
@@ -20,6 +21,7 @@ test("workspace upgrade markup keeps unique IDs and requested controls", async (
   expect(result.hasThemeToggle).toBeTruthy();
   expect(result.hasDeleteActionSlot).toBeTruthy();
   expect(result.hasPlayStoreCta).toBeTruthy();
+  expect(result.saveAnimationIsOneShot).toBeTruthy();
 });
 
 test("all ProfitLens motion assets are valid Lottie JSON", async ({ page }) => {
