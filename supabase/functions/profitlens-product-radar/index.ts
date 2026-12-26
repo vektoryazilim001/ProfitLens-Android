@@ -437,7 +437,9 @@ Deno.serve(async (req: Request) => {
         evidence_mode: "free_public_search", provider: "open-source-compatible-free",
         search_results: research.results.length,
         keyword_ideas: research.keywordIdeas.length,
-        marketplace_coverage: research.marketplaceCoverage,\n        normalized_query: [query, category].filter(Boolean).join(" "),\n        relevance_filter: true,
+        marketplace_coverage: research.marketplaceCoverage,
+        normalized_query: [query, category].filter(Boolean).join(" "),
+        relevance_filter: true,
       },
     });
   } catch (error) {
