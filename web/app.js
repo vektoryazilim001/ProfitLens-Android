@@ -26,7 +26,7 @@ function showPage(page){
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   $("page-"+page).classList.remove("hidden");
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"]};
+  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"]};
   $("page-kicker").textContent=labels[page][0];$("page-title").textContent=labels[page][1];
   if(page==="records")renderRecords();
 }
@@ -233,6 +233,37 @@ $("return-reset-form").addEventListener("submit",async event=>{
 $("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");$("auth-heading").textContent="Şifreniz güncellendi";setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
+$("radar-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!state.user){setMessage("radar-message","Araştırma yapmak için giriş yapın.",true);return;}
+  const button=$("radar-submit"),payload={
+    query:$("radar-query").value.trim(),
+    category:$("radar-category").value.trim(),
+    marketplace:$("radar-marketplace").value,
+    currency:"TRY"
+  };
+  for(const [field,id] of [["budget","radar-budget"],["unit_cost","radar-cost"],["target_margin","radar-margin"]]){
+    const value=$(id).value.trim();if(value!=="")payload[field]=Number(value);
+  }
+  if(!payload.query){setMessage("radar-message","Ürün veya anahtar kelime girin.",true);return;}
+  button.disabled=true;button.textContent="Araştırılıyor…";$("radar-output-card").classList.add("hidden");
+  setMessage("radar-message","Güncel açık web kaynakları taranıyor. Bu işlem biraz sürebilir.");
+  try{
+    const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Araştırma zaman aşımına uğradı. Tekrar deneyin.");
+    if(error)throw error;
+    if(!data?.report)throw new Error(data?.error||"Araştırma raporu oluşturulamadı.");
+    $("radar-report").textContent=data.report;
+    $("radar-generated").textContent=data.metadata?.generated_at?new Date(data.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor";
+    const list=$("radar-sources");list.replaceChildren();
+    (data.sources||[]).forEach(source=>{
+      try{const url=new URL(source.url);if(url.protocol!=="https:")return;const a=document.createElement("a");a.href=url.toString();a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||url.hostname;list.append(a);}catch{}
+    });
+    $("radar-output-card").classList.remove("hidden");
+    setMessage("radar-message","Araştırma tamamlandı. Karar vermeden önce kaynakları ve kanıt seviyesini inceleyin.");
+    $("radar-output-card").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){setMessage("radar-message",error?.message||"Araştırma şu anda tamamlanamadı.",true);}
+  finally{button.disabled=false;button.innerHTML='Pazarı araştır <span>→</span>';}
+});
 $("calc-form").addEventListener("input",calculate);$("calc-form").addEventListener("submit",saveCalculation);
 $("reset-calc").addEventListener("click",clearCalculator);
 $("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
