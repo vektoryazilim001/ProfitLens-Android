@@ -1,5 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { initializeProfitLensTheme } from "./theme.js";
+import { calculateProfit, getMarketplacePreset } from "./calculator.js";
 
 const $ = (id) => document.getElementById(id);
 initializeProfitLensTheme();
@@ -15,11 +16,21 @@ const fields = ["cost","price","fee","shipping","advertising","tax","extra","res
 const money = (value, currency="TRY") => new Intl.NumberFormat("tr-TR",{style:"currency",currency,maximumFractionDigits:2}).format(Number(value)||0);
 const number = (id) => Math.max(0, Number($(id).value)||0);
 const escapeHtml = (value) => String(value??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const profit = (r) => r.price*(1-r.fee/100-r.tax/100)-r.cost-r.shipping-r.advertising-r.extra-r.reserve;
-const margin = (r) => r.price>0 ? profit(r)/r.price*100 : 0;
-const recordFromForm = () => ({name:$("product-name").value.trim(),currency:$("currency").value,date:Date.now(),...Object.fromEntries(fields.map(k=>[k,number(k)]))});
+const profit = record => calculateProfit(record).unitContribution;
+const margin = record => calculateProfit(record).marginPercent;
+const recordFromForm = () => ({
+  name: $("product-name").value.trim(),
+  currency: $("currency").value,
+  date: Date.now(),
+  ...Object.fromEntries(fields.map(key => [key, number(key)])),
+  reserveMode: $("reserve-mode").value,
+  vatMode: $("vat-mode").value,
+  vatRate: number("vat-rate"),
+  quantity: Math.max(1, Math.floor(number("quantity") || 1)),
+  marketplace: $("marketplace-template").value
+});
 const toast = (message) => {const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);};
-const setMessage = (id,message,error=false) => {const el=$(id);el.textContent=message;el.style.color=error?"#ff9aaa":"#f4c778";};
+const setMessage = (id,message,error=false) => {const el=$(id);if(!el)return;el.textContent=message;el.classList.toggle("error",Boolean(error));};
 const withTimeout = (promise,ms,message) => new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(message)),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});
 const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
 
@@ -106,6 +117,25 @@ function renderRadarExecutive(data, inputs){
   });
   if(!coverage.length){const note=document.createElement("span");note.className="radar-muted";note.textContent="Eşleşen ürün sayfası bulunamadı.";marketplaceWrap.append(note);}
 }
+async function loadSubscription(){
+  if(!state.user)return;
+  const status=$("subscription-status");
+  if(!status)return;
+  status.textContent="Abonelik durumu kontrol ediliyor…";
+  try{
+    const {data,error}=await supabase.from("subscriptions")
+      .select("status,source_platform,current_period_end")
+      .eq("user_id",state.user.id)
+      .maybeSingle();
+    if(error)throw error;
+    const plan=data?.status||"free";
+    status.textContent=plan==="pro"
+      ? "Pro etkin"+(data?.source_platform==="google_play"?" · Google Play":" · Web")
+      : plan==="expired"?"Pro süresi doldu · Free özellikler etkin":"Free plan etkin";
+  }catch{
+    status.textContent="Abonelik bilgisi şu anda alınamadı.";
+  }
+}
 function showPage(page){
   state.page=page;
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
@@ -114,21 +144,50 @@ function showPage(page){
   const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"]};
   $("page-kicker").textContent=labels[page][0];$("page-title").textContent=labels[page][1];
   if(page==="records")renderRecords();
+  if(page==="plans")void loadSubscription();
 }
-function showApp(user){
+async function mountWorkspace(){
+  const root=$("app-view-root");
+  if(root.querySelector("#app-view"))return;
+  const response=await fetch("./workspace.html",{cache:"no-store"});
+  if(!response.ok)throw new Error("Çalışma alanı yüklenemedi. Sayfayı yenileyip tekrar deneyin.");
+  const parsed=new DOMParser().parseFromString(await response.text(),"text/html");
+  const workspace=parsed.querySelector("#app-view");
+  if(!workspace)throw new Error("Çalışma alanı bileşeni bulunamadı.");
+  root.replaceChildren(document.importNode(workspace,true));
+  root.classList.remove("hidden");
+  bindWorkspaceEvents();
+}
+function unmountWorkspace(){
+  const root=$("app-view-root");
+  root.classList.add("hidden");
+  root.replaceChildren();
+}
+async function showApp(user){
+  if(state.user?.id&&state.user.id!==user.id)unmountWorkspace();
   state.user=user;
-  $("auth-view").classList.add("hidden");$("app-view").classList.remove("hidden");
+  try{await mountWorkspace();}
+  catch(error){state.user=null;unmountWorkspace();showAuth();setMessage("auth-message",error?.message||"Çalışma alanı açılamadı.",true);return;}
+  $("auth-view").classList.add("hidden");
+  $("auth-return-view").classList.add("hidden");
   $("user-email").textContent=user.email||"ProfitLens hesabı";
   $("user-avatar").textContent=(user.email||"P").slice(0,1).toUpperCase();
   showPage(state.page);
+  calculate();
+  void loadRecords();
+  void loadSubscription();
 }
 function showAuth(){
-  state.user=null;$("app-view").classList.add("hidden");$("auth-view").classList.remove("hidden");
+  state.user=null;
+  state.records=[];
+  unmountWorkspace();
+  $("auth-view").classList.remove("hidden");
 }
 
 function showAuthReturn(mode,message=""){
   authReturnMode=mode;
-  $("auth-view").classList.add("hidden");$("app-view").classList.add("hidden");$("auth-return-view").classList.remove("hidden");
+  state.user=null;state.records=[];unmountWorkspace();
+  $("auth-view").classList.add("hidden");$("auth-return-view").classList.remove("hidden");
   const icon=$("return-state-icon"),heading=$("return-heading"),description=$("return-description"),form=$("return-reset-form"),home=$("return-home"),msg=$("return-message");
   icon.className="return-state-icon "+(mode==="pending"?"loading":mode==="success"||mode==="updated"?"success":mode==="reset"?"reset":"error");
   const content={
@@ -208,30 +267,39 @@ function renderRecords(){
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecord(b.dataset.edit)));
 }
 function calculate(){
-  const r=recordFromForm(),p=profit(r),m=r.price>0?p/r.price*100:0;
-  const gross=r.price-r.cost,expenses=r.cost+r.price*(r.fee+r.tax)/100+r.shipping+r.advertising+r.extra+r.reserve;
-  const denom=1-r.fee/100-r.tax/100-r.target/100;
-  const target=denom>0?(r.cost+r.shipping+r.advertising+r.extra+r.reserve)/denom:null;
-  $("result-profit").textContent=money(p,r.currency);$("result-profit").style.color=p>=0?"#45d6a4":"#ff7185";
-  $("result-margin").textContent="Net marj "+m.toFixed(1).replace(".",",")+"%";
-  $("result-gross").textContent=money(gross,r.currency);$("result-expenses").textContent=money(expenses,r.currency);
-  $("result-target").textContent=target===null?"Hesaplanamıyor":money(target,r.currency);
-  const parts=[r.cost,r.price*r.fee/100+r.price*r.tax/100,r.shipping,r.advertising+r.extra+r.reserve],total=parts.reduce((a,b)=>a+b,0)||1;
-  ["bar-cost","bar-fee","bar-shipping","bar-other"].forEach((id,i)=>$(id).style.width=(parts[i]/total*100)+"%");
-  $("breakdown-total").textContent=money(total,r.currency);
+  const r=recordFromForm();
+  const result=calculateProfit(r);
+  $("result-profit").textContent=money(result.unitContribution,r.currency);
+  $("result-profit").classList.toggle("positive",result.unitContribution>=0);
+  $("result-profit").classList.toggle("negative",result.unitContribution<0);
+  $("result-margin").textContent="Net marj "+result.marginPercent.toFixed(1).replace(".",",")+"%";
+  $("result-gross").textContent=money(result.grossProfit,r.currency);
+  $("result-expenses").textContent=money(result.totalExpenses,r.currency);
+  $("result-break-even").textContent=result.breakEvenPrice===null?"Hesaplanamıyor":money(result.breakEvenPrice,r.currency);
+  $("result-target").textContent=result.targetPrice===null?"Hesaplanamıyor":money(result.targetPrice,r.currency);
+  $("result-total-profit").textContent=money(result.totalContribution,r.currency);
+  const parts=[r.cost,result.commission+result.taxShare,r.shipping,r.advertising+r.extra+result.returnReserve];
+  const total=parts.reduce((sum,value)=>sum+value,0)||1;
+  ["bar-cost","bar-fee","bar-shipping","bar-other"].forEach((id,index)=>$(id).style.width=(parts[index]/total*100)+"%");
+  $("breakdown-total").textContent=money(result.unitExpenses,r.currency);
 }
 function editRecord(id){
   const r=state.records.find(x=>x.id===id);if(!r)return;
   state.editingId=id;showPage("calculator");
   $("product-name").value=r.name||"";$("currency").value=r.currency||"TRY";
-  for(const k of fields)$(k).value=Number(r[k]||0);
+  for(const key of fields)$(key).value=Number(r[key]||0);
+  $("reserve-mode").value=r.reserveMode==="percent"?"percent":"fixed";
+  $("vat-mode").value=r.vatMode==="included"?"included":"excluded";
+  $("vat-rate").value=Number(r.vatRate??20);
+  $("quantity").value=Math.max(1,Math.floor(Number(r.quantity)||1));
+  $("marketplace-template").value=r.marketplace||"";
   $("calc-message").textContent="Kayıt düzenleniyor. Kaydettiğinizde diğer cihazlarla eşitlenir.";
   calculate();
 }
 async function saveCalculation(event){
   event.preventDefault();if(!state.user)return;
   const r=recordFromForm();
-  if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.target>=100){setMessage("calc-message","Ürün adı, satış fiyatı ve yüzde alanlarını kontrol edin.",true);return;}
+  if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.target>=100||r.vatRate>100||r.quantity<1||(r.reserveMode==="percent"&&r.reserve>100)){setMessage("calc-message","Ürün adı, fiyat, adet ve yüzde alanlarını kontrol edin.",true);return;}
   r.id=state.editingId||crypto.randomUUID();
   const old=state.records.findIndex(x=>x.id===r.id);
   if(old>=0)state.records.splice(old,1);
@@ -244,12 +312,24 @@ async function saveCalculation(event){
 }
 function exportCsv(){
   if(!state.records.length){toast("Dışa aktarılacak kayıt yok.");return;}
-  const cols=["name","currency","date",...fields,"net_contribution","net_margin"];
+  const cols=["name","currency","date",...fields,"reserveMode","vatMode","vatRate","quantity","marketplace","net_contribution","net_margin"];
   const lines=[cols.join(";"),...state.records.map(r=>cols.map(k=>{const v=k==="net_contribution"?profit(r):k==="net_margin"?margin(r):r[k]??"";return '"'+String(v).replace(/"/g,'""')+'"';}).join(";"))];
   const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="profitlens-hesaplar.csv";a.click();URL.revokeObjectURL(a.href);
 }
-function clearCalculator(){state.editingId=null;$("calc-form").reset();$("currency").value="TRY";for(const k of fields)$(k).value=({price:1000,cost:500,fee:15,shipping:45,advertising:20,tax:0,extra:0,reserve:0,target:20})[k];$("calc-message").textContent="";calculate();}
+function clearCalculator(){
+  state.editingId=null;
+  $("calc-form").reset();
+  $("currency").value="TRY";
+  for(const key of fields)$(key).value=({price:1000,cost:500,fee:15,shipping:45,advertising:20,tax:0,extra:0,reserve:0,target:20})[key];
+  $("reserve-mode").value="fixed";
+  $("vat-mode").value="excluded";
+  $("vat-rate").value=20;
+  $("quantity").value=1;
+  $("marketplace-template").value="";
+  $("calc-message").textContent="";
+  calculate();
+}
 async function handleAuth(mode,email,password){
   email=email.trim().toLowerCase();
   $("resend-confirmation").classList.add("hidden");
@@ -316,6 +396,7 @@ $("return-reset-form").addEventListener("submit",async event=>{
   finally{button.disabled=false;button.innerHTML='Şifremi güncelle <span>→</span>';}
 });
 $("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");$("auth-heading").textContent="Şifreniz güncellendi";setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
+function bindWorkspaceEvents(){
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
 $("radar-form").addEventListener("submit",async event=>{
@@ -358,6 +439,43 @@ $("calc-form").addEventListener("input",calculate);$("calc-form").addEventListen
 $("reset-calc").addEventListener("click",clearCalculator);
 $("record-search").addEventListener("input",renderRecords);$("record-filter").addEventListener("change",renderRecords);$("record-sort").addEventListener("change",renderRecords);
 $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").addEventListener("click",exportCsv);$("signout-button").addEventListener("click",async()=>{await supabase.auth.signOut();state.records=[];showAuth();toast("Oturum kapatıldı.");});
+
+  $("marketplace-template").addEventListener("change",event=>{
+    const preset=getMarketplacePreset(event.target.value);
+    if(preset){
+      $("fee").value=preset.commissionPercent;
+      calculate();
+      setMessage("calc-message","Komisyon oranı düzenlenebilir bir varsayılan olarak uygulandı.");
+    }
+  });
+  const playUrl=import.meta.env.VITE_GOOGLE_PLAY_LISTING_URL||"";
+  const playLink=$("google-play-cta");
+  const playStatus=$("play-store-status");
+  try{
+    const parsed=new URL(playUrl);
+    if(parsed.protocol==="https:"&&parsed.hostname==="play.google.com"&&parsed.searchParams.get("id")==="com.profitlens.app"){
+      playLink.href=parsed.toString();
+      playLink.classList.remove("hidden");
+      playStatus.textContent="Resmî Google Play mağaza sayfası.";
+    }
+  }catch{}
+  $("delete-account-button")?.addEventListener("click",async()=>{
+    const confirmed=window.confirm("ProfitLens hesabınız ve bu hesaba ait bulut kayıtları kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?");
+    if(!confirmed)return;
+    const button=$("delete-account-button");
+    button.disabled=true;
+    try{
+      const {data,error}=await supabase.functions.invoke("profitlens-account-delete",{body:{confirm:true}});
+      if(error)throw error;
+      if(data?.success!==true)throw new Error(data?.error||"Hesap silme isteği tamamlanamadı.");
+      await supabase.auth.signOut();
+      showAuth();
+      setMessage("auth-message","Hesabınız ve ilişkili veriler silindi.");
+    }catch(error){
+      setMessage("subscription-status",error?.message||"Hesap silinemedi. Lütfen tekrar deneyin.",true);
+    }finally{button.disabled=false;}
+  });
+}
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
@@ -367,7 +485,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
     if(isAuthReturnPage){if(isPasswordReturn)showAuthReturn("reset");else showAuthReturn("success");}
-    else{showApp(session.user);setTimeout(()=>{if(state.user?.id===session.user.id)void loadRecords();},0);}
+    else{void showApp(session.user);}
   }
 });
 async function initializeProfitLens(){
@@ -390,7 +508,6 @@ async function initializeProfitLens(){
     else{showAuth();setMessage("auth-message","Oturum kontrol edilemedi. Sayfayı yenileyip tekrar deneyin. "+(error?.message||""),true);}
   }
   if(isAuthReturnPage){$("auth-submit").disabled=false;window.__profitlensReady=true;window.dispatchEvent(new Event("profitlens:ready"));return;}
-  clearCalculator();
   $("auth-submit").disabled=false;
   window.__profitlensReady=true;
   window.dispatchEvent(new Event("profitlens:ready"));
