@@ -185,6 +185,23 @@
       }));
     })();
   </script>
+  <script>
+    // Capture the Supabase email-link fragment before supabase-js consumes it.
+    (() => {
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const query = new URLSearchParams(window.location.search);
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      window.__profitlensAuthReturn = {
+        active: path === "/auth/callback" || path === "/auth/reset" ||
+          hash.has("access_token") || hash.has("error_description") ||
+          hash.get("type") === "recovery" || query.has("error") ||
+          query.has("error_description") || query.has("code"),
+        reset: path === "/auth/reset" || hash.get("type") === "recovery",
+        error: query.get("error_description") || query.get("error") ||
+          hash.get("error_description") || hash.get("error") || ""
+      };
+    })();
+  </script>
   <script type="module" src="./app.js"></script>
   <script>
     window.addEventListener("error", (event) => {

@@ -3,6 +3,7 @@ import { test, expect } from "@playwright/test";
 
 const mockModule = String.raw`
 let listener=null, loginError=null; const rows=[]; const calls=[];
+if(window.location.hash.includes("access_token"))history.replaceState(null,"",window.location.pathname+window.location.search);
 const client={auth:{
  onAuthStateChange(cb){listener=cb;return {data:{subscription:{unsubscribe(){}}}}},
  async getSession(){return {data:{session:null},error:null}},

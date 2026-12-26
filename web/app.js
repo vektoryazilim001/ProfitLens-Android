@@ -1,11 +1,12 @@
 import { supabase } from "./supabase-client.js";
 
 const $ = (id) => document.getElementById(id);
+const authReturnContext=window.__profitlensAuthReturn||{};
 const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
 const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
 const authReturnQuery=new URLSearchParams(window.location.search);
-const isAuthReturnPage=authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
-const isPasswordReturn=authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
+const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
+const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
 let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
 const fields = ["cost","price","fee","shipping","advertising","tax","extra","reserve","target"];
@@ -60,7 +61,7 @@ function showAuthReturn(mode,message=""){
 function authReturnErrorFromUrl(){
   const params=new URLSearchParams(window.location.search);
   const hash=new URLSearchParams(window.location.hash.replace(/^#/,""));
-  return params.get("error_description")||params.get("error")||hash.get("error_description")||hash.get("error")||"";
+  return authReturnContext.error||params.get("error_description")||params.get("error")||hash.get("error_description")||hash.get("error")||"";
 }
 async function loadRecords(){
   if(!state.user || state.loadingRecords)return;
