@@ -55,6 +55,7 @@ public class ResearchActivity extends Activity {
         add(intro,text("Ürün fırsatlarını veriye dayalı değerlendirin",18,TEXT,true));gap(intro,7);
         add(intro,text("Trendyol, Hepsiburada, Amazon TR, n11, Pazarama, Çiçeksepeti ve idefix ürün bağlantılarını takip listenize ekleyin. Rakip fiyatlarını doğruladığınız gözlemlerle girin; AI yalnızca sağlanan verileri analiz eder.",13,MUTED,false));
         gap(intro,8);add(intro,text("Not: Pazaryeri rakip fiyatları otomatik kazınmaz. Resmî satıcı API'si yalnızca yetkili mağaza verilerini sağlar.",12,0xffffca75,true));
+        gap(intro,12);add(intro,button("Ürün fikrini araştır  →",ACCENT,()->startActivity(new Intent(this,ProductRadarActivity.class))));
         gap(root,14);
         LinearLayout addCard=card();add(root,addCard);
         add(addCard,text("Takibe ürün ekle",17,TEXT,true));gap(addCard,8);
