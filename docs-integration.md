@@ -78,3 +78,8 @@ AI research currently analyzes product information and competitor prices supplie
 - Keep marketplace credentials encrypted server-side.
 - Do not automatically change marketplace prices; recommendations remain user-approved.
 - Use official or permitted marketplace data sources, per-marketplace adapters, rate limits, and clear scan freshness/error states.
+
+
+## Web deployment
+
+The current live URL is `https://profitlens-web-public.vercel.app`. An approval-gated GitHub Actions workflow has been added for the Vercel project in the VektörHub team. It stages a production deployment, smoke-tests it, and promotes the same deployment only after the GitHub `production` environment gate. Configure the `VERCEL_TOKEN` repository secret and a required reviewer on that environment. The workflow becomes available on the default branch after PR #3, PR #2, then PR #1 are merged. See [vercel-deploy.md](docs/vercel-deploy.md).
