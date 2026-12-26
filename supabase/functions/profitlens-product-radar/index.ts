@@ -345,7 +345,7 @@ function buildFreeReport(input: {
     ...marketplaceCoverage.map((item) => "- " + item.label + ": " + item.resultCount + " eşleşen ürün sayfası"),
     "",
     "## İlgili aramalar",
-    keywordIdeas.length ? ...keywordIdeas.map((idea) => "- " + idea) : "Ürün kimliğiyle yeterince eşleşen arama önerisi bulunamadı.",
+    ...(keywordIdeas.length ? keywordIdeas.map((idea) => "- " + idea) : ["Ürün kimliğiyle yeterince eşleşen arama önerisi bulunamadı."]),
     "",
     "## Kârlılık",
     input.unitCost === null
