@@ -22,8 +22,7 @@ function foldSearchText(value: string): string {
 }
 const ignoredIdentityTokens = new Set([
   "fiyat","urun","ürün","satin","al","yorum","inceleme","turkiye","turkiye",
-  "trend","talep","adet","stok","kategori","kulaklik","kulaklık","oyuncu",
-  "gaming","headset","wireless","kablosuz","bluetooth","pro","plus","max",
+  "trend","talep","adet","stok","kategori","pro","plus","max",
   "mini","new","yeni","orijinal"
 ]);
 function identityTokens(query: string): string[] {
@@ -272,7 +271,6 @@ async function freeWebResearch(query: string, category: string): Promise<{
   keywordIdeas: string[];
   marketplaceCoverage: MarketplaceCoverage[];
 }> {
-  const productQuery = [query, category].filter(Boolean).join(" ");
   const searchJobs = marketplaceDefinitions.map(async (market) => {
     const q = encodeURIComponent("site:" + market.domain + ' "' + query + '" ' + category);
     const body = await fetchText("https://www.bing.com/search?format=rss&q=" + q);
