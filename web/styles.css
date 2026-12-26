@@ -295,3 +295,13 @@
 .radar-listings{display:grid;gap:var(--bosluk-sm)}
 .radar-listing{display:grid;gap:var(--bosluk-xs);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius: var(--radius-token-10aqvdd);background:var(--kart-arka-plani)}
 .radar-listing-heading,.radar-listing-details{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-sm)}
+
+.legal-page { min-height: 100vh; padding: clamp(24px,5vw,72px) 18px; background: var(--bg); color: var(--text); }
+.legal-content { width: min(100%, 860px); margin: 0 auto; padding: clamp(22px,4vw,42px); border: 1px solid var(--line); border-radius: var(--radius-kart); background: var(--panel); box-shadow: var(--shadow-legal); }
+.legal-content h1 { margin: 0 0 10px; color: var(--text); font: 800 clamp(30px,5vw,44px) var(--display); }
+.legal-content h2 { margin: 30px 0 10px; color: var(--purple); font: 700 20px var(--display); }
+.legal-content p,.legal-content li { color: var(--muted); line-height: 1.75; }
+.legal-content a { color: var(--purple); }
+.legal-meta { margin-bottom: 28px; color: var(--muted); font-size: 12px; }
+.legal-actions { display: flex; flex-wrap: wrap; gap: var(--bosluk-md); margin-top: 28px; }
+.legal-actions a { padding: 12px 18px; border: 1px solid var(--line); border-radius: var(--radius-kontrol); text-decoration: none; font-weight: 700; }
