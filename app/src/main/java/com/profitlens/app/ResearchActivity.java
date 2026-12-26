@@ -157,15 +157,16 @@ public class ResearchActivity extends Activity {
         }).start();
     }
     private void showAnalysisForm(JSONObject product){
+        String currency=product.optString("currency","TRY");
         LinearLayout box=column();box.setPadding(dp(4),dp(4),dp(4),dp(4));
-        EditText currentPrice=dialogField(box,"Mevcut satış fiyatı (TRY, isteğe bağlı)",true);
-        EditText cost=dialogField(box,"Alış maliyeti (TRY)",true);
+        EditText currentPrice=dialogField(box,"Mevcut satış fiyatı ("+currency+", isteğe bağlı)",true);
+        EditText cost=dialogField(box,"Alış maliyeti ("+currency+")",true);
         EditText commission=dialogField(box,"Komisyon (%)",true);
-        EditText shipping=dialogField(box,"Kargo gideri (TRY)",true);
-        EditText advertising=dialogField(box,"Reklam gideri (TRY)",true);
+        EditText shipping=dialogField(box,"Kargo gideri ("+currency+")",true);
+        EditText advertising=dialogField(box,"Reklam gideri ("+currency+")",true);
         EditText tax=dialogField(box,"Vergi payı (%)",true);
-        EditText other=dialogField(box,"Diğer giderler (TRY)",true);
-        EditText reserve=dialogField(box,"İade / rezerv payı (TRY)",true);
+        EditText other=dialogField(box,"Diğer giderler ("+currency+")",true);
+        EditText reserve=dialogField(box,"İade / rezerv payı ("+currency+")",true);
         EditText target=dialogField(box,"Hedef net marj (%)",true);
         EditText competitors=field("Rakip gözlemleri: her satır Pazaryeri | fiyat | https://ürün-linki",false);
         competitors.setSingleLine(false);competitors.setMinLines(3);competitors.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);add(box,competitors);
@@ -186,7 +187,7 @@ public class ResearchActivity extends Activity {
                         if(parts.length==3&&!parts[2].trim().isEmpty())observation.put("url",parts[2].trim());
                         observations.put(observation);
                     }
-                    input.put("competitors",observations);input.put("currency",prefs.getString("currency","TRY"));runAnalysis(input);
+                    input.put("competitors",observations);input.put("currency",currency);runAnalysis(input);
                 }catch(Exception e){showError("Analiz bilgilerini kontrol edin. "+e.getMessage());}
             }).show();
     }
