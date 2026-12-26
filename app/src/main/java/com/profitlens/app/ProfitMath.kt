@@ -38,7 +38,7 @@ data class ProfitResult(
     val quantity: Int
 )
 
-object ProfitMath {
+object ProfitCalculationEngine {
     private fun safe(value: Double): Double = if (value.isFinite()) value.coerceAtLeast(0.0) else 0.0
     private fun money(value: Double): Double = floor(value * 100.0 + 0.5) / 100.0
 
