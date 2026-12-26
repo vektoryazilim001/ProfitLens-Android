@@ -41,7 +41,7 @@ import com.profitlens.app.ui.motion.AmbientLottieLayer
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-private enum class AppTab(val label: String) {
+internal enum class AppTab(val label: String) {
     DASHBOARD("Genel bakış"),
     CALCULATOR("Hesaplayıcı"),
     RADAR("Ürün Radarı"),
@@ -69,8 +69,8 @@ fun ProfitLensRoot(
     var passwordResetMode by remember { mutableStateOf(false) }
 
     suspend fun refreshWorkspace() {
-        records = repository.loadCalculations()
-        subscription = repository.loadSubscription()
+        records = runCatching { repository.loadCalculations() }.getOrDefault(emptyList())
+        subscription = runCatching { repository.loadSubscription() }.getOrDefault(NativeSubscription())
     }
 
     LaunchedEffect(Unit) {
