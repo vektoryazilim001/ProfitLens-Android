@@ -489,6 +489,8 @@ public class MainActivity extends Activity {
         JSONObject current=authStore.load();
         if(current==null){if(!silent)toast(tr("Önce giriş yapın.","Please sign in first."));return;}
         if(syncInProgress)return;
+        final String expectedUserId=current.optString("user_id","");
+        if(expectedUserId.isEmpty()){if(!silent)toast(tr("Oturum bilgisi geçersiz.","The session is invalid."));return;}
         syncInProgress=true;
         final long revision=localRevision;
         final JSONArray localCopy;
@@ -501,7 +503,9 @@ public class MainActivity extends Activity {
                 JSONObject refreshed=authStore.refreshSession();
                 String access=refreshed.getString("access_token");
                 JSONObject stored=authStore.load();
-                String uid=stored==null?current.getString("user_id"):stored.getString("user_id");
+                if(stored==null||!expectedUserId.equals(stored.optString("user_id")))
+                    throw new Exception("Account changed during synchronization");
+                String uid=stored.getString("user_id");
 
                 JSONArray remote=SupabaseApi.downloadRecords(access,uid);
                 SyncMerger.Result mergeResult=SyncMerger.merge(localCopy,localDeleted,remote);
@@ -527,9 +531,17 @@ public class MainActivity extends Activity {
                     row.put("updated_at",iso(stamp));row.put("deleted_at",iso(stamp));
                     rowsToUpload.put(row);
                 }
+                JSONObject beforeUpload=authStore.load();
+                if(beforeUpload==null||!uid.equals(beforeUpload.optString("user_id")))
+                    throw new Exception("Account changed before cloud upload");
                 SupabaseApi.uploadRows(access,rowsToUpload);
                 runOnUiThread(()->{
                     syncInProgress=false;
+                    JSONObject active=authStore.load();
+                    if(active==null||!uid.equals(active.optString("user_id"))){
+                        if(active!=null)syncCloud(true);
+                        return;
+                    }
                     prefs.edit().putLong("last_sync_at",System.currentTimeMillis()).apply();
                     if(revision==localRevision){
                         records=result;deletedIds=tombstones;persist();render();
@@ -543,6 +555,11 @@ public class MainActivity extends Activity {
                 String msg=e.getMessage()==null?"":e.getMessage();
                 runOnUiThread(()->{
                     syncInProgress=false;
+                    JSONObject active=authStore.load();
+                    if(active!=null&&!expectedUserId.equals(active.optString("user_id"))){
+                        syncCloud(true);
+                        return;
+                    }
                     if(!silent)toast(tr("Senkronizasyon başarısız: ","Sync failed: ")+msg);
                 });
             }
