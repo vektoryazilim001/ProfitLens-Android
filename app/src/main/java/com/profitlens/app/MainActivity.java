@@ -28,10 +28,12 @@ import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 import java.util.Locale;
 import java.util.UUID;
+import java.security.SecureRandom;
+import java.security.MessageDigest;
 
 public class MainActivity extends Activity {
-    static final int BG=0xfff5f6fb, WHITE=0xffffffff, INK=0xff19233b, MUTED=0xff65718a,
-        PRIMARY=0xff4f46e5, DARK=0xff29246e, LIGHT=0xffeeedff, GREEN=0xff087f65, RED=0xffb42335;
+    static final int BG=0xff09111f, SURFACE=0xff141f31, WHITE=0xffffffff, INK=0xfff1f5ff, MUTED=0xff9baac2,
+        PRIMARY=0xff8b7cff, DARK=0xff171d3b, LIGHT=0xff292849, GREEN=0xff45d6a4, RED=0xffff7185;
     static final int EXPORT=10, IMPORT=11;
     SharedPreferences prefs;
     AuthStore authStore;
@@ -40,10 +42,15 @@ public class MainActivity extends Activity {
     ScrollView scroll;
     TextView result, marginView, targetView, detail, heroCaption;
     SegmentBar bar;
-    EditText name, cost, price, fee, shipping, extra, reserve, target;
+    EditText name, cost, price, fee, shipping, advertising, tax, extra, reserve, target;
+    TextView grossView, expensesView;
+    String savedQuery="";
+    int savedSortMode=0, savedFilterMode=0;
     JSONArray records;
+    JSONObject deletedIds;
     String currency, lang, tab="calc", editing=null, editingCurrency=null;
-    boolean updating=false;
+    boolean updating=false, syncInProgress=false;
+    long localRevision=0;
 
     String tr(String a,String b){return "en".equals(lang)?b:a;}
     int dp(float x){return (int)(x*getResources().getDisplayMetrics().density+0.5f);}
@@ -57,22 +64,38 @@ public class MainActivity extends Activity {
     TextView button(String text,int color,int textColor,Runnable action){
         TextView v=label(text,15,textColor,true);v.setGravity(Gravity.CENTER);v.setBackground(bg(color,13));v.setMinHeight(dp(48));v.setPadding(dp(12),dp(8),dp(12),dp(8));v.setOnClickListener(w->action.run());return v;
     }
-    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(WHITE,20));pad(l,18);return l;}
+    LinearLayout card(){LinearLayout l=column();l.setBackground(bg(SURFACE,20));l.setElevation(dp(9));l.setTranslationZ(dp(1));pad(l,18);return l;}
+    GradientDrawable gradient(int start,int end,float radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{start,end});d.setCornerRadius(dp(radius));return d;}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         prefs=getSharedPreferences("profitlens",MODE_PRIVATE);
         authStore=new AuthStore(this);
         currency=prefs.getString("currency","TRY");lang=prefs.getString("lang","tr");
         try{records=new JSONArray(prefs.getString("records","[]"));}catch(Exception e){records=new JSONArray();}
+        try{deletedIds=new JSONObject(prefs.getString("deleted_ids","{}"));}catch(Exception e){deletedIds=new JSONObject();}
         if(state!=null){tab=state.getString("tab","calc");editing=state.getString("editing");}
+        else if(getIntent()!=null&&getIntent().hasExtra("open_tab"))tab=getIntent().getStringExtra("open_tab");
         render();
+        handleAuthIntent(getIntent());
+    }
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleAuthIntent(intent);
+    }
+    @Override protected void onResume(){
+        super.onResume();
+        if(authStore!=null && authStore.load()!=null){
+            long last=prefs.getLong("last_sync_at",0L);
+            if(System.currentTimeMillis()-last>15L*60L*1000L) syncCloud(true);
+        }
     }
     @Override protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putString("tab",tab);b.putString("editing",editing);}
-    void persist(){prefs.edit().putString("records",records.toString()).putString("currency",currency).putString("lang",lang).apply();}
+    void persist(){prefs.edit().putString("records",records.toString()).putString("deleted_ids",deletedIds.toString()).putString("currency",currency).putString("lang",lang).apply();}
     void render(){
         root=column();root.setBackgroundColor(BG);setContentView(root);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(WHITE);
-        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(SURFACE);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(android.os.Build.VERSION.SDK_INT>=30){
                 android.graphics.Insets i=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.ime());
@@ -81,29 +104,29 @@ public class MainActivity extends Activity {
             return insets;
         });
         LinearLayout header=row();header.setPadding(dp(20),dp(12),dp(20),dp(12));
-        TextView mark=label("▥",24,WHITE,true);mark.setGravity(Gravity.CENTER);mark.setBackground(bg(PRIMARY,13));header.addView(mark,dp(43),dp(43));
+        TextView mark=label("P",25,WHITE,true);mark.setGravity(Gravity.CENTER);mark.setBackground(gradient(0xffa397ff,0xff5144d7,14));mark.setElevation(dp(12));header.addView(mark,dp(46),dp(46));
         LinearLayout titles=column();titles.setPadding(dp(11),0,0,0);
-        add(titles,label("ProfitLens",21,INK,true));add(titles,label(tr("Satış kârı analizörü","Sales profit analyzer"),12,MUTED,false));
+        add(titles,label("ProfitLens",22,INK,true));add(titles,label(tr("SATIŞ ANALİZÖRÜ  ·  AKILLI KÂR PANELİ","SALES ANALYTICS  ·  SMART PROFIT PANEL"),10,MUTED,true));
         header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
         add(root,header);
         scroll=new ScrollView(this);scroll.setFillViewport(true);
         body=column();body.setPadding(dp(18),dp(8),dp(18),dp(24));scroll.addView(body);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        nav=row();nav.setBackgroundColor(WHITE);nav.setPadding(dp(8),dp(7),dp(8),dp(7));add(root,nav);
+        nav=row();nav.setBackgroundColor(SURFACE);nav.setPadding(dp(8),dp(7),dp(8),dp(7));add(root,nav);
         if(tab.equals("calc")) calculator();else if(tab.equals("saved")) saved();else settings();
         navigation();
     }
     void navigation(){
         nav.removeAllViews();
-        String[] ids={"calc","saved","settings"};
-        String[] titles={tr("Hesapla","Calculate"),tr("Kayıtlar","Saved"),tr("Ayarlar","Settings")};
-        String[] icons={"◈","▤","⚙"};
-        for(int i=0;i<3;i++){
+        String[] ids={"calc","saved","research","settings"};
+        String[] titles={tr("Hesapla","Calculate"),tr("Kayıtlar","Saved"),tr("Pazar","Market"),tr("Ayarlar","Settings")};
+        String[] icons={"◈","▤","⌕","⚙"};
+        for(int i=0;i<ids.length;i++){
             String id=ids[i];LinearLayout item=column();item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(5));
             if(tab.equals(id))item.setBackground(bg(LIGHT,13));
             add(item,center(icons[i],21,tab.equals(id)?PRIMARY:MUTED,true));
             add(item,center(titles[i],12,tab.equals(id)?PRIMARY:MUTED,true));
-            item.setOnClickListener(v->{hideKeyboard();tab=id;render();});
+            item.setOnClickListener(v->{hideKeyboard();if("research".equals(id)){startActivity(new Intent(this,ResearchActivity.class));return;}tab=id;render();});
             nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
         }
     }
@@ -115,10 +138,10 @@ public class MainActivity extends Activity {
     void calculator(){
         add(body,label(editing==null?tr("Kâr hesaplayıcı","Profit calculator"):tr("Kaydı düzenle","Edit record"),27,INK,true));
         add(body,label(tr("Her satışta elinizde kalan tutarı hesaplayın.","Calculate the amount left from each sale."),14,MUTED,false));gap(body,16);
-        LinearLayout hero=column();hero.setBackground(bg(DARK,22));pad(hero,20);add(body,hero);
+        LinearLayout hero=column();hero.setBackground(gradient(0xff292b68,0xff111b36,22));hero.setElevation(dp(14));hero.setTranslationZ(dp(2));pad(hero,20);add(body,hero);
         add(hero,label(tr("TAHMİNİ SATIŞ KATKISI","ESTIMATED SALE CONTRIBUTION"),11,0xffc8c5ff,true));
         gap(hero,5);result=label("—",36,WHITE,true);add(hero,result);
-        heroCaption=label(tr("Vergi ve genel giderler hariç","Excludes tax and overhead"),12,0xffd8d6ff,false);add(hero,heroCaption);
+        heroCaption=label(tr("Girilen tüm giderlerden sonraki net katkı","Net contribution after all entered costs"),12,0xffd8d6ff,false);add(hero,heroCaption);
         gap(hero,14);bar=new SegmentBar();hero.addView(bar,new LinearLayout.LayoutParams(-1,dp(12)));
         gap(hero,5);add(hero,label(tr("Maliyet · Komisyon · Diğer giderler · Katkı","Cost · Commission · Other costs · Contribution"),11,0xffd8d6ff,false));
         gap(hero,12);LinearLayout pair=row();add(hero,pair);
@@ -131,11 +154,18 @@ public class MainActivity extends Activity {
         name=field(form,tr("Ürün adı","Product name"),old==null?"":old.optString("name"),false);
         cost=field(form,tr("Alış maliyeti","Product cost"),value(old,"cost","450"),true);
         price=field(form,tr("Satış fiyatı","Sale price"),value(old,"price","1000"),true);
-        fee=field(form,tr("Komisyon (%)","Commission (%)"),value(old,"fee","15"),true);
+        fee=field(form,tr("Pazaryeri komisyonu (%)","Marketplace commission (%)"),value(old,"fee","15"),true);
         shipping=field(form,tr("Kargo gideri","Shipping cost"),value(old,"shipping","75"),true);
-        extra=field(form,tr("Diğer giderler","Other costs"),value(old,"extra","50"),true);
-        reserve=field(form,tr("İade payı / satış","Return allowance / sale"),value(old,"reserve","0"),true);
-        target=field(form,tr("Hedef katkı marjı (%)","Target contribution margin (%)"),value(old,"target","25"),true);
+        advertising=field(form,tr("Reklam gideri","Advertising spend"),value(old,"advertising","0"),true);
+        tax=field(form,tr("Vergi payı (%)","Tax rate (%)"),value(old,"tax","0"),true);
+        extra=field(form,tr("Diğer işletme giderleri","Other operating costs"),value(old,"extra","50"),true);
+        reserve=field(form,tr("İade / hasar payı","Returns / damage allowance"),value(old,"reserve","0"),true);
+        target=field(form,tr("Hedef net katkı marjı (%)","Target net contribution margin (%)"),value(old,"target","25"),true);
+        gap(form,8);
+        LinearLayout metrics=row();add(form,metrics);
+        grossView=label("Brüt kâr —",13,INK,true);expensesView=label("Toplam gider —",13,MUTED,true);
+        metrics.addView(grossView,new LinearLayout.LayoutParams(0,-2,1));
+        metrics.addView(expensesView,new LinearLayout.LayoutParams(0,-2,1));
         gap(form,8);detail=label("",13,MUTED,false);add(form,detail);gap(form,14);
         add(form,button(tr("Hesabı kaydet","Save calculation"),PRIMARY,WHITE,()->saveRecord()));
         if(editing!=null){gap(form,8);add(form,button(tr("Düzenlemeyi bırak","Cancel editing"),LIGHT,PRIMARY,()->{editing=null;render();}));}
@@ -144,7 +174,7 @@ public class MainActivity extends Activity {
             public void onTextChanged(CharSequence s,int start,int before,int count){calculate();}
             public void afterTextChanged(Editable e){}
         };
-        for(EditText e:new EditText[]{cost,price,fee,shipping,extra,reserve,target})e.addTextChangedListener(watch);
+        for(EditText e:new EditText[]{cost,price,fee,shipping,advertising,tax,extra,reserve,target})e.addTextChangedListener(watch);
         calculate();
     }
     String value(JSONObject o,String key,String fallback){return o==null?fallback:o.optString(key,fallback);}
@@ -155,18 +185,23 @@ public class MainActivity extends Activity {
         e.setBackground(bg(BG,11));e.setPadding(dp(12),dp(9),dp(12),dp(9));e.setText(value);add(parent,e);gap(parent,11);return e;
     }
     double number(EditText e){try{return Double.parseDouble(e.getText().toString().trim().replace(',','.'));}catch(Exception ex){return 0;}}
-    double contribution(){return ProfitMath.contribution(number(price),number(cost),number(fee),number(shipping),number(extra),number(reserve));}
-    boolean valid(){return number(price)>0 && number(fee)>=0 && number(fee)<100 && number(target)>=0 && number(target)<100 &&
-        number(cost)>=0 && number(shipping)>=0 && number(extra)>=0 && number(reserve)>=0 &&
+    double contribution(){return ProfitMath.contribution(number(price),number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve));}
+    boolean valid(){return number(price)>0 && number(fee)>=0 && number(fee)<100 && number(tax)>=0 && number(tax)<100 && number(target)>=0 && number(target)<100 &&
+        number(cost)>=0 && number(shipping)>=0 && number(advertising)>=0 && number(extra)>=0 && number(reserve)>=0 &&
         Double.isFinite(contribution());}
     void calculate(){
         if(result==null || cost==null || target==null)return;
-        if(!valid()){result.setText("—");marginView.setText("—");targetView.setText("—");bar.update(0,0,0,0);detail.setText(tr("Tutarları ve yüzdeleri kontrol edin.","Check amounts and percentages."));return;}
-        double p=number(price), c=contribution(), m=c/p*100, denominator=1-number(fee)/100-number(target)/100;
-        result.setText(money(c));marginView.setText(String.format(Locale.ROOT,tr("Marj %s","Margin %s"),pct(m)));
+        if(!valid()){result.setText("—");marginView.setText("—");targetView.setText("—");grossView.setText(tr("Brüt kâr —","Gross profit —"));expensesView.setText(tr("Toplam gider —","Total expenses —"));bar.update(0,0,0,0);detail.setText(tr("Tutarları ve yüzdeleri kontrol edin.","Check amounts and percentages."));return;}
+        double p=number(price), c=contribution(), m=c/p*100;
+        double targetPrice=ProfitMath.targetPrice(number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve),number(target));
+        double gross=ProfitMath.grossProfit(p,number(cost));
+        double expenses=ProfitMath.totalExpenses(p,number(cost),number(fee),number(shipping),number(advertising),number(tax),number(extra),number(reserve));
+        result.setText(money(c));marginView.setText(String.format(Locale.ROOT,tr("Net marj %s","Net margin %s"),pct(m)));
         targetView.setText(String.format(Locale.ROOT,tr("Hedef %s","Target %s"),pct(number(target))));
-        detail.setText(denominator>1e-10?tr("Hedef marj için fiyat  ","Price for target margin  ")+money(ProfitMath.targetPrice(number(cost),number(fee),number(shipping),number(extra),number(reserve),number(target))):tr("Bu komisyon ve hedef marj birlikte mümkün değil.","This fee and target margin cannot be combined."));
-        bar.update(number(cost),p*number(fee)/100,number(shipping)+number(extra)+number(reserve),Math.max(0,c));
+        grossView.setText(tr("Brüt kâr  ","Gross profit  ")+money(gross));
+        expensesView.setText(tr("Toplam gider  ","Total expenses  ")+money(expenses));
+        detail.setText(Double.isFinite(targetPrice)?tr("Hedef net marj için önerilen satış fiyatı  ","Suggested sale price for target net margin  ")+money(targetPrice):tr("Bu komisyon, vergi ve hedef marj birlikte mümkün değil.","This commission, tax and target margin combination is not feasible."));
+        bar.update(number(cost),p*number(fee)/100,p*number(tax)/100+number(shipping)+number(advertising)+number(extra)+number(reserve),Math.max(0,c));
     }
     class SegmentBar extends View{
         Paint paint=new Paint(1);double[] parts={1,1,1,1};
@@ -184,33 +219,80 @@ public class MainActivity extends Activity {
         try{
             JSONObject o=new JSONObject();o.put("id",editing==null?UUID.randomUUID().toString():editing);
             o.put("name",name.getText().toString().trim());o.put("currency",activeCurrency());o.put("date",System.currentTimeMillis());
-            String[] keys={"cost","price","fee","shipping","extra","reserve","target"};EditText[] fields={cost,price,fee,shipping,extra,reserve,target};
+            String[] keys={"cost","price","fee","shipping","advertising","tax","extra","reserve","target"};EditText[] fields={cost,price,fee,shipping,advertising,tax,extra,reserve,target};
             for(int i=0;i<keys.length;i++)o.put(keys[i],number(fields[i]));
+            deletedIds.remove(o.optString("id"));
+            localRevision++;
             JSONArray next=new JSONArray();for(int i=0;i<records.length();i++){JSONObject r=records.optJSONObject(i);if(r!=null&&!r.optString("id").equals(editing))next.put(r);}
-            next.put(o);records=next;persist();editing=null;hideKeyboard();tab="saved";render();toast(tr("Hesap kaydedildi.","Calculation saved."));
+            next.put(o);records=next;persist();editing=null;hideKeyboard();tab="saved";render();toast(tr("Hesap kaydedildi.","Calculation saved."));syncCloud(true);
         }catch(Exception e){toast(tr("Kayıt yapılamadı.","Could not save."));}
     }
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_SHORT).show();}
     void saved(){
         add(body,label(tr("Kayıtlı hesaplar","Saved calculations"),27,INK,true));
-        add(body,label(tr("Ürün hesaplarınızı karşılaştırın.","Compare your product calculations."),14,MUTED,false));gap(body,16);
-        if(records.length()==0){LinearLayout c=card();add(body,c);add(c,label(tr("Henüz kayıt yok","No saved calculations yet"),20,INK,true));gap(c,10);add(c,label(tr("İlk ürününüzün kârını hesaplayıp kaydedin.","Calculate and save your first product."),15,MUTED,false));gap(c,14);add(c,button(tr("Hesaplayıcıya git","Open calculator"),PRIMARY,WHITE,()->{editing=null;tab="calc";render();}));return;}
-        for(int i=records.length()-1;i>=0;i--){
-            JSONObject o=records.optJSONObject(i);if(o==null)continue;
-            LinearLayout c=card();add(body,c);gap(body,10);
-            add(c,label(o.optString("name"),19,INK,true));double p=o.optDouble("price"),con=p*(1-o.optDouble("fee")/100)-o.optDouble("cost")-o.optDouble("shipping")-o.optDouble("extra")-o.optDouble("reserve");
-            String unit=o.optString("currency",currency);
-            add(c,label(String.format(Locale.US,"%.2f %s  ·  %s",con,unit,p>0?pct(con/p*100):"—"),19,con>=0?GREEN:RED,true));
+        add(body,label(tr("Kârlılığı arayın, sıralayın ve karşılaştırın.","Search, sort and compare profitability."),14,MUTED,false));gap(body,14);
+        EditText search=new EditText(this);search.setSingleLine(true);search.setTextColor(INK);search.setHintTextColor(MUTED);
+        search.setHint(tr("Ürün adına göre ara...","Search product name..."));search.setText(savedQuery);
+        search.setBackground(bg(SURFACE,13));search.setPadding(dp(14),dp(10),dp(14),dp(10));add(body,search);gap(body,8);
+        Spinner sort=spinner(body,new String[]{tr("En yeni","Newest"),tr("En yüksek net kâr","Highest net profit"),tr("En yüksek marj","Highest margin"),tr("Ürün adı A–Z","Name A–Z")},savedSortMode);
+        gap(body,8);
+        Spinner filter=spinner(body,new String[]{tr("Tüm kayıtlar","All records"),tr("Kârlı kayıtlar","Profitable"),tr("Zarardaki kayıtlar","Loss-making"),tr("Net marj %20 ve üzeri","Net margin 20%+")},savedFilterMode);
+        gap(body,12);LinearLayout list=column();add(body,list);renderSavedList(list);
+        search.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int count,int after){}public void onTextChanged(CharSequence s,int st,int before,int count){savedQuery=s.toString();renderSavedList(list);}public void afterTextChanged(Editable e){}});
+        sort.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){if(savedSortMode!=position){savedSortMode=position;renderSavedList(list);}}
+        });
+        filter.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onNothingSelected(android.widget.AdapterView<?> p){}
+            public void onItemSelected(android.widget.AdapterView<?> p,View v,int position,long id){if(savedFilterMode!=position){savedFilterMode=position;renderSavedList(list);}}
+        });
+    }
+    void renderSavedList(LinearLayout list){
+        list.removeAllViews();
+        java.util.ArrayList<JSONObject> filtered=new java.util.ArrayList<>();
+        for(int i=0;i<records.length();i++){
+            JSONObject o=records.optJSONObject(i);
+            if(o==null||!o.optString("name").toLowerCase(Locale.ROOT).contains(savedQuery.toLowerCase(Locale.ROOT)))continue;
+            double contribution=recordContribution(o),margin=recordMargin(o);
+            if(savedFilterMode==1&&contribution<0)continue;
+            if(savedFilterMode==2&&contribution>=0)continue;
+            if(savedFilterMode==3&&margin<20)continue;
+            filtered.add(o);
+        }
+        if(savedSortMode==1)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordContribution(b),recordContribution(a)));
+        else if(savedSortMode==2)java.util.Collections.sort(filtered,(a,b)->Double.compare(recordMargin(b),recordMargin(a)));
+        else if(savedSortMode==3)java.util.Collections.sort(filtered,(a,b)->a.optString("name").compareToIgnoreCase(b.optString("name")));
+        else java.util.Collections.sort(filtered,(a,b)->Long.compare(b.optLong("date"),a.optLong("date")));
+        if(filtered.isEmpty()){
+            LinearLayout empty=card();add(list,empty);
+            add(empty,label(records.length()==0?tr("Henüz kayıt yok","No saved calculations yet"):tr("Aramanızla eşleşen kayıt yok.","No matching calculations."),18,INK,true));
+            add(empty,label(tr("Yeni hesap oluşturabilir veya arama ifadesini değiştirebilirsiniz.","Create a calculation or change your search."),13,MUTED,false));
+            add(empty,button(tr("Hesaplayıcıya git","Open calculator"),PRIMARY,WHITE,()->{editing=null;tab="calc";render();}));
+            return;
+        }
+        for(JSONObject o:filtered){
+            LinearLayout c=card();add(list,c);gap(list,10);
+            add(c,label(o.optString("name"),18,INK,true));
+            double con=recordContribution(o),p=o.optDouble("price");String unit=o.optString("currency",currency);
+            add(c,label(String.format(Locale.US,"%.2f %s  ·  %s",con,unit,p>0?pct(recordMargin(o)):"—"),19,con>=0?GREEN:RED,true));
+            add(c,label(tr("Brüt kâr: ","Gross profit: ")+String.format(Locale.US,"%.2f %s",ProfitMath.grossProfit(p,o.optDouble("cost")),unit)
+                +"   "+tr("Gider: ","Expenses: ")+String.format(Locale.US,"%.2f %s",p-con,unit),12,MUTED,false));
             gap(c,10);LinearLayout actions=row();add(c,actions);
             actions.addView(button(tr("Düzenle","Edit"),LIGHT,PRIMARY,()->{editing=o.optString("id");editingCurrency=o.optString("currency",currency);tab="calc";render();}),new LinearLayout.LayoutParams(0,-2,1));
             actions.addView(new View(this),dp(8),1);
             actions.addView(button(tr("Sil","Delete"),BG,MUTED,()->confirmDelete(o)),new LinearLayout.LayoutParams(0,-2,1));
         }
     }
+    double recordContribution(JSONObject o){return ProfitMath.contribution(o.optDouble("price"),o.optDouble("cost"),o.optDouble("fee"),o.optDouble("shipping"),o.optDouble("advertising"),o.optDouble("tax"),o.optDouble("extra"),o.optDouble("reserve"));}
+    double recordMargin(JSONObject o){double p=o.optDouble("price");return p>0?recordContribution(o)/p*100:Double.NEGATIVE_INFINITY;}
     void confirmDelete(JSONObject o){
         new AlertDialog.Builder(this).setTitle(tr("Kaydı sil","Delete record")).setMessage(tr("Bu hesap kalıcı olarak silinsin mi?","Permanently delete this calculation?"))
             .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Sil","Delete"),(d,w)->{
-                for(int i=0;i<records.length();i++)if(records.optJSONObject(i)==o){records.remove(i);break;}persist();render();
+                String id=o.optString("id");
+                for(int i=0;i<records.length();i++)if(records.optJSONObject(i)==o){records.remove(i);break;}
+                try{deletedIds.put(id,System.currentTimeMillis());}catch(Exception ignored){}
+                localRevision++;persist();render();syncCloud(true);
             }).show();
     }
     void settings(){
@@ -232,13 +314,19 @@ public class MainActivity extends Activity {
             cloudPassword=new EditText(this);cloudPassword.setSingleLine(true);cloudPassword.setHint(tr("Şifre (en az 8 karakter)","Password (at least 8 characters)"));cloudPassword.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(cloud,cloudPassword);gap(cloud,10);
             add(cloud,button(tr("Giriş yap","Sign in"),PRIMARY,WHITE,()->authenticate(false)));
             gap(cloud,8);add(cloud,button(tr("Yeni hesap oluştur","Create account"),LIGHT,PRIMARY,()->authenticate(true)));
+            gap(cloud,8);add(cloud,button(tr("Şifremi unuttum","Forgot password"),BG,MUTED,()->recoverPassword()));
+            gap(cloud,8);add(cloud,button(tr("Google ile devam et","Continue with Google"),LIGHT,PRIMARY,()->startGoogleSignIn()));
         }else{
             add(cloud,label(tr("Bağlı hesap","Signed in"),12,MUTED,false));
             add(cloud,label(session.optString("email"),16,INK,true));gap(cloud,10);
             add(cloud,button(tr("Şimdi eşitle","Sync now"),PRIMARY,WHITE,()->syncCloud()));
-            gap(cloud,8);add(cloud,button(tr("Oturumu kapat","Sign out"),BG,MUTED,()->{authStore.clear();render();toast(tr("Oturum kapatıldı. Yerel kayıtlarınız korundu.","Signed out. Your local records are preserved."));}));
+            gap(cloud,8);add(cloud,button(tr("Oturumu kapat","Sign out"),BG,MUTED,()->signOut()));
         }
         gap(cloud,8);add(cloud,label(tr("Yerel kayıtlarınız silinmez. Bulut eşitlemesi yalnızca hesap kayıtlarını kopyalar.","Local records are never deleted. Cloud sync copies calculation records only."),12,MUTED,false));
+        gap(body,16);LinearLayout marketplace=card();add(body,marketplace);
+        add(marketplace,label(tr("Pazaryeri entegrasyonları","Marketplace integrations"),19,INK,true));
+        add(marketplace,label(tr("Trendyol satıcı hesabınızı güvenli bağlayın; kendi mağazanızın ürün ve sipariş verilerini görüntüleyin.","Securely connect your Trendyol seller account and view your own products and orders."),13,MUTED,false));
+        gap(marketplace,10);add(marketplace,button(tr("Trendyol API ayarları","Trendyol API settings"),PRIMARY,WHITE,()->startActivity(new Intent(this,TrendyolActivity.class))));
         gap(body,16);LinearLayout backup=card();add(body,backup);
         add(backup,label(tr("Veriler","Data"),19,INK,true));add(backup,label(tr("Kayıtlar cihazda saklanır; bulut eşitlemesi isteğe bağlıdır. Yedek dosyanızı seçtiğiniz konuma kaydedebilirsiniz.","Records stay on this device by default; cloud sync is optional. Save a backup to a location you choose."),14,MUTED,false));
         gap(backup,12);add(backup,button(tr("JSON yedeği oluştur","Export JSON backup"),LIGHT,PRIMARY,()->exportFile(false)));
@@ -260,43 +348,204 @@ public class MainActivity extends Activity {
         if(password.length()<8){toast(tr("Şifre en az 8 karakter olmalı.","Password must be at least 8 characters."));return;}
         toast(tr("Hesap işlemi başlatıldı...","Account request started..."));
         new Thread(()->{try{
-            JSONObject response=create?SupabaseApi.signUp(email,password):SupabaseApi.signIn(email,password);
+            String verifier="",challenge="";
+            if(create){verifier=createVerifier();challenge=challengeFor(verifier);prefs.edit().putString("pkce_verifier",verifier).apply();}
+            JSONObject response=create?SupabaseApi.signUp(email,password,challenge):SupabaseApi.signIn(email,password);
             JSONObject user=response.optJSONObject("user");
             String access=response.optString("access_token"),refresh=response.optString("refresh_token");
             if(access.isEmpty()||refresh.isEmpty()){
                 runOnUiThread(()->toast(tr("Kayıt isteği alındı. E-posta doğrulaması gerekiyorsa gelen kutunuzu kontrol edin.","Signup accepted. If email confirmation is required, check your inbox.")));
                 return;
             }
+            if(create)prefs.edit().remove("pkce_verifier").apply();
             if(user==null)user=new JSONObject();
             String uid=user.optString("id"); if(uid.isEmpty())throw new Exception("User id missing");
             authStore.save(access,refresh,uid,email);
-            runOnUiThread(()->{render();toast(tr("Giriş başarılı. Şimdi bulut eşitlemesini başlatabilirsiniz.","Signed in. You can now start cloud sync."));});
+            runOnUiThread(()->{render();toast(tr("Giriş başarılı. Bulut eşitlemesi başlatılıyor.","Signed in. Cloud sync is starting."));syncCloud(true);});
         }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Hesap işlemi başarısız: ","Account request failed: ")+msg));}}).start();
     }
-    void syncCloud(){
-        JSONObject current=authStore.load(); if(current==null){toast(tr("Önce giriş yapın.","Please sign in first."));return;}
-        toast(tr("Bulut kayıtları eşitleniyor...","Syncing cloud records..."));
-        new Thread(()->{try{
-            JSONObject refreshed=SupabaseApi.refresh(current.getString("refresh"));
-            String access=refreshed.getString("access_token"), refresh=refreshed.optString("refresh_token",current.getString("refresh"));
-            JSONObject user=refreshed.optJSONObject("user"); String uid=user==null?current.getString("user_id"):user.optString("id",current.getString("user_id"));
-            authStore.save(access,refresh,uid,current.optString("email"));
-            JSONArray remote=SupabaseApi.downloadRecords(access,uid);
-            java.util.LinkedHashMap<String,JSONObject> merged=new java.util.LinkedHashMap<>();
-            for(int i=0;i<remote.length();i++){JSONObject row=remote.optJSONObject(i);if(row!=null){JSONObject payload=row.optJSONObject("payload");if(payload!=null)merged.put(row.optString("record_id"),payload);}}
-            JSONArray localCopy=new JSONArray(records.toString());
-            for(int i=0;i<localCopy.length();i++){JSONObject local=localCopy.optJSONObject(i);if(local==null)continue;String id=local.optString("id");JSONObject old=merged.get(id);if(old==null||local.optLong("date")>=old.optLong("date"))merged.put(id,local);}
-            JSONArray result=new JSONArray();for(JSONObject item:merged.values())result.put(item);
-            SupabaseApi.uploadRecords(access,uid,result);
-            runOnUiThread(()->{records=result;persist();render();toast(tr("Senkronizasyon tamamlandı.","Sync completed."));});
-        }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Senkronizasyon başarısız: ","Sync failed: ")+msg));}}).start();
+    void syncCloud(){syncCloud(false);}
+    void syncCloud(boolean silent){
+        JSONObject current=authStore.load();
+        if(current==null){if(!silent)toast(tr("Önce giriş yapın.","Please sign in first."));return;}
+        if(syncInProgress)return;
+        syncInProgress=true;
+        final long revision=localRevision;
+        final JSONArray localCopy;
+        final JSONObject localDeleted;
+        try{localCopy=new JSONArray(records.toString());localDeleted=new JSONObject(deletedIds.toString());}
+        catch(Exception e){syncInProgress=false;if(!silent)toast(tr("Yerel kayıtlar okunamadı.","Could not read local records."));return;}
+        if(!silent)toast(tr("Bulut kayıtları eşitleniyor...","Syncing cloud records..."));
+        new Thread(()->{
+            try{
+                JSONObject refreshed=authStore.refreshSession();
+                String access=refreshed.getString("access_token");
+                JSONObject stored=authStore.load();
+                String uid=stored==null?current.getString("user_id"):stored.getString("user_id");
+
+                JSONArray remote=SupabaseApi.downloadRecords(access,uid);
+                SyncMerger.Result mergeResult=SyncMerger.merge(localCopy,localDeleted,remote);
+                JSONArray result=mergeResult.records;
+                JSONObject tombstones=mergeResult.deletedIds;
+
+                JSONArray rowsToUpload=new JSONArray();
+                for(int i=0;i<result.length();i++){
+                    JSONObject item=result.getJSONObject(i);
+                    String recordId=item.optString("id");
+                    if(recordId.isEmpty())continue;
+                    JSONObject row=new JSONObject();
+                    row.put("user_id",uid);row.put("record_id",recordId);row.put("payload",item);
+                    long stamp=item.optLong("date",System.currentTimeMillis());
+                    row.put("updated_at",iso(stamp));row.put("deleted_at",JSONObject.NULL);
+                    rowsToUpload.put(row);
+                }
+                java.util.Iterator<String> ids=tombstones.keys();
+                while(ids.hasNext()){
+                    String id=ids.next();long stamp=tombstones.optLong(id,0L);
+                    JSONObject row=new JSONObject();
+                    row.put("user_id",uid);row.put("record_id",id);row.put("payload",new JSONObject());
+                    row.put("updated_at",iso(stamp));row.put("deleted_at",iso(stamp));
+                    rowsToUpload.put(row);
+                }
+                SupabaseApi.uploadRows(access,rowsToUpload);
+                runOnUiThread(()->{
+                    syncInProgress=false;
+                    prefs.edit().putLong("last_sync_at",System.currentTimeMillis()).apply();
+                    if(revision==localRevision){
+                        records=result;deletedIds=tombstones;persist();render();
+                        if(!silent)toast(tr("Senkronizasyon tamamlandı.","Sync completed."));
+                    }else{
+                        if(!silent)toast(tr("Yeni değişiklikler bulundu; eşitleme tekrarlanıyor.","New changes detected; syncing again."));
+                        syncCloud(true);
+                    }
+                });
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->{
+                    syncInProgress=false;
+                    if(!silent)toast(tr("Senkronizasyon başarısız: ","Sync failed: ")+msg);
+                });
+            }
+        }).start();
+    }
+    long parseIso(String value){
+        try{return java.time.Instant.parse(value).toEpochMilli();}catch(Exception e){return 0L;}
+    }
+    String iso(long millis){return java.time.Instant.ofEpochMilli(Math.max(0L,millis)).toString();}
+    String createVerifier(){
+        byte[] bytes=new byte[32];new SecureRandom().nextBytes(bytes);
+        return android.util.Base64.encodeToString(bytes,android.util.Base64.URL_SAFE|android.util.Base64.NO_PADDING|android.util.Base64.NO_WRAP);
+    }
+    String challengeFor(String verifier)throws Exception{
+        byte[] hash=MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8));
+        return android.util.Base64.encodeToString(hash,android.util.Base64.URL_SAFE|android.util.Base64.NO_PADDING|android.util.Base64.NO_WRAP);
+    }
+    void startGoogleSignIn(){
+        try{
+            String verifier=createVerifier(),challenge=challengeFor(verifier);
+            prefs.edit().putString("pkce_verifier",verifier).apply();
+            startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(SupabaseApi.googleOAuthUrl(verifier,challenge))));
+        }catch(Exception e){toast(tr("Google girişi başlatılamadı.","Could not start Google sign-in."));}
+    }
+    void handleAuthIntent(Intent intent){
+        if(intent==null||intent.getData()==null)return;
+        Uri uri=intent.getData();
+        if(!"profitlens".equals(uri.getScheme())||!"auth".equals(uri.getHost()))return;
+        String authError=uri.getQueryParameter("error");
+        if(authError!=null&&!authError.isEmpty()){
+            String description=uri.getQueryParameter("error_description");
+            prefs.edit().remove("pkce_verifier").apply();
+            toast(tr("Giriş iptal edildi veya başarısız oldu: ","Sign-in was cancelled or failed: ")+(description==null?authError:description));
+            return;
+        }
+        String code=uri.getQueryParameter("code");
+        if(code==null||code.isEmpty())return;
+        boolean recovery="/reset".equals(uri.getPath());
+        String verifier=prefs.getString("pkce_verifier","");
+        if(verifier.isEmpty()){toast(tr("Güvenli oturum doğrulaması bulunamadı. Yeniden deneyin.","Secure sign-in state was not found. Please try again."));return;}
+        prefs.edit().remove("pkce_verifier").apply();
+        new Thread(()->{
+            try{
+                JSONObject session=SupabaseApi.exchangeCode(code,verifier);
+                String access=session.getString("access_token"),refresh=session.getString("refresh_token");
+                JSONObject user=session.optJSONObject("user");
+                if(user==null)user=SupabaseApi.getUser(access);
+                String uid=user.optString("id"),email=user.optString("email","");
+                if(uid.isEmpty())throw new Exception("Authenticated user id missing");
+                authStore.save(access,refresh,uid,email);
+                final String finalEmail=email;
+                runOnUiThread(()->{
+                    if(recovery)showPasswordResetDialog(finalEmail);
+                    else{render();toast(tr("Google hesabı bağlandı. Bulut eşitlemesi başlatılıyor.","Google account connected. Starting cloud sync."));syncCloud(true);}
+                });
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->toast(tr("Giriş bağlantısı tamamlanamadı: ","Sign-in callback failed: ")+msg));
+            }
+        }).start();
+    }
+    void showPasswordResetDialog(String email){
+        LinearLayout box=column();pad(box,dp(4));
+        EditText password=new EditText(this);password.setSingleLine(true);password.setHint(tr("Yeni şifre (en az 8 karakter)","New password (at least 8 characters)"));
+        password.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(box,password);
+        EditText confirm=new EditText(this);confirm.setSingleLine(true);confirm.setHint(tr("Yeni şifreyi tekrar girin","Confirm new password"));
+        confirm.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_PASSWORD);add(box,confirm);
+        new AlertDialog.Builder(this).setTitle(tr("Yeni şifre belirle","Set a new password")).setView(box)
+            .setCancelable(false).setPositiveButton(tr("Şifreyi güncelle","Update password"),(d,w)->{
+                String p=password.getText().toString(),c=confirm.getText().toString();
+                if(p.length()<8||!p.equals(c)){toast(tr("Şifreler eşleşmeli ve en az 8 karakter olmalı.","Passwords must match and contain at least 8 characters."));return;}
+                new Thread(()->{
+                    try{
+                        JSONObject current=authStore.load();
+                        if(current==null)throw new Exception("Recovery session expired");
+                        SupabaseApi.updatePassword(current.getString("access"),p);
+                        JSONObject login=SupabaseApi.signIn(email,p);
+                        authStore.save(login.getString("access_token"),login.getString("refresh_token"),
+                            login.getJSONObject("user").getString("id"),email);
+                        runOnUiThread(()->{render();toast(tr("Şifreniz güncellendi.","Your password was updated."));syncCloud(true);});
+                    }catch(Exception e){String msg=e.getMessage()==null?"":e.getMessage();runOnUiThread(()->toast(tr("Şifre güncellenemedi: ","Password update failed: ")+msg));}
+                }).start();
+            }).setNegativeButton(tr("Daha sonra","Later"),(d,w)->{authStore.clear();render();}).show();
+    }
+    void recoverPassword(){
+        String email=cloudEmail==null?"":cloudEmail.getText().toString().trim();
+        if(!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()){
+            toast(tr("Önce geçerli e-posta adresinizi girin.","Enter your valid email address first."));return;
+        }
+        new Thread(()->{
+            try{
+                String verifier=createVerifier(),challenge=challengeFor(verifier);
+                prefs.edit().putString("pkce_verifier",verifier).apply();
+                SupabaseApi.recoverPassword(email,challenge);
+                runOnUiThread(()->toast(tr("E-posta hesabı için sıfırlama bağlantısı gönderildiyse gelen kutunuzu kontrol edin.","If a reset link was sent, check your inbox.")));
+            }catch(Exception e){
+                String msg=e.getMessage()==null?"":e.getMessage();
+                runOnUiThread(()->toast(tr("Şifre sıfırlama isteği başarısız: ","Password reset request failed: ")+msg));
+            }
+        }).start();
+    }
+    void signOut(){
+        JSONObject session=authStore.load();
+        String access=session==null?"":session.optString("access","");
+        authStore.clear();render();
+        toast(tr("Oturum bu cihazda kapatıldı.","Signed out on this device."));
+        if(session!=null&&!access.isEmpty())new Thread(()->{
+            try{SupabaseApi.signOut(access);}
+            catch(Exception first){
+                try{
+                    JSONObject refreshed=SupabaseApi.refresh(session.getString("refresh"));
+                    String freshAccess=refreshed.optString("access_token","");
+                    if(!freshAccess.isEmpty())SupabaseApi.signOut(freshAccess);
+                }catch(Exception ignored){}
+            }
+        }).start();
     }
     Spinner spinner(LinearLayout c,String[] items,int selected){Spinner s=new Spinner(this);ArrayAdapter<String> a=new ArrayAdapter<>(this,android.R.layout.simple_spinner_item,items);a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);s.setAdapter(a);s.setSelection(selected);add(c,s);return s;}
     void exportFile(boolean csv){Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType(csv?"text/csv":"application/json");i.putExtra(Intent.EXTRA_TITLE,csv?"profitlens.csv":"profitlens-backup.json");startActivityForResult(i,csv?EXPORT+2:EXPORT);}
     String csvCell(String s){if(s.matches("^[=+@\\-\\t\\r].*"))s="'"+s;return "\""+s.replace("\"","\"\"")+"\"";}
     String csv(){
-        StringBuilder b=new StringBuilder("name,currency,cost,price,fee,shipping,extra,reserve,target\n");
-        String[] keys={"name","currency","cost","price","fee","shipping","extra","reserve","target"};
+        StringBuilder b=new StringBuilder("name,currency,cost,price,fee,shipping,advertising,tax,extra,reserve,target\n");
+        String[] keys={"name","currency","cost","price","fee","shipping","advertising","tax","extra","reserve","target"};
         for(int i=0;i<records.length();i++){JSONObject o=records.optJSONObject(i);if(o==null)continue;for(int k=0;k<keys.length;k++){if(k>0)b.append(",");b.append(csvCell(o.optString(keys[k])));}b.append("\n");}return b.toString();
     }
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
@@ -311,13 +560,13 @@ public class MainActivity extends Activity {
                 }
                 JSONArray incoming=new JSONArray(raw);
                 for(int i=0;i<incoming.length();i++){JSONObject o=incoming.getJSONObject(i);if(o.optString("name").trim().isEmpty()||!java.util.Arrays.asList("TRY","USD","EUR","GBP").contains(o.optString("currency")))throw new Exception();
-                    for(String k:new String[]{"cost","price","fee","shipping","extra","reserve","target"}){double v=o.getDouble(k);if(!Double.isFinite(v)||v<0)throw new Exception();}
-                    if(o.getDouble("price")<=0||o.getDouble("fee")>=100||o.getDouble("target")>=100)throw new Exception();
+                    for(String k:new String[]{"cost","price","fee","shipping","advertising","tax","extra","reserve","target"}){double v=o.optDouble(k,0);if(!Double.isFinite(v)||v<0)throw new Exception();}
+                    if(o.getDouble("price")<=0||o.getDouble("fee")>=100||o.optDouble("tax",0)>=100||o.getDouble("target")>=100)throw new Exception();
                 }
                 new AlertDialog.Builder(this).setTitle(tr("Yedeği yükle","Import backup")).setMessage(tr("Yedekteki hesaplar mevcut kayıtlara eklensin mi?","Add backup calculations to existing records?"))
                     .setNegativeButton(tr("Vazgeç","Cancel"),null).setPositiveButton(tr("Ekle","Add"),(d,w)->{
                         for(int i=0;i<incoming.length();i++){JSONObject o=incoming.optJSONObject(i);try{o.put("id",UUID.randomUUID().toString());records.put(o);}catch(Exception ignored){}}
-                        persist();render();toast(tr("Yedek yüklendi.","Backup imported."));
+                        localRevision++;persist();render();toast(tr("Yedek yüklendi.","Backup imported."));syncCloud(true);
                     }).show();
             }
         }catch(Exception e){toast(tr("Dosya işlenemedi.","Could not process file."));}

@@ -44,6 +44,16 @@ begin
   ) then
     raise exception 'ensure_rls event trigger is not enabled';
   end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'calculation_records'
+      and column_name = 'deleted_at'
+      and data_type = 'timestamp with time zone'
+  ) then
+    raise exception 'calculation_records.deleted_at is missing';
+  end if;
 end;
 $$;
 

@@ -1,0 +1,10 @@
+project_id = "viiyfnexmxdacoywwedc"
+
+[functions.profitlens-products]
+verify_jwt = true
+
+[functions.profitlens-ai-research]
+verify_jwt = true
+
+[functions.profitlens-trendyol]
+verify_jwt = true
