@@ -18,17 +18,19 @@ function normalizeResearchTerm(value: string): string {
     .replace(/kulkaklık/gi, "kulaklık")
     .replace(/kulkaklik/gi, "kulaklık");
 }
+function foldSearchText(value: string): string {
+  return value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i")
+    .normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
 function relevanceTokens(query: string, category: string): string[] {
-  const ignored = new Set(["fiyat","ürün","urun","satın","satin","al","yorum","inceleme","türkiye","turkiye","trend","talep"]);
-  return [...new Set((query + " " + category).toLocaleLowerCase("tr-TR")
-    .normalize("NFD").replace(/\p{Diacritic}/gu, "")
+  const ignored = new Set(["fiyat","urun","satin","al","yorum","inceleme","turkiye","trend","talep"]);
+  return [...new Set(foldSearchText(query + " " + category)
     .split(/[^a-z0-9]+/).filter((token) => token.length >= 2 && !ignored.has(token)))];
 }
 function isRelevantResult(item: SearchResult, query: string, category: string): boolean {
   const tokens = relevanceTokens(query, category);
   if (!tokens.length) return true;
-  const haystack = (item.title + " " + item.snippet).toLocaleLowerCase("tr-TR")
-    .normalize("NFD").replace(/\\p{Diacritic}/gu, "");
+  const haystack = foldSearchText(item.title + " " + item.snippet);
   const matches = tokens.filter((token) => haystack.includes(token)).length;
   const required = tokens.length >= 4 ? 2 : 1;
   return matches >= required;
