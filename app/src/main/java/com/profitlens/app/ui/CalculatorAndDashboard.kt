@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.profitlens.app.NativeSubscription
 import com.profitlens.app.ProfitMath
 import com.profitlens.app.ProfitInputs
@@ -74,7 +73,7 @@ fun NativeDashboardScreen(
                     else -> Triple("Ortalama net marj", "${averageMargin.format(1)}%", "Kaydedilmiş hesaplamaların ortalaması")
                 }
                 Card(
-                    modifier = Modifier.fillMaxWidth().height(164.dp),
+                    modifier = Modifier.fillMaxWidth().height(ProfitLensSpacing.DashboardMetricHeight),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     Column(
@@ -141,7 +140,7 @@ fun NativeDashboardScreen(
                         modifier = Modifier.fillMaxWidth().padding(ProfitLensSpacing.Medium),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Compact)) {
                             Text(record.name, style = MaterialTheme.typography.titleMedium)
                             Text("${record.quantity} adet · ${money(record.price)} satış", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
