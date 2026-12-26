@@ -34,6 +34,7 @@ jobs:
           packages: platform-tools
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses
+      # Compose dependencies are pinned to the stable API-36-compatible line in app/build.gradle.kts.
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: denoland/setup-deno@v2
