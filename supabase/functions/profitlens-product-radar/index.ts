@@ -271,8 +271,16 @@ async function freeWebResearch(query: string, category: string): Promise<{
 }> {
   const searchJobs = marketplaceDefinitions.map(async (market) => {
     const q = encodeURIComponent("site:" + market.domain + ' "' + query + '" ' + category);
-    const body = await fetchText("https://www.bing.com/search?format=rss&q=" + q);
-    return { market, candidates: parseRss(body, "Bing · " + market.label) };
+    const engineResults = await Promise.allSettled([
+      fetchText("https://www.bing.com/search?format=rss&q=" + q)
+        .then((body) => parseRss(body, "Bing · " + market.label)),
+      fetchText("https://html.duckduckgo.com/html/?q=" + q)
+        .then(parseDuckDuckGo),
+    ]);
+    const candidates = engineResults.flatMap((result) =>
+      result.status === "fulfilled" ? result.value : []
+    );
+    return { market, candidates };
   });
   const [settled, keywordIdeas] = await Promise.all([
     Promise.allSettled(searchJobs),

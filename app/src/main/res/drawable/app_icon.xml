@@ -1,5 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#4F46E5" android:pathData="M24,0 L84,0 Q108,0 108,24 L108,84 Q108,108 84,108 L24,108 Q0,108 0,84 L0,24 Q0,0 24,0 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M27,76 L27,57 L38,57 L38,76 Z M48,76 L48,43 L59,43 L59,76 Z M69,76 L69,29 L80,29 L80,76 Z"/>
-    <path android:fillColor="#A5B4FC" android:pathData="M25,82 L83,82 L83,87 L25,87 Z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="@color/profitlens_icon_background" android:pathData="M18,0 H90 Q108,0 108,18 V90 Q108,108 90,108 H18 Q0,108 0,90 V18 Q0,0 18,0 Z" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/profitlens_icon_track" android:strokeWidth="0.3" android:pathData="M54,20 A34,34 0,1 1,53.9 20" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/profitlens_icon_violet" android:strokeWidth="2.8" android:pathData="M54,21 A33,33 0,1 1,53.9 21" />
+    <path android:fillColor="@android:color/transparent" android:strokeColor="@color/profitlens_icon_teal" android:strokeWidth="1.6" android:strokeLineCap="round" android:pathData="M37,68 A36,36 0,0 1,44,22" />
+    <path android:fillColor="@color/profitlens_icon_white" android:fillType="evenOdd" android:pathData="M39,26 H54 C65,26 72,32 72,42 C72,52 65,58 54,58 H47 V66 H39 Z M47,34 V50 H54 C60,50 64,47 64,42 C64,37 60,34 54,34 Z" />
+    <path android:fillColor="@color/profitlens_icon_teal" android:pathData="M73,22 A3.2,3.2 0,1 1,66.6 22 A3.2,3.2 0,1 1,73 22" />
 </vector>

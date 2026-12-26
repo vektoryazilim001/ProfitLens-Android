@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 
 test("Product Radar presents a concise decision summary before technical evidence", async ({ page }) => {
-  await page.goto("/");
+  const response = await page.request.get("/workspace.html");
+  expect(response.ok()).toBeTruthy();
+  await page.setContent(await response.text());
   await expect(page.locator("#radar-decision-title")).toHaveText("Sonuçlar inceleniyor");
   await expect(page.locator("#radar-buy-value")).toHaveText("Girilmedi");
   await expect(page.locator("#radar-sale-value")).toHaveText("Doğrulanmadı");
@@ -11,7 +13,9 @@ test("Product Radar presents a concise decision summary before technical evidenc
 });
 
 test("Product Radar exposes user-entered price assumptions without claiming market verification", async ({ page }) => {
-  await page.goto("/");
+  const response = await page.request.get("/workspace.html");
+  expect(response.ok()).toBeTruthy();
+  await page.setContent(await response.text());
   await expect(page.locator("#radar-sale-price")).toBeAttached();
   await expect(page.locator("#radar-cost")).toBeAttached();
   await expect(page.locator("#radar-other-costs")).toBeAttached();

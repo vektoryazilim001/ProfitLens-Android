@@ -1,7 +1,7 @@
 name: ProfitLens Web Tests
 on:
   push:
-    branches: [feature/profitlens-web-dashboard]
+    branches: [feature/profitlens-web-dashboard, feat/profitlens-animated-dashboard-upgrade]
   pull_request:
     paths:
       - 'web/**'
@@ -20,6 +20,8 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
+      - run: npm run test:unit
+      - run: npm run build
       - run: npm run test:e2e
         env:
           CI: true

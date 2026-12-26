@@ -1,0 +1,319 @@
+package com.profitlens.app.ui
+
+import android.net.Uri
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import com.profitlens.app.NativeAuthResult
+import com.profitlens.app.NativeSession
+import com.profitlens.app.NativeSubscription
+import com.profitlens.app.ProfitLensRepository
+import com.profitlens.app.SavedCalculation
+import com.profitlens.app.ui.motion.AmbientLottieLayer
+import com.profitlens.app.ui.theme.ProfitLensSpacing
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+enum class AppTab(val label: String) {
+    DASHBOARD("Genel bakış"),
+    CALCULATOR("Hesaplayıcı"),
+    RADAR("Ürün Radarı"),
+    PLANS("Pro"),
+    ACCOUNT("Hesap")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ProfitLensRoot(
+    repository: ProfitLensRepository,
+    authUri: Uri?,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
+    onStartGoogleOAuth: (String) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    var session by remember { mutableStateOf<NativeSession?>(null) }
+    var subscription by remember { mutableStateOf(NativeSubscription()) }
+    var records by remember { mutableStateOf(emptyList<SavedCalculation>()) }
+    var radarResult by remember { mutableStateOf<JSONObject?>(null) }
+    var activeTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+    var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+    var authMessage by remember { mutableStateOf("") }
+    var authError by remember { mutableStateOf(false) }
+    var passwordResetMode by remember { mutableStateOf(false) }
+
+    suspend fun refreshWorkspace() {
+        records = runCatching { repository.loadCalculations() }.getOrDefault(emptyList())
+        subscription = runCatching { repository.loadSubscription() }.getOrDefault(NativeSubscription())
+    }
+
+    LaunchedEffect(Unit) {
+        session = repository.restoreSession()
+        if (session != null) refreshWorkspace()
+        loading = false
+    }
+
+    LaunchedEffect(authUri) {
+        if (authUri != null && authUri.scheme == "profitlens" && authUri.host == "auth") {
+            val result = repository.completeAuthCallback(authUri)
+            authMessage = result.message
+            authError = result.error
+            if (result.session != null) {
+                session = result.session
+                passwordResetMode = result.requiresPasswordReset
+                if (!passwordResetMode) refreshWorkspace()
+            }
+        }
+    }
+
+    if (loading) {
+        NativeLoadingScreen()
+        return
+    }
+
+    if (session == null) {
+        NativeAuthScreen(
+            busy = busy,
+            message = authMessage,
+            isError = authError,
+            onSubmit = { mode, email, password ->
+                scope.launch {
+                    busy = true
+                    val result = when (mode) {
+                        NativeAuthMode.LOGIN -> repository.signIn(email, password)
+                        NativeAuthMode.SIGN_UP -> repository.signUp(email, password)
+                        NativeAuthMode.RECOVER -> repository.requestPasswordReset(email)
+                    }
+                    applyAuthResult(result, { session = it }, { authMessage = it }, { authError = it })
+                    if (result.session != null) refreshWorkspace()
+                    busy = false
+                }
+            },
+            onGoogle = {
+                scope.launch {
+                    busy = true
+                    try {
+                        onStartGoogleOAuth(repository.startGoogleOAuth())
+                        authMessage = "Google hesabınızın güvenli doğrulaması açılıyor."
+                        authError = false
+                    } catch (error: Exception) {
+                        authMessage = error.message ?: "Google girişi başlatılamadı."
+                        authError = true
+                    } finally {
+                        busy = false
+                    }
+                }
+            }
+        )
+        return
+    }
+
+    if (passwordResetMode) {
+        NativePasswordResetScreen(
+            busy = busy,
+            message = authMessage,
+            isError = authError,
+            onSave = { password ->
+                scope.launch {
+                    busy = true
+                    val result = repository.updatePassword(password)
+                    authMessage = result.message
+                    authError = result.error
+                    if (!result.error) passwordResetMode = false
+                    busy = false
+                }
+            }
+        )
+        return
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                actions = {
+                    IconButton(onClick = onToggleTheme) {
+                        Icon(
+                            imageVector = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                            contentDescription = if (darkTheme) "Açık temaya geç" else "Koyu temaya geç"
+                        )
+                    }
+                },
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Micro)) {
+                        Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
+                        Text(activeTab.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            NavigationBar {
+                AppTab.entries.forEach { tab ->
+                    NavigationBarItem(
+                        selected = activeTab == tab,
+                        onClick = { activeTab = tab },
+                        icon = {
+                            Icon(
+                                imageVector = when (tab) {
+                                    AppTab.DASHBOARD -> Icons.Outlined.Dashboard
+                                    AppTab.CALCULATOR -> Icons.Outlined.Calculate
+                                    AppTab.RADAR -> Icons.Outlined.Search
+                                    AppTab.PLANS -> Icons.Outlined.WorkspacePremium
+                                    AppTab.ACCOUNT -> Icons.Outlined.Person
+                                },
+                                contentDescription = tab.label
+                            )
+                        },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            AmbientLottieLayer(Modifier.fillMaxSize())
+            AnimatedContent(
+                targetState = activeTab,
+                label = "ProfitLens native screen transition"
+            ) { tab ->
+                when (tab) {
+                    AppTab.DASHBOARD -> NativeDashboardScreen(
+                        records = records,
+                        subscription = subscription,
+                        onNavigate = { activeTab = it }
+                    )
+                    AppTab.CALCULATOR -> NativeCalculatorScreen(
+                        busy = busy,
+                        onSave = { name, currency, values, reserveMode, vatMode, marketplace ->
+                            scope.launch {
+                                busy = true
+                                try {
+                                    val saved = repository.saveCalculation(name, currency, values, reserveMode, vatMode, marketplace)
+                                    records = listOf(saved) + records
+                                    authMessage = "Hesap buluta kaydedildi."
+                                    authError = false
+                                } catch (error: Exception) {
+                                    authMessage = error.message ?: "Kayıt kaydedilemedi."
+                                    authError = true
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    )
+                    AppTab.RADAR -> NativeProductRadarScreen(
+                        result = radarResult,
+                        busy = busy,
+                        onSearch = { payload ->
+                            scope.launch {
+                                busy = true
+                                try {
+                                    radarResult = repository.runProductRadar(payload)
+                                    authMessage = "Ürün araştırması tamamlandı."
+                                    authError = false
+                                } catch (error: Exception) {
+                                    authMessage = error.message ?: "Ürün araştırması başarısız."
+                                    authError = true
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    )
+                    AppTab.PLANS -> NativeSubscriptionScreen(
+                        repository = repository,
+                        subscription = subscription,
+                        onSubscriptionChanged = { subscription = it }
+                    )
+                    AppTab.ACCOUNT -> NativeAccountScreen(
+                        email = session?.email.orEmpty(),
+                        busy = busy,
+                        onSignOut = {
+                            scope.launch {
+                                busy = true
+                                repository.signOut()
+                                session = null
+                                records = emptyList()
+                                radarResult = null
+                                authMessage = "Oturum kapatıldı."
+                                authError = false
+                                busy = false
+                            }
+                        },
+                        onDeleteAccount = {
+                            scope.launch {
+                                busy = true
+                                try {
+                                    repository.deleteAccount()
+                                    session = null
+                                    records = emptyList()
+                                    radarResult = null
+                                    authMessage = "Hesap silme işlemi tamamlandı."
+                                    authError = false
+                                } catch (error: Exception) {
+                                    authMessage = error.message ?: "Hesap silinemedi."
+                                    authError = true
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun applyAuthResult(
+    result: NativeAuthResult,
+    setSession: (NativeSession) -> Unit,
+    setMessage: (String) -> Unit,
+    setError: (Boolean) -> Unit
+) {
+    setMessage(result.message)
+    setError(result.error)
+    result.session?.let(setSession)
+}
+
+@Composable
+private fun NativeLoadingScreen() {
+    Box(
+        Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        AmbientLottieLayer(Modifier.fillMaxSize())
+        Text("ProfitLens hazırlanıyor…", color = MaterialTheme.colorScheme.onBackground)
+    }
+}

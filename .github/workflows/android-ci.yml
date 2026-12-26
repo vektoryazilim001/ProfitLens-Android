@@ -32,6 +32,9 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+      # Compose dependencies are pinned to the stable API-36-compatible line in app/build.gradle.kts.
       - name: Install Android SDK components
         run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
       - uses: denoland/setup-deno@v2
@@ -43,6 +46,10 @@ jobs:
           deno check supabase/functions/profitlens-ai-research/index.ts
           deno check supabase/functions/profitlens-trendyol/index.ts
           deno check supabase/functions/profitlens-product-radar/index.ts
+          deno check supabase/functions/profitlens-account-delete/index.ts
+          deno check supabase/functions/profitlens-google-play-verify/index.ts
+          deno check supabase/functions/profitlens-create-paddle-checkout/index.ts
+          deno check supabase/functions/profitlens-paddle-webhook/index.ts
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
       - name: Build and run unit tests
