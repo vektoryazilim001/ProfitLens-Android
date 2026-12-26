@@ -12,6 +12,7 @@
   --green: #45d6a4;
   --red: #ff7185;
   --bg-ana: var(--bg);
+  --bg-kart: var(--panel);
   --kart-arka-plani: var(--panel);
   --kart-arka-plani-ikincil: var(--panel2);
   --metin-ana: var(--text);
@@ -28,6 +29,7 @@
   --radius-kontrol: 10px;
   --radius-pill: 999px;
   --radius-circle: 50%;
+  --shadow-legal: 0 24px 80px rgba(0,0,0,.22);
   --bosluk-xs: 6px;
   --bosluk-sm: 10px;
   --bosluk-md: 16px;
@@ -306,6 +308,7 @@
   --kenarlik-renk: var(--line);
 }
 [data-tema="acik"] {
+  --shadow-legal: 0 18px 48px rgba(15,25,42,.08);
   color-scheme: light;
   --bg: #f4f7fc;
   --panel: #ffffff;
