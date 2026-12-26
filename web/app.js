@@ -44,7 +44,7 @@ function renderRadarExecutive(data, inputs){
   const buy=inputs.unitCost;
   const sale=inputs.salePrice;
   const extras=inputs.otherCosts;
-  const hasBuy=Number.isFinite(buy)&&buy>0;
+  const hasBuy=Number.isFinite(buy)&&buy>=0;
   const hasSale=Number.isFinite(sale)&&sale>0;
   const hasExtras=Number.isFinite(extras)&&extras>=0;
   const decision=resultCount===0?"Kanıt yetersiz":resultCount<3?"Sınırlı kaynak":"İncelenebilir";
