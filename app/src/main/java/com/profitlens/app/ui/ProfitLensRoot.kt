@@ -33,7 +33,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.profitlens.app.NativeAuthResult
 import com.profitlens.app.NativeSession
 import com.profitlens.app.NativeSubscription
@@ -170,7 +169,7 @@ fun ProfitLensRoot(
                     }
                 },
                 title = {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Micro)) {
                         Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
                         Text(activeTab.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
