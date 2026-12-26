@@ -15,6 +15,16 @@
   --bosluk-sm:10px;
   --bosluk-md:16px;
   --bosluk-lg:22px;
+  --radar-title-size:22px;
+  --radar-body-size:12px;
+  --radar-small-size:10px;
+  --radar-tiny-size:11px;
+  --radar-metric-size:clamp(18px,2.3vw,25px);
+  --radar-panel-padding:22px;
+  --radar-border-width:1px;
+  --radar-list-indent:18px;
+  --radar-line-height:1.65;
+  --radar-copy-max-width:720px;
 }
 [data-tema="koyu"]{
   color-scheme:dark;
@@ -168,28 +178,28 @@
 
 /* Product Radar executive summary: semantic theme tokens only. */
 .radar-executive{display:grid;gap:var(--bosluk-md);color:var(--metin-ana)}
-.radar-decision-row{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-md);padding:var(--bosluk-lg);border:1px solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani-ikincil)}
-.radar-decision-row h4{font:700 22px var(--display);margin:var(--bosluk-xs) 0;color:var(--metin-ana)}
-.radar-decision-row p{color:var(--metin-ikincil);font-size:12px;line-height:1.65;margin:0;max-width:720px}
-.radar-confidence{flex:0 0 auto;padding:var(--bosluk-xs) var(--bosluk-sm);border:1px solid var(--kenarlik-renk);border-radius:999px;color:var(--uyari-renk);font-size:10px;font-weight:700}
+.radar-decision-row{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-md);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani-ikincil)}
+.radar-decision-row h4{font:700 var(--radar-title-size) var(--display);margin:var(--bosluk-xs) 0;color:var(--metin-ana)}
+.radar-decision-row p{color:var(--metin-ikincil);font-size:var(--radar-body-size);line-height:var(--radar-line-height);margin:0;max-width:var(--radar-copy-max-width)}
+.radar-confidence{flex:0 0 auto;padding:var(--bosluk-xs) var(--bosluk-sm);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:999px;color:var(--uyari-renk);font-size:var(--radar-small-size);font-weight:700}
 .radar-metrics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-sm)}
-.radar-metric{display:flex;flex-direction:column;gap:var(--bosluk-xs);min-width:0;padding:var(--bosluk-md);border:1px solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
-.radar-metric>span{font-size:11px;color:var(--metin-ikincil)}
-.radar-metric strong{font:800 clamp(18px,2.3vw,25px) var(--display);letter-spacing:-.5px;color:var(--metin-ana);overflow-wrap:anywhere}
-.radar-metric small{font-size:10px;line-height:1.55;color:var(--metin-ikincil)}
+.radar-metric{display:flex;flex-direction:column;gap:var(--bosluk-xs);min-width:0;padding:var(--bosluk-md);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
+.radar-metric>span{font-size:var(--radar-tiny-size);color:var(--metin-ikincil)}
+.radar-metric strong{font:800 var(--radar-metric-size) var(--display);letter-spacing:-.5px;color:var(--metin-ana);overflow-wrap:anywhere}
+.radar-metric small{font-size:var(--radar-small-size);line-height:var(--radar-line-height);color:var(--metin-ikincil)}
 .radar-metric-primary{border-color:color-mix(in srgb,var(--vurgu-renk) 45%,var(--kenarlik-renk));background:color-mix(in srgb,var(--kart-arka-plani) 86%,var(--vurgu-renk))}
 .radar-metric-primary strong{color:var(--basari-renk)}
-.radar-risk-panel,.radar-keyword-panel,.radar-marketplace-panel{padding:var(--bosluk-md);border:1px solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
+.radar-risk-panel,.radar-keyword-panel,.radar-marketplace-panel{padding:var(--bosluk-md);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
 .radar-risk-heading,.radar-section-heading{display:flex;justify-content:space-between;align-items:center;gap:var(--bosluk-sm);flex-wrap:wrap}
-.radar-risk-level{font-size:10px;font-weight:700;color:var(--uyari-renk)}
-.radar-risk-panel ul{display:grid;gap:var(--bosluk-xs);padding-left:18px;margin:var(--bosluk-sm) 0 0;color:var(--metin-ikincil);font-size:11px;line-height:1.65}
-.radar-section-heading strong{font-size:12px;color:var(--metin-ana)}
-.radar-section-heading>span{font-size:10px;color:var(--metin-ikincil)}
+.radar-risk-level{font-size:var(--radar-small-size);font-weight:700;color:var(--uyari-renk)}
+.radar-risk-panel ul{display:grid;gap:var(--bosluk-xs);padding-left:var(--radar-list-indent);margin:var(--bosluk-sm) 0 0;color:var(--metin-ikincil);font-size:var(--radar-tiny-size);line-height:var(--radar-line-height)}
+.radar-section-heading strong{font-size:var(--radar-body-size);color:var(--metin-ana)}
+.radar-section-heading>span{font-size:var(--radar-small-size);color:var(--metin-ikincil)}
 .radar-keywords,.radar-marketplaces{display:flex;flex-wrap:wrap;gap:var(--bosluk-xs);margin-top:var(--bosluk-sm)}
-.radar-keyword-chip,.radar-marketplace-chip{max-width:100%;padding:var(--bosluk-xs) var(--bosluk-sm);border:1px solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);color:var(--metin-ikincil);font-size:10px;overflow-wrap:anywhere}
+.radar-keyword-chip,.radar-marketplace-chip{max-width:100%;padding:var(--bosluk-xs) var(--bosluk-sm);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);color:var(--metin-ikincil);font-size:var(--radar-small-size);overflow-wrap:anywhere}
 .radar-keyword-chip{border-color:color-mix(in srgb,var(--vurgu-renk) 30%,var(--kenarlik-renk));color:var(--metin-ana)}
-.radar-muted,.radar-details-note{font-size:10px;color:var(--metin-ikincil)}
-.radar-details{margin-top:var(--bosluk-md);padding:var(--bosluk-md);border:1px solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
-.radar-details summary{cursor:pointer;color:var(--vurgu-renk);font-size:11px;font-weight:700}
-.radar-details-note{line-height:1.6;margin:var(--bosluk-sm) 0}
+.radar-muted,.radar-details-note{font-size:var(--radar-small-size);color:var(--metin-ikincil)}
+.radar-details{margin-top:var(--bosluk-md);padding:var(--bosluk-md);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani)}
+.radar-details summary{cursor:pointer;color:var(--vurgu-renk);font-size:var(--radar-tiny-size);font-weight:700}
+.radar-details-note{line-height:var(--radar-line-height);margin:var(--bosluk-sm) 0}
 @media(max-width:760px){.radar-metrics-grid{grid-template-columns:1fr}.radar-decision-row{flex-direction:column}.radar-confidence{align-self:flex-start}.radar-output-card{padding:var(--bosluk-md)}}
