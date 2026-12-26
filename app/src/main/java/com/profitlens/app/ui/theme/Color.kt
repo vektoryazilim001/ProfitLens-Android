@@ -22,5 +22,6 @@ internal object ProfitLensPalette {
     val LightViolet = Color(0xFF6658D6)
     val LightTeal = Color(0xFF147B5D)
     val LightRose = Color(0xFFC83D56)
+    val LightAmber = Color(0xFF93600D)
     val LightBorder = Color(0xFFD9E0EB)
 }
