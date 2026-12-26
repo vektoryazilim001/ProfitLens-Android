@@ -61,6 +61,8 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await expect(page.locator("#app-view")).not.toHaveClass(/hidden/);
   await expect(page.locator("#user-email")).toHaveText("buyer@example.com");
   await expect(page.locator("#topbar-upgrade")).toBeVisible();
+  await page.locator('[data-page="records"]').click();
+  await expect(page.locator(".records-empty-state lottie-player")).toHaveAttribute("loop");
   await page.locator('[data-page="calculator"]').click();
   await expect(page.locator("#page-calculator")).not.toHaveClass(/hidden/);
   await page.locator("#product-name").fill("Test kulaklık");
@@ -69,6 +71,8 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await page.locator("#calc-form button[type=submit]").click();
   await expect(page.locator("#page-records")).not.toHaveClass(/hidden/);
   await expect(page.locator("#records-body")).toContainText("Test kulaklık");
+  await expect(page.locator("#record-save-success")).toBeVisible();
+  await expect(page.locator("#save-success-lottie")).not.toHaveAttribute("loop");
   await page.locator('[data-edit]').first().click();
   await expect(page.locator("#product-name")).toHaveValue("Test kulaklık");
   await page.locator("#reset-calc").click();
