@@ -1,7 +1,6 @@
 package com.profitlens.app
 
 import kotlin.math.floor
-import kotlin.math.round
 
 enum class ReturnReserveMode { FIXED, PERCENT }
 enum class VatMode { INCLUDED, EXCLUDED }
@@ -41,7 +40,7 @@ data class ProfitResult(
 
 object ProfitMath {
     private fun safe(value: Double): Double = if (value.isFinite()) value.coerceAtLeast(0.0) else 0.0
-    private fun money(value: Double): Double = round(value * 100.0) / 100.0
+    private fun money(value: Double): Double = floor(value * 100.0 + 0.5) / 100.0
 
     fun calculate(input: ProfitInputs): ProfitResult {
         val price = safe(input.price)
