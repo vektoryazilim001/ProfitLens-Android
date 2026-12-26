@@ -111,7 +111,7 @@ public class ProductRadarActivity extends Activity {
     }
     private String sectionItems(String source, String heading, int limit) {
         if (source == null) return "";
-        String[] lines = source.split("\\r?\\n");
+        String[] lines = source.split("\\r?\n");
         StringBuilder output = new StringBuilder();
         boolean active = false;
         int count = 0;
@@ -123,7 +123,7 @@ public class ProductRadarActivity extends Activity {
             }
             if (active && line.startsWith("## ")) break;
             if (active && line.startsWith("- ") && count < limit) {
-                if (output.length() > 0) output.append("\\n");
+                if (output.length() > 0) output.append("\n");
                 output.append("• ").append(line.substring(2));
                 count++;
             }
@@ -377,7 +377,7 @@ public class ProductRadarActivity extends Activity {
                     listingSummary.append(" — ").append(source.optInt("review_count")).append(" yorum");
                 if (source.has("availability") && !source.isNull("availability"))
                     listingSummary.append(" — ").append(source.optString("availability"));
-                listingSummary.append("\\n").append(url).append("\\n\\n");
+                listingSummary.append("\n").append(url).append("\n\n");
             }
         }
         java.util.Collections.sort(listingPrices);
@@ -387,9 +387,9 @@ public class ProductRadarActivity extends Activity {
                 : (listingPrices.get(middle - 1) + listingPrices.get(middle)) / 2.0;
             listingSummary.insert(0, "Fiyat aralığı: " + money(listingPrices.get(0))
                 + " · Medyan: " + money(median) + " · " + money(listingPrices.get(listingPrices.size() - 1))
-                + " (en yüksek)\\n\\n");
+                + " (en yüksek)\n\n");
         } else {
-            listingSummary.insert(0, "Karşılaştırılabilir fiyat verisi okunamadı.\\n\\n");
+            listingSummary.insert(0, "Karşılaştırılabilir fiyat verisi okunamadı.\n\n");
         }
         if (listingSummary.length() == 0)
             listingSummary.append("Ürün kimliğiyle eşleşen doğrulanabilir ürün sayfası bulunamadı.");
