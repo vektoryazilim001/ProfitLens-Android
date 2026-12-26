@@ -1,0 +1,27 @@
+<resources>
+    <dimen name="radar_page_padding">18dp</dimen>
+    <dimen name="radar_page_padding_top">16dp</dimen>
+    <dimen name="radar_page_padding_bottom">22dp</dimen>
+    <dimen name="radar_card_padding">16dp</dimen>
+    <dimen name="radar_metric_padding">10dp</dimen>
+    <dimen name="radar_field_padding_horizontal">12dp</dimen>
+    <dimen name="radar_field_padding_vertical">10dp</dimen>
+    <dimen name="radar_button_padding_horizontal">14dp</dimen>
+    <dimen name="radar_button_padding_vertical">14dp</dimen>
+    <dimen name="radar_card_radius">18dp</dimen>
+    <dimen name="radar_metric_radius">12dp</dimen>
+    <dimen name="radar_input_radius">10dp</dimen>
+    <dimen name="radar_gap_xs">5dp</dimen>
+    <dimen name="radar_gap_small">8dp</dimen>
+    <dimen name="radar_gap_medium">12dp</dimen>
+    <dimen name="radar_gap_section">16dp</dimen>
+    <dimen name="radar_eyebrow_text">10sp</dimen>
+    <dimen name="radar_label_text">11sp</dimen>
+    <dimen name="radar_caption_text">12sp</dimen>
+    <dimen name="radar_input_text">14sp</dimen>
+    <dimen name="radar_button_text">14sp</dimen>
+    <dimen name="radar_body_text">13sp</dimen>
+    <dimen name="radar_card_heading">17sp</dimen>
+    <dimen name="radar_heading_text">25sp</dimen>
+    <dimen name="radar_metric_value">18sp</dimen>
+</resources>
