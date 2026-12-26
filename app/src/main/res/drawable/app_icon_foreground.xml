@@ -14,8 +14,11 @@
         android:strokeWidth="2.8"
         android:pathData="M54,21 A33,33 0,1 1,53.9 21" />
     <path
-        android:fillColor="@color/profitlens_icon_teal"
-        android:pathData="M40,35 A33,33 0,0 1,45,22 L47,23 A31,31 0,0 0,42,35 Z" />
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="@color/profitlens_icon_teal"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M37,68 A36,36 0,0 1,44,22" />
     <path
         android:fillColor="@color/profitlens_icon_white"
         android:fillType="evenOdd"
