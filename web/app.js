@@ -94,7 +94,8 @@ function renderRadarExecutive(data, inputs){
   });
   if(!coverage.length){const note=document.createElement("span");note.className="radar-muted";note.textContent="Pazaryeri bağlantısı bulunamadı.";marketplaceWrap.append(note);}
 }
-\nfunction showPage(page){
+
+function showPage(page){
   state.page=page;
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
   $("page-"+page).classList.remove("hidden");
