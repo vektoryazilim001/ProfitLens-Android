@@ -15,6 +15,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -31,7 +33,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import com.profitlens.app.NativeSubscription
-import com.profitlens.app.ProfitMath
+import com.profitlens.app.ProfitCalculationEngine
 import com.profitlens.app.ProfitInputs
 import com.profitlens.app.ReturnReserveMode
 import com.profitlens.app.SavedCalculation
@@ -156,6 +158,7 @@ fun NativeDashboardScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NativeCalculatorScreen(
     busy: Boolean,
@@ -196,7 +199,7 @@ fun NativeCalculatorScreen(
         quantity = value(quantity).toInt().coerceAtLeast(1),
         targetMarginPercent = value(target)
     )
-    val result = ProfitMath.calculate(inputs)
+    val result = ProfitCalculationEngine.calculate(inputs)
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
