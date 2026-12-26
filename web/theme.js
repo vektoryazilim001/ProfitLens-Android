@@ -32,24 +32,27 @@ export function initializeProfitLensTheme() {
   });
   window.addEventListener("storage",event=>{if(event.key===STORAGE_KEY)setProfitLensTheme(event.newValue);});
 
-  const player = document.getElementById("ambient-lottie");
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const syncAnimation = () => {
-    if (!player) return;
-    if (document.hidden || reducedMotion.matches) {
-      player.pause?.();
-    } else {
-      player.play?.();
-    }
+  const observedPlayers = new WeakSet();
+  const syncMotion = () => {
+    const pause = document.hidden || reducedMotion.matches;
+    document.querySelectorAll("lottie-player").forEach(player => {
+      if (!observedPlayers.has(player)) {
+        observedPlayers.add(player);
+        player.addEventListener("ready", syncMotion);
+        player.addEventListener("load", syncMotion);
+      }
+      if (pause) player.pause?.();
+      else player.play?.();
+    });
   };
-  document.addEventListener("visibilitychange", syncAnimation);
-  reducedMotion.addEventListener?.("change", syncAnimation);
-  player?.addEventListener("ready", syncAnimation);
-  player?.addEventListener("load", syncAnimation);
-  syncAnimation();
+  document.addEventListener("visibilitychange", syncMotion);
+  reducedMotion.addEventListener?.("change", syncMotion);
+  syncMotion();
 
   window.profitLensTheme = {
     set: setProfitLensTheme,
+    syncMotion,
     toggle: () => setProfitLensTheme(
       normalizeTheme(document.documentElement.dataset.tema) === "koyu" ? "acik" : "koyu"
     )

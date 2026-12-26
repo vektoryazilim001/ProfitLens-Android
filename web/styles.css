@@ -329,3 +329,5 @@
 @media(prefers-reduced-motion:reduce){.metric-card,.theme-toggle,.theme-toggle-icon,.result-value,.breakdown-bar i,.marketplace-quick-picks button{transition:none!important;animation:none!important}.sync-dot,.pro-member-badge{animation:none!important}.ambient-lottie-layer{display:none}}
 
 .auth-card{position:relative}.auth-theme-toggle{position:absolute;top:18px;right:18px;z-index:2}
+
+.play-store-cta[aria-disabled="true"]{opacity:.52;pointer-events:none;cursor:not-allowed}

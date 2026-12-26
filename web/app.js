@@ -203,6 +203,7 @@ async function mountWorkspace(){
     root.replaceChildren(document.importNode(workspace,true));
     root.classList.remove("hidden");
     setProfitLensTheme(document.documentElement.dataset.tema);
+    window.profitLensTheme?.syncMotion?.();
     bindWorkspaceEvents();
   })();
   try{await workspaceMountPromise;}
@@ -307,6 +308,7 @@ function renderRecords(){
   rows.sort((a,b)=>sort==="profit"?profit(b)-profit(a):sort==="margin"?margin(b)-margin(a):sort==="name"?(a.name||"").localeCompare(b.name||"","tr"):Number(b.date||0)-Number(a.date||0));
   const empty=state.records.length===0?'<div class="records-empty-state"><lottie-player src="./assets/lottie/profitlens-empty.json" background="transparent" speed="0.75" loop autoplay></lottie-player><strong>Henüz kayıtlı hesap yok</strong><span>İlk ürün hesabınızı oluşturduğunuzda burada görünecek.</span></div>':'Bu filtrede kayıt bulunamadı.';
   $("records-body").innerHTML=rows.length?rows.map(r=>'<tr><td><strong>'+escapeHtml(r.name)+'</strong><small>'+new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")+'</small></td><td>'+money(r.cost,r.currency)+'</td><td>'+money(r.price,r.currency)+'</td><td class="'+(profit(r)>=0?"positive":"negative")+'">'+money(profit(r),r.currency)+'</td><td>'+margin(r).toFixed(1).replace(".",",")+'%</td><td><button class="table-action" data-edit="'+escapeHtml(r.id)+'">Düzenle</button><button class="table-action table-action-danger" data-delete="'+escapeHtml(r.id)+'">⌫ Sil</button></td></tr>').join(""):'<tr><td colspan="6" class="empty-state-cell">'+empty+'</td></tr>';
+  window.profitLensTheme?.syncMotion?.();
   document.querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>editRecord(button.dataset.edit)));
   document.querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>deleteRecord(button.dataset.delete,button)));
 }
@@ -366,7 +368,7 @@ async function saveCalculation(event){
   const ok=await uploadRecords([r]);
   setMessage("calc-message",ok?"Hesap kaydedildi ve bulutla eşitlendi.":"Hesap yerel olarak saklandı; bulut eşitlemesi bekliyor.",!ok);
   showPage("records");
-  const success=$("record-save-success");if(success){success.classList.remove("hidden");$("record-save-success-copy").textContent=ok?"Bulut hesabınızla eşitlendi.":"Cihazda saklandı; bulut eşitlemesi bekliyor.";const player=$("save-success-lottie");player?.stop?.();player?.play?.();}
+  const success=$("record-save-success");if(success){success.classList.remove("hidden");$("record-save-success-copy").textContent=ok?"Bulut hesabınızla eşitlendi.":"Cihazda saklandı; bulut eşitlemesi bekliyor.";const player=$("save-success-lottie");if(player){player.loop=false;player.stop?.();player.play?.();}window.profitLensTheme?.syncMotion?.();}
 }
 function exportCsv(){
   if(!state.records.length){toast("Dışa aktarılacak kayıt yok.");return;}
@@ -464,11 +466,11 @@ function configureStoreListing(){
     valid=parsed.protocol==="https:"&&parsed.hostname==="play.google.com"&&parsed.pathname==="/store/apps/details"&&parsed.searchParams.get("id")==="com.profitlens.app";
   }catch{}
   if(valid){
-    links.forEach(link=>{link.href=listingUrl;link.classList.remove("hidden");});
+    links.forEach(link=>{link.href=listingUrl;link.classList.remove("hidden");link.removeAttribute("aria-disabled");link.removeAttribute("tabindex");});
     statuses.forEach(status=>status.textContent="Resmî Google Play mağaza sayfasını açın.");
   }else{
-    links.forEach(link=>link.classList.add("hidden"));
-    statuses.forEach(status=>status.textContent="Google Play mağaza bağlantısı uygulama yayımlandıktan sonra etkinleştirilecek.");
+    links.forEach(link=>{link.classList.remove("hidden");link.removeAttribute("href");link.setAttribute("aria-disabled","true");link.setAttribute("tabindex","-1");});
+    statuses.forEach(status=>status.textContent="Resmî Google Play mağaza bağlantısı yayımlandığında etkinleşecek.");
   }
 }
 function configurePaddleCheckout(){
