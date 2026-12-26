@@ -5,99 +5,391 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
-import android.text.util.Linkify;
 import android.text.method.LinkMovementMethod;
+import android.text.util.Linkify;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
+import java.text.NumberFormat;
+import java.util.Locale;
 
 public class ProductRadarActivity extends Activity {
-    private static final int BG=0xff09111f, SURFACE=0xff141f31, TEXT=0xfff1f5ff, MUTED=0xff9baac2, ACCENT=0xff8b7cff;
     private AuthStore authStore;
-    private EditText query, category, budget, unitCost, margin;
+    private EditText query, category, budget, unitCost, salePrice, otherCosts, margin;
     private Spinner marketplace;
-    private TextView status, report, sources;
-    private TextView runButton;
+    private TextView status, report, sources, decisionTitle, decisionCopy, confidence;
+    private TextView buyValue, buyNote, saleValue, saleNote, contributionLabel, contributionValue, contributionNote;
+    private TextView riskLevel, riskText, keywordText, marketplaceText, technicalToggle, runButton;
+    private LinearLayout technicalContent;
+    private boolean technicalExpanded = false;
 
-    private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
-    private GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
-    private LinearLayout column(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
-    private TextView text(String value,int size,int color,boolean bold){TextView v=new TextView(this);v.setText(value);v.setTextSize(size);v.setTextColor(color);if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;}
-    private void add(LinearLayout p,View v){p.addView(v,new LinearLayout.LayoutParams(-1,-2));}
-    private void gap(LinearLayout p,int n){p.addView(new View(this),new LinearLayout.LayoutParams(1,dp(n)));}
-    private LinearLayout card(){LinearLayout c=column();c.setBackground(shape(SURFACE,18));c.setPadding(dp(16),dp(16),dp(16),dp(16));return c;}
-    private EditText field(String hint,boolean numeric){EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(TEXT);e.setHintTextColor(MUTED);e.setHint(hint);e.setPadding(dp(12),dp(10),dp(12),dp(10));e.setBackground(shape(0xff202c41,10));if(numeric)e.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);return e;}
-
-    @Override protected void onCreate(Bundle state){
-        super.onCreate(state);authStore=new AuthStore(this);
-        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
-        LinearLayout root=column();root.setBackgroundColor(BG);root.setPadding(dp(18),dp(16),dp(18),dp(22));
-        ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);LinearLayout content=column();scroll.addView(content);
-        add(root,scroll);setContentView(root);
-        add(content,text("ÜRÜN RADARI  /  ÜCRETSİZ WEB ARAŞTIRMASI",10,ACCENT,true));gap(content,5);
-        add(content,text("Pazar fırsatını keşfet",25,TEXT,true));gap(content,7);
-        add(content,text("Ürün fikrini gir. Ücretsiz anahtar kelime önerileri, beş pazaryerinde rakip bağlantıları ve kaynaklı pazar sinyallerini keşfet.",13,MUTED,false));gap(content,16);
-
-        LinearLayout form=card();add(content,form);
-        add(form,text("Araştırma girdileri",17,TEXT,true));gap(form,10);
-        query=field("Ürün veya anahtar kelime",false);add(form,query);gap(form,8);
-        category=field("Kategori (isteğe bağlı)",false);add(form,category);gap(form,8);
-        marketplace=new Spinner(this);
-        String[] markets={"Trendyol Türkiye","Hepsiburada","Amazon Türkiye","n11","Pazarama","Genel pazar"};
-        marketplace.setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_spinner_dropdown_item,markets));
-        add(form,marketplace);gap(form,8);
-        budget=field("Toplam bütçe (₺) - isteğe bağlı",true);add(form,budget);gap(form,8);
-        unitCost=field("Birim tedarik maliyeti (₺) - isteğe bağlı",true);add(form,unitCost);gap(form,8);
-        margin=field("Hedef net marj (%) - isteğe bağlı",true);add(form,margin);gap(form,12);
-        runButton=text("Pazarı araştır  →",14,TEXT,true);runButton.setGravity(Gravity.CENTER);runButton.setPadding(dp(14),dp(14),dp(14),dp(14));runButton.setBackground(shape(ACCENT,12));runButton.setOnClickListener(v->runResearch());add(form,runButton);
-        gap(content,12);
-        status=text("Rapor yalnızca erişilebilir herkese açık kaynaklara dayanır. Özel mağaza verileri veya doğrulanmamış satış adetleri gösterilmez.",12,MUTED,false);add(content,status);
-        gap(content,12);
-        LinearLayout result=card();add(content,result);
-        add(result,text("ARAŞTIRMA RAPORU",10,ACCENT,true));gap(result,8);
-        report=text("Araştırma raporunuz burada görüntülenecek.",13,TEXT,false);report.setTextIsSelectable(true);add(result,report);
-        gap(result,14);add(result,text("KAYNAKLAR",10,ACCENT,true));gap(result,6);
-        sources=text("Henüz kaynak yok.",12,MUTED,false);Linkify.addLinks(sources,Linkify.WEB_URLS);sources.setMovementMethod(LinkMovementMethod.getInstance());add(result,sources);
+    private int color(int resourceId) {
+        return getResources().getColor(resourceId, getTheme());
+    }
+    private int dim(int resourceId) {
+        return getResources().getDimensionPixelSize(resourceId);
+    }
+    private GradientDrawable shape(int colorResource, int radiusResource) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color(colorResource));
+        drawable.setCornerRadius(dim(radiusResource));
+        return drawable;
+    }
+    private LinearLayout column() {
+        LinearLayout view = new LinearLayout(this);
+        view.setOrientation(LinearLayout.VERTICAL);
+        return view;
+    }
+    private TextView text(String value, int sizeResource, int colorResource, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(sizeResource));
+        view.setTextColor(color(colorResource));
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+    private void add(LinearLayout parent, View child) {
+        parent.addView(child, new LinearLayout.LayoutParams(-1, -2));
+    }
+    private void addWeighted(LinearLayout parent, View child, float weight) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, weight);
+        params.setMargins(0, 0, dim(R.dimen.radar_gap_xs), 0);
+        parent.addView(child, params);
+    }
+    private void gap(LinearLayout parent, int dimensionResource) {
+        parent.addView(new View(this), new LinearLayout.LayoutParams(1, dim(dimensionResource)));
+    }
+    private LinearLayout card() {
+        LinearLayout view = column();
+        view.setBackground(shape(R.color.radar_surface, R.dimen.radar_card_radius));
+        view.setPadding(dim(R.dimen.radar_card_padding), dim(R.dimen.radar_card_padding),
+            dim(R.dimen.radar_card_padding), dim(R.dimen.radar_card_padding));
+        return view;
+    }
+    private EditText field(String hint, boolean numeric) {
+        EditText edit = new EditText(this);
+        edit.setSingleLine(true);
+        edit.setTextColor(color(R.color.radar_text_primary));
+        edit.setHintTextColor(color(R.color.radar_text_secondary));
+        edit.setHint(hint);
+        edit.setPadding(dim(R.dimen.radar_field_padding_horizontal), dim(R.dimen.radar_field_padding_vertical),
+            dim(R.dimen.radar_field_padding_horizontal), dim(R.dimen.radar_field_padding_vertical));
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.radar_input_text));
+        edit.setBackground(shape(R.color.radar_input_surface, R.dimen.radar_input_radius));
+        if (numeric) edit.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        return edit;
+    }
+    private LinearLayout metricCard(TextView title, TextView value, TextView note, boolean highlighted) {
+        LinearLayout metric = column();
+        metric.setBackground(shape(highlighted ? R.color.radar_surface_emphasis : R.color.radar_surface_subtle,
+            R.dimen.radar_metric_radius));
+        metric.setPadding(dim(R.dimen.radar_metric_padding), dim(R.dimen.radar_metric_padding),
+            dim(R.dimen.radar_metric_padding), dim(R.dimen.radar_metric_padding));
+        add(metric, title);
+        gap(metric, R.dimen.radar_gap_xs);
+        add(metric, value);
+        gap(metric, R.dimen.radar_gap_xs);
+        add(metric, note);
+        return metric;
+    }
+    private Double number(EditText edit) {
+        String value = edit.getText().toString().trim();
+        if (value.isEmpty()) return null;
+        try {
+            double parsed = Double.parseDouble(value.replace(',', '.'));
+            return Double.isFinite(parsed) && parsed >= 0 ? parsed : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+    private String money(double value) {
+        NumberFormat format = NumberFormat.getCurrencyInstance(new Locale("tr", "TR"));
+        return format.format(value);
+    }
+    private String sectionItems(String source, String heading, int limit) {
+        if (source == null) return "";
+        String[] lines = source.split("\\r?\\n");
+        StringBuilder output = new StringBuilder();
+        boolean active = false;
+        int count = 0;
+        for (String raw : lines) {
+            String line = raw.trim();
+            if (line.equalsIgnoreCase("## " + heading)) {
+                active = true;
+                continue;
+            }
+            if (active && line.startsWith("## ")) break;
+            if (active && line.startsWith("- ") && count < limit) {
+                if (output.length() > 0) output.append("\\n");
+                output.append("• ").append(line.substring(2));
+                count++;
+            }
+        }
+        return output.toString();
+    }
+    private void buildMetricCards(LinearLayout parent) {
+        LinearLayout metrics = new LinearLayout(this);
+        metrics.setOrientation(LinearLayout.HORIZONTAL);
+        buyValue = text("Girilmedi", R.dimen.radar_metric_value, R.color.radar_text_primary, true);
+        buyNote = text("Birim tedarik maliyeti", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        saleValue = text("Doğrulanmadı", R.dimen.radar_metric_value, R.color.radar_text_primary, true);
+        saleNote = text("Kaynak fiyatı doğrulanmadı", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        contributionLabel = text("Tahmini kazanç", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
+        contributionValue = text("Hesaplanamıyor", R.dimen.radar_metric_value, R.color.radar_status_success, true);
+        contributionNote = text("Alış ve satış fiyatı gerekli", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        TextView buyLabel = text("ALIŞ MALİYETİ", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
+        TextView saleLabel = text("SATIŞ FİYATI", R.dimen.radar_label_text, R.color.radar_text_secondary, true);
+        addWeighted(metrics, metricCard(buyLabel, buyValue, buyNote, false), 1f);
+        addWeighted(metrics, metricCard(saleLabel, saleValue, saleNote, false), 1f);
+        addWeighted(metrics, metricCard(contributionLabel, contributionValue, contributionNote, true), 1f);
+        add(parent, metrics);
     }
 
-    private void runResearch(){
-        JSONObject session=authStore.load();
-        if(session==null){status.setText("Önce ProfitLens hesabınızla giriş yapın.");return;}
-        String q=query.getText().toString().trim();
-        if(q.length()<2){query.setError("En az 2 karakter girin");return;}
-        String[] keys={"trendyol","hepsiburada","amazon_tr","n11","pazarama","general"};
-        JSONObject body=new JSONObject();
-        try{
-            body.put("query",q);body.put("category",category.getText().toString().trim());
-            body.put("marketplace",keys[marketplace.getSelectedItemPosition()]);body.put("currency","TRY");
-            putNumber(body,"budget",budget);putNumber(body,"unit_cost",unitCost);putNumber(body,"target_margin",margin);
-        }catch(Exception ignored){}
-        runButton.setEnabled(false);runButton.setText("Araştırılıyor…");status.setText("Güncel web kaynakları taranıyor. Bu işlem 1 dakikaya kadar sürebilir.");
-        new Thread(()->{
-            try{
-                JSONObject fresh=authStore.refreshSession();String access=fresh.getString("access_token");
-                JSONObject response=SupabaseApi.productRadar(access,body);
-                String result=response.optString("report","Rapor içeriği bulunamadı.");
-                JSONArray found=response.optJSONArray("sources");StringBuilder links=new StringBuilder();
-                if(found!=null)for(int i=0;i<found.length();i++){
-                    JSONObject item=found.optJSONObject(i);if(item==null)continue;
-                    String title=item.optString("title",item.optString("url"));
-                    String url=item.optString("url");if(url.startsWith("https://"))links.append("• ").append(title).append("\n").append(url).append("\n\n");
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        authStore = new AuthStore(this);
+        getWindow().setStatusBarColor(color(R.color.radar_background));
+        getWindow().setNavigationBarColor(color(R.color.radar_background));
+
+        LinearLayout root = column();
+        root.setBackgroundColor(color(R.color.radar_background));
+        root.setPadding(dim(R.dimen.radar_page_padding), dim(R.dimen.radar_page_padding_top),
+            dim(R.dimen.radar_page_padding), dim(R.dimen.radar_page_padding_bottom));
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        LinearLayout content = column();
+        scroll.addView(content);
+        add(root, scroll);
+        setContentView(root);
+
+        add(content, text("ÜRÜN RADARI  /  ÜCRETSİZ WEB ARAŞTIRMASI", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        gap(content, R.dimen.radar_gap_xs);
+        add(content, text("Pazar fırsatını keşfet", R.dimen.radar_heading_text, R.color.radar_text_primary, true));
+        gap(content, R.dimen.radar_gap_xs);
+        add(content, text("Ürün fikrini araştır. Alış-satış varsayımlarını, ilk riskleri ve kaynakları tek ekranda gör.",
+            R.dimen.radar_body_text, R.color.radar_text_secondary, false));
+        gap(content, R.dimen.radar_gap_section);
+
+        LinearLayout form = card();
+        add(content, form);
+        add(form, text("Araştırma girdileri", R.dimen.radar_card_heading, R.color.radar_text_primary, true));
+        gap(form, R.dimen.radar_gap_small);
+        query = field("Ürün veya anahtar kelime", false); add(form, query); gap(form, R.dimen.radar_gap_small);
+        category = field("Kategori (isteğe bağlı)", false); add(form, category); gap(form, R.dimen.radar_gap_small);
+        marketplace = new Spinner(this);
+        String[] markets = {"Trendyol Türkiye", "Hepsiburada", "Amazon Türkiye", "n11", "Pazarama", "Genel pazar"};
+        marketplace.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, markets));
+        add(form, marketplace); gap(form, R.dimen.radar_gap_small);
+        budget = field("Toplam bütçe (₺) - isteğe bağlı", true); add(form, budget); gap(form, R.dimen.radar_gap_small);
+        unitCost = field("Birim alış maliyeti (₺)", true); add(form, unitCost); gap(form, R.dimen.radar_gap_small);
+        salePrice = field("Hedef / gördüğün satış fiyatı (₺)", true); add(form, salePrice); gap(form, R.dimen.radar_gap_small);
+        otherCosts = field("Birim ek giderler (₺) - komisyon, kargo, reklam, vergi", true); add(form, otherCosts); gap(form, R.dimen.radar_gap_small);
+        margin = field("Hedef net marj (%) - isteğe bağlı", true); add(form, margin); gap(form, R.dimen.radar_gap_medium);
+        runButton = text("Pazarı araştır  →", R.dimen.radar_button_text, R.color.radar_text_primary, true);
+        runButton.setGravity(Gravity.CENTER);
+        runButton.setPadding(dim(R.dimen.radar_button_padding_horizontal), dim(R.dimen.radar_button_padding_vertical),
+            dim(R.dimen.radar_button_padding_horizontal), dim(R.dimen.radar_button_padding_vertical));
+        runButton.setBackground(shape(R.color.radar_accent, R.dimen.radar_input_radius));
+        runButton.setOnClickListener(view -> runResearch());
+        add(form, runButton);
+
+        gap(content, R.dimen.radar_gap_medium);
+        status = text("Teknik arama sonuçları arka planda filtrelenir. Doğrulanmayan fiyat veya satış adedi gösterilmez.",
+            R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        add(content, status);
+        gap(content, R.dimen.radar_gap_medium);
+
+        LinearLayout result = card();
+        add(content, result);
+        add(result, text("PROFITLENS / ÜRÜN FIRSAT ÖZETİ", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        gap(result, R.dimen.radar_gap_small);
+        decisionTitle = text("Sonuçlar inceleniyor", R.dimen.radar_card_heading, R.color.radar_text_primary, true);
+        add(result, decisionTitle);
+        gap(result, R.dimen.radar_gap_xs);
+        decisionCopy = text("Ürünle eşleşen kaynaklar ve maliyet girdileri değerlendirilecek.",
+            R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        add(result, decisionCopy);
+        gap(result, R.dimen.radar_gap_small);
+        confidence = text("Kanıt bekleniyor", R.dimen.radar_label_text, R.color.radar_status_warning, true);
+        add(result, confidence);
+        gap(result, R.dimen.radar_gap_medium);
+        buildMetricCards(result);
+
+        gap(result, R.dimen.radar_gap_section);
+        add(result, text("DİKKAT EDİLMESİ GEREKENLER", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        riskLevel = text("Risk değerlendiriliyor", R.dimen.radar_label_text, R.color.radar_status_warning, true);
+        gap(result, R.dimen.radar_gap_xs); add(result, riskLevel);
+        riskText = text("Araştırma tamamlandığında önemli belirsizlikler burada gösterilecek.",
+            R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        gap(result, R.dimen.radar_gap_xs); add(result, riskText);
+
+        gap(result, R.dimen.radar_gap_section);
+        add(result, text("İLGİLİ ARAMALAR", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        keywordText = text("Araştırma tamamlandığında ilgili arama önerileri gösterilecek.",
+            R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        gap(result, R.dimen.radar_gap_xs); add(result, keywordText);
+
+        gap(result, R.dimen.radar_gap_section);
+        add(result, text("PAZARYERİ GÖRÜNÜRLÜĞÜ", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        marketplaceText = text("İndeks bağlantıları ürün veya satıcı adedi değildir.",
+            R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        gap(result, R.dimen.radar_gap_xs); add(result, marketplaceText);
+
+        gap(result, R.dimen.radar_gap_section);
+        technicalToggle = text("Teknik araştırma ayrıntılarını göster  +", R.dimen.radar_label_text, R.color.radar_accent, true);
+        technicalToggle.setOnClickListener(view -> {
+            technicalExpanded = !technicalExpanded;
+            technicalContent.setVisibility(technicalExpanded ? View.VISIBLE : View.GONE);
+            technicalToggle.setText(technicalExpanded ? "Teknik araştırma ayrıntılarını gizle  −" : "Teknik araştırma ayrıntılarını göster  +");
+        });
+        add(result, technicalToggle);
+        technicalContent = column();
+        technicalContent.setVisibility(View.GONE);
+        gap(technicalContent, R.dimen.radar_gap_small);
+        report = text("Ham araştırma çıktısı burada görüntülenecek.", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        report.setTextIsSelectable(true);
+        add(technicalContent, report);
+        gap(technicalContent, R.dimen.radar_gap_medium);
+        add(technicalContent, text("KAYNAKLAR", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        gap(technicalContent, R.dimen.radar_gap_xs);
+        sources = text("Henüz kaynak yok.", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        Linkify.addLinks(sources, Linkify.WEB_URLS);
+        sources.setMovementMethod(LinkMovementMethod.getInstance());
+        add(technicalContent, sources);
+        add(result, technicalContent);
+    }
+
+    private void updateExecutiveSummary(JSONObject response) {
+        JSONObject metadata = response.optJSONObject("metadata");
+        int resultCount = metadata == null ? 0 : metadata.optInt("search_results", 0);
+        String decision = resultCount == 0 ? "Kanıt yetersiz" : resultCount < 3 ? "Sınırlı kaynak" : "İncelenebilir";
+        decisionTitle.setText(decision);
+        decisionCopy.setText(resultCount == 0
+            ? "Ürünle yeterince eşleşen doğrulanabilir listeleme bulunamadı. Alım kararı vermeden önce ürün adını kontrol edin."
+            : resultCount < 3
+                ? "Az sayıda ilgili kaynak bulundu. Fiyat ve ürün eşleşmesini manuel doğrulayın."
+                : "İlgili kaynaklar bulundu. Bu sonuçlar satış veya kesin talep kanıtı değildir.");
+        confidence.setText(resultCount == 0 ? "Düşük kanıt" : resultCount < 3 ? "Sınırlı kanıt" : "Ön araştırma");
+
+        Double buy = number(unitCost);
+        Double sale = number(salePrice);
+        Double extras = number(otherCosts);
+        buyValue.setText(buy == null ? "Girilmedi" : money(buy));
+        buyNote.setText(buy == null ? "Birim tedarik maliyeti gerekli" : "Kullanıcının girdiği alış fiyatı");
+        saleValue.setText(sale == null || sale <= 0 ? "Doğrulanmadı" : money(sale));
+        saleNote.setText(sale == null || sale <= 0 ? "Açık kaynak fiyatı doğrulanmadı" : "Kullanıcının girdiği satış varsayımı");
+        if (buy != null && sale != null && sale > 0) {
+            double spread = sale - buy - (extras == null ? 0 : extras);
+            contributionLabel.setText(extras == null ? "ALIŞ-SATIŞ FARKI" : "TAHMİNİ BİRİM KATKI");
+            contributionValue.setText(money(spread));
+            contributionNote.setText(extras == null
+                ? "Ek giderler düşülmedi; net kâr değildir."
+                : "Girilen ek giderler düşüldü; eksik komisyon/vergi sonucu değiştirir.");
+        } else {
+            contributionLabel.setText("TAHMİNİ KAZANÇ");
+            contributionValue.setText("Hesaplanamıyor");
+            contributionNote.setText("Alış ve satış fiyatını birlikte girin.");
+        }
+
+        StringBuilder risks = new StringBuilder();
+        if (resultCount == 0) risks.append("• Ürünle eşleşen doğrulanabilir listeleme bulunamadı.\n");
+        else if (resultCount < 3) risks.append("• İlgili kaynak sayısı sınırlı; fiyat ve rekabet karşılaştırması için yeterli kanıt yok.\n");
+        if (buy == null) risks.append("• Alış maliyeti girilmediği için kârlılık hesaplanamıyor.\n");
+        if (sale == null || sale <= 0) risks.append("• Satış fiyatı otomatik doğrulanmadı; güncel fiyatı girin.\n");
+        if (buy != null && sale != null && sale > 0 && extras == null) risks.append("• Komisyon, kargo, reklam, vergi ve iade giderleri düşülmedi.\n");
+        risks.append("• Arama bağlantısı sayısı satıcı, satış adedi veya gerçek talep ölçümü değildir.");
+        riskLevel.setText(resultCount == 0 || buy == null || sale == null || sale <= 0
+            ? "Yüksek belirsizlik" : resultCount < 3 ? "Orta-yüksek belirsizlik" : "Ek doğrulama gerekli");
+        riskText.setText(risks.toString());
+
+        String raw = response.optString("report", "");
+        String keywords = sectionItems(raw, "İlgili anahtar kelimeler", 5);
+        keywordText.setText(keywords.isEmpty() ? "İlgili arama önerisi bulunamadı." : keywords);
+        JSONArray coverage = metadata == null ? null : metadata.optJSONArray("marketplace_coverage");
+        StringBuilder marketSummary = new StringBuilder();
+        if (coverage != null) {
+            for (int i = 0; i < coverage.length(); i++) {
+                JSONObject item = coverage.optJSONObject(i);
+                if (item == null) continue;
+                if (marketSummary.length() > 0) marketSummary.append("   ·   ");
+                marketSummary.append(item.optString("label", "Pazaryeri"))
+                    .append(": ").append(item.optInt("resultCount", 0)).append(" bağlantı");
+            }
+        }
+        marketplaceText.setText(marketSummary.length() == 0
+            ? "İlgili pazaryeri bağlantısı bulunamadı."
+            : marketSummary + "\nİndeks bağlantıları satış veya satıcı adedi değildir.");
+    }
+
+    private void runResearch() {
+        JSONObject session = authStore.load();
+        if (session == null) {
+            status.setText("Önce ProfitLens hesabınızla giriş yapın.");
+            return;
+        }
+        String searchTerm = query.getText().toString().trim();
+        if (searchTerm.length() < 2) {
+            query.setError("En az 2 karakter girin");
+            return;
+        }
+        String[] keys = {"trendyol", "hepsiburada", "amazon_tr", "n11", "pazarama", "general"};
+        JSONObject body = new JSONObject();
+        try {
+            body.put("query", searchTerm);
+            body.put("category", category.getText().toString().trim());
+            body.put("marketplace", keys[marketplace.getSelectedItemPosition()]);
+            body.put("currency", "TRY");
+            putNumber(body, "budget", budget);
+            putNumber(body, "unit_cost", unitCost);
+            putNumber(body, "target_margin", margin);
+        } catch (Exception ignored) { }
+
+        runButton.setEnabled(false);
+        runButton.setText("Araştırılıyor…");
+        status.setText("İlgili ürün sayfaları aranıyor. Teknik sonuçlar arka planda filtreleniyor.");
+        new Thread(() -> {
+            try {
+                JSONObject fresh = authStore.refreshSession();
+                String access = fresh.getString("access_token");
+                JSONObject response = SupabaseApi.productRadar(access, body);
+                String rawReport = response.optString("report", "Rapor içeriği bulunamadı.");
+                JSONArray found = response.optJSONArray("sources");
+                StringBuilder links = new StringBuilder();
+                if (found != null) {
+                    for (int i = 0; i < found.length(); i++) {
+                        JSONObject item = found.optJSONObject(i);
+                        if (item == null) continue;
+                        String title = item.optString("title", item.optString("url"));
+                        String url = item.optString("url");
+                        if (url.startsWith("https://")) links.append("• ").append(title).append("\n").append(url).append("\n\n");
+                    }
                 }
-                runOnUiThread(()->{
-                    report.setText(result);sources.setText(links.length()==0?"Kaynak bağlantıları rapor metninde yer alıyor.":links.toString());
-                    Linkify.addLinks(sources,Linkify.WEB_URLS);sources.setMovementMethod(LinkMovementMethod.getInstance());status.setText("Araştırma tamamlandı. Karar vermeden önce kaynakları ve kanıt seviyesini inceleyin.");
-                    runButton.setEnabled(true);runButton.setText("Yeniden araştır  →");
+                runOnUiThread(() -> {
+                    updateExecutiveSummary(response);
+                    report.setText(rawReport);
+                    sources.setText(links.length() == 0 ? "Kaynak bağlantısı bulunamadı." : links.toString());
+                    Linkify.addLinks(sources, Linkify.WEB_URLS);
+                    sources.setMovementMethod(LinkMovementMethod.getInstance());
+                    status.setText("Araştırma tamamlandı. Kısa özet hazır; teknik ayrıntılar isteğe bağlı.");
+                    runButton.setEnabled(true);
+                    runButton.setText("Yeniden araştır  →");
                 });
-            }catch(Exception e){
-                String message=e.getMessage()==null?"Araştırma tamamlanamadı.":e.getMessage();
-                runOnUiThread(()->{status.setText(message);runButton.setEnabled(true);runButton.setText("Tekrar dene  →");});
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "Araştırma tamamlanamadı." : error.getMessage();
+                runOnUiThread(() -> {
+                    status.setText(message);
+                    runButton.setEnabled(true);
+                    runButton.setText("Tekrar dene  →");
+                });
             }
         }).start();
     }
-    private void putNumber(JSONObject body,String key,EditText field)throws Exception{
-        String value=field.getText().toString().trim();if(!value.isEmpty())body.put(key,Double.parseDouble(value.replace(',', '.')));
+
+    private void putNumber(JSONObject body, String key, EditText field) throws Exception {
+        String value = field.getText().toString().trim();
+        if (!value.isEmpty()) body.put(key, Double.parseDouble(value.replace(',', '.')));
     }
 }

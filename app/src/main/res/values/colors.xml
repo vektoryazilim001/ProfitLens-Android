@@ -1,0 +1,13 @@
+<resources>
+    <color name="radar_background">#09111F</color>
+    <color name="radar_surface">#141F31</color>
+    <color name="radar_surface_subtle">#1B2940</color>
+    <color name="radar_surface_emphasis">#25264A</color>
+    <color name="radar_input_surface">#202C41</color>
+    <color name="radar_text_primary">#F1F5FF</color>
+    <color name="radar_text_secondary">#9BAAC2</color>
+    <color name="radar_accent">#8B7CFF</color>
+    <color name="radar_status_success">#45D6A4</color>
+    <color name="radar_status_warning">#E7B66D</color>
+    <color name="radar_status_danger">#FF7185</color>
+</resources>

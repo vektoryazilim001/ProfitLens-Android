@@ -9,6 +9,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (() => {
+      const key = "profitlens-tema";
+      const apply = value => { document.documentElement.dataset.tema = value === "koyu" ? "koyu" : "koyu"; };
+      try { apply(localStorage.getItem(key) || "koyu"); } catch { apply("koyu"); }
+      window.addEventListener("storage", event => { if (event.key === key) apply(event.newValue); });
+      window.addEventListener("profitlens:theme-change", event => apply(event.detail));
+    })();
+  </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -152,17 +161,19 @@
         </div>
       </section>
       <section id="page-radar" class="page hidden">
-        <div class="page-intro"><div><span class="eyebrow">AI / PAZAR ARAŞTIRMASI</span><h3>Ürün radarı</h3><p>İlgili anahtar kelimeleri keşfet; beş pazaryerindeki açık listeleme bağlantılarını ve pazar sinyallerini karşılaştır.</p></div></div>
+        <div class="page-intro"><div><span class="eyebrow">ÜCRETSİZ AÇIK WEB ARAŞTIRMASI</span><h3>Ürün radarı</h3><p>İlgili anahtar kelimeleri keşfet; beş pazaryerindeki açık listeleme bağlantılarını ve pazar sinyallerini karşılaştır.</p></div></div>
         <div class="calculator-layout">
           <article class="panel form-panel">
             <div class="panel-heading"><div><span class="eyebrow">ARAŞTIRMA GİRDİLERİ</span><h3>Ne satmayı düşünüyorsun?</h3></div><span class="tag">Ücretsiz çoklu pazar taraması</span></div>
             <form id="radar-form">
               <div class="field full"><label for="radar-query">Ürün veya anahtar kelime</label><input id="radar-query" required maxlength="180" placeholder="Örn. kablosuz dikey süpürge" /></div>
               <div class="form-grid">
-                <div class="field"><label for="radar-category">Kategori</label><input id="radar-category" maxlength="100" placeholder="Ev ve yaşam" /></div>
+                <div class="field"><label for="radar-category">Kategori</label><input id="radar-category" maxlength="100" placeholder="Örn. Kulaklık" /></div>
                 <div class="field"><label for="radar-marketplace">Pazaryeri</label><select id="radar-marketplace"><option value="trendyol">Trendyol Türkiye</option><option value="hepsiburada">Hepsiburada</option><option value="amazon_tr">Amazon Türkiye</option><option value="n11">n11</option><option value="pazarama">Pazarama</option><option value="general">Genel pazar</option></select></div>
                 <div class="field"><label for="radar-budget">Toplam bütçe (₺)</label><input id="radar-budget" type="number" min="0" step="0.01" placeholder="Örn. 25000" /></div>
-                <div class="field"><label for="radar-cost">Birim tedarik maliyeti (₺)</label><input id="radar-cost" type="number" min="0" step="0.01" placeholder="Örn. 1200" /></div>
+                <div class="field"><label for="radar-cost">Birim alış maliyeti (₺)</label><input id="radar-cost" type="number" min="0" step="0.01" placeholder="Örn. 1200" /></div>
+                <div class="field"><label for="radar-sale-price">Hedef / gördüğün satış fiyatı (₺)</label><input id="radar-sale-price" type="number" min="0" step="0.01" placeholder="Örn. 1899" /></div>
+                <div class="field"><label for="radar-other-costs">Birim ek giderler (₺)</label><input id="radar-other-costs" type="number" min="0" step="0.01" placeholder="Komisyon, kargo, reklam, vergi…" /></div>
                 <div class="field"><label for="radar-margin">Hedef net marj (%)</label><input id="radar-margin" type="number" min="0" max="89" step="0.5" placeholder="Örn. 20" /></div>
               </div>
               <div class="form-actions"><button id="radar-submit" type="submit" class="primary-button">Pazarı araştır <span>→</span></button></div>
@@ -171,7 +182,7 @@
           </article>
           <aside class="panel result-panel">
             <span class="eyebrow">ARAŞTIRMA NOTU</span>
-            <h3 style="font:700 18px var(--display);margin:14px 0">Kanıta dayalı ürün seçimi</h3>
+            <h3 class="radar-note-title">Kanıta dayalı ürün seçimi</h3>
             <p class="result-disclaimer">Ürün fiyatı, yorum, sıralama ve bulunabilirlik gibi gözlemlenebilir sinyaller incelenir. Yorum ve sıralamalar satış adedinin kanıtı değildir.</p>
             <div class="result-divider"></div>
             <div class="result-line"><span>Kaynak politikası</span><strong>Bağlantılı kaynaklar</strong></div>
@@ -181,10 +192,28 @@
         </div>
         <article id="radar-output-card" class="panel radar-output-card hidden">
           <div class="panel-heading"><div><span class="eyebrow">PROFITLENS / ARAŞTIRMA RAPORU</span><h3>Ürün fırsat raporu</h3></div><span id="radar-generated" class="tag"></span></div>
-          <pre id="radar-report" class="radar-report"></pre>
-          <div class="result-divider"></div>
-          <div class="eyebrow">KULLANILAN KAYNAKLAR</div>
-          <div id="radar-sources" class="radar-sources"></div>
+          <section class="radar-executive" aria-live="polite">
+            <div class="radar-decision-row">
+              <div><span class="eyebrow">İLK DEĞERLENDİRME</span><h4 id="radar-decision-title">Sonuçlar inceleniyor</h4><p id="radar-decision-copy">Ürünle eşleşen kaynaklar ve maliyet girdileri değerlendiriliyor.</p></div>
+              <span id="radar-confidence" class="radar-confidence">Kanıt bekleniyor</span>
+            </div>
+            <div class="radar-metrics-grid">
+              <article class="radar-metric"><span>Alış maliyeti</span><strong id="radar-buy-value">Girilmedi</strong><small id="radar-buy-note">Birim tedarik fiyatı</small></article>
+              <article class="radar-metric"><span>Satış fiyatı</span><strong id="radar-sale-value">Doğrulanmadı</strong><small id="radar-sale-note">Piyasa fiyatı kaynaktan doğrulanmadı</small></article>
+              <article class="radar-metric radar-metric-primary"><span id="radar-profit-label">Tahmini kazanç</span><strong id="radar-profit-value">Hesaplanamıyor</strong><small id="radar-profit-note">Alış ve satış fiyatı gerekli</small></article>
+            </div>
+            <div class="radar-risk-panel"><div class="radar-risk-heading"><span class="eyebrow">DİKKAT EDİLMESİ GEREKENLER</span><span id="radar-risk-level" class="radar-risk-level">Risk değerlendiriliyor</span></div><ul id="radar-risk-list"></ul></div>
+            <div class="radar-keyword-panel"><div class="radar-section-heading"><strong>İlgili aramalar</strong><span id="radar-keyword-count"></span></div><div id="radar-keywords" class="radar-keywords"></div></div>
+            <div class="radar-marketplace-panel"><div class="radar-section-heading"><strong>Pazaryeri görünürlüğü</strong><span>İndeks bağlantısı · satış adedi değil</span></div><div id="radar-marketplaces" class="radar-marketplaces"></div></div>
+          </section>
+          <details class="radar-details">
+            <summary>Teknik araştırma ayrıntıları ve kaynaklar</summary>
+            <p class="radar-details-note">Bu bölümde arama motoru çıktıları bulunur. Sonuçlar satış, talep veya gerçek rakip sayısı olarak yorumlanmamalıdır.</p>
+            <pre id="radar-report" class="radar-report"></pre>
+            <div class="result-divider"></div>
+            <div class="eyebrow">KULLANILAN KAYNAKLAR</div>
+            <div id="radar-sources" class="radar-sources"></div>
+          </details>
         </article>
       </section>
       <footer class="app-footer"><span>ProfitLens · Vektör Yazılım & Tasarım</span><span>Bulut eşitleme açık olduğunda değişiklikler hesabınıza kaydedilir.</span></footer>

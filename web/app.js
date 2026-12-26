@@ -21,6 +21,80 @@ const setMessage = (id,message,error=false) => {const el=$(id);el.textContent=me
 const withTimeout = (promise,ms,message) => new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(message)),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});
 const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
 
+function radarSectionLines(report, heading){
+  const lines=String(report||"").split(/\r?\n/);
+  const start=lines.findIndex(line=>line.trim().toLocaleLowerCase("tr-TR")===("## "+heading).toLocaleLowerCase("tr-TR"));
+  if(start<0)return [];
+  const output=[];
+  for(let i=start+1;i<lines.length&&!/^##\s/.test(lines[i]);i++){
+    const value=lines[i].trim();
+    if(value.startsWith("- "))output.push(value.slice(2).trim());
+  }
+  return output;
+}
+function radarMoney(value){
+  return new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(value)||0);
+}
+function renderRadarExecutive(data, inputs){
+  const meta=data?.metadata||{};
+  const resultCount=Number(meta.search_results)||0;
+  const coverage=Array.isArray(meta.marketplace_coverage)?meta.marketplace_coverage:[];
+  const keywords=radarSectionLines(data.report,"İlgili anahtar kelimeler");
+  const reportRisks=radarSectionLines(data.report,"Riskler");
+  const buy=inputs.unitCost;
+  const sale=inputs.salePrice;
+  const extras=inputs.otherCosts;
+  const hasBuy=Number.isFinite(buy)&&buy>=0;
+  const hasSale=Number.isFinite(sale)&&sale>0;
+  const hasExtras=Number.isFinite(extras)&&extras>=0;
+  const decision=resultCount===0?"Kanıt yetersiz":resultCount<3?"Sınırlı kaynak":"İncelenebilir";
+  $("radar-decision-title").textContent=decision;
+  $("radar-decision-copy").textContent=resultCount===0
+    ?"Ürünle yeterince eşleşen güvenilir listeleme bulunamadı. Bu ürün için alım kararı vermeyin."
+    :resultCount<3
+      ?"Az sayıda ilgili kaynak bulundu. Fiyat ve ürün eşleşmesini manuel doğrulayın."
+      :"İlgili kaynaklar bulundu. Bu sonuçlar talep veya satış kanıtı değildir.";
+  $("radar-confidence").textContent=resultCount===0?"Düşük kanıt":resultCount<3?"Sınırlı kanıt":"Ön araştırma";
+  $("radar-buy-value").textContent=hasBuy?radarMoney(buy):"Girilmedi";
+  $("radar-buy-note").textContent=hasBuy?"Kullanıcının girdiği birim alış maliyeti":"Birim tedarik maliyeti gerekli";
+  $("radar-sale-value").textContent=hasSale?radarMoney(sale):"Doğrulanmadı";
+  $("radar-sale-note").textContent=hasSale?"Kullanıcının girdiği satış varsayımı":"Açık kaynaklardan güvenilir fiyat alınamadı";
+  if(hasBuy&&hasSale){
+    const spread=sale-buy-(hasExtras?extras:0);
+    $("radar-profit-label").textContent=hasExtras?"Tahmini birim katkı":"Alış-satış farkı";
+    $("radar-profit-value").textContent=radarMoney(spread);
+    $("radar-profit-note").textContent=hasExtras
+      ?"Girilen ek giderler düşüldü; eksik komisyon/vergi varsa sonuç değişir."
+      :"Ek giderler düşülmedi. Bu değer net kâr değildir.";
+  }else{
+    $("radar-profit-label").textContent="Tahmini kazanç";
+    $("radar-profit-value").textContent="Hesaplanamıyor";
+    $("radar-profit-note").textContent="Alış ve satış fiyatını birlikte girin";
+  }
+  const risks=[];
+  if(resultCount===0)risks.push("Ürünle eşleşen doğrulanabilir listeleme bulunamadı; arama terimini ve ürün modelini kontrol edin.");
+  else if(resultCount<3)risks.push("İlgili kaynak sayısı sınırlı; rekabet ve fiyat karşılaştırması için yeterli kanıt yok.");
+  if(!hasBuy)risks.push("Alış maliyeti girilmediği için ürünün kârlılığı hesaplanamıyor.");
+  if(!hasSale)risks.push("Satış fiyatı otomatik doğrulanmadı; pazaryerindeki güncel fiyatı girin.");
+  if(hasBuy&&hasSale&&!hasExtras)risks.push("Komisyon, kargo, reklam, vergi ve iade giderleri düşülmedi; gösterilen tutar net kâr değildir.");
+  risks.push("Arama bağlantısı sayısı satıcı, satış adedi veya gerçek talep ölçümü değildir.");
+  for(const risk of reportRisks){if(risks.length>=4)break;if(!risks.includes(risk))risks.push(risk);}
+  $("radar-risk-level").textContent=resultCount===0||!hasBuy||!hasSale?"Yüksek belirsizlik":resultCount<3?"Orta-yüksek belirsizlik":"Ek doğrulama gerekli";
+  const riskList=$("radar-risk-list");riskList.replaceChildren();
+  risks.slice(0,4).forEach(risk=>{const li=document.createElement("li");li.textContent=risk;riskList.append(li);});
+  $("radar-keyword-count").textContent=keywords.length?keywords.length+" öneri":"Öneri bulunamadı";
+  const keywordWrap=$("radar-keywords");keywordWrap.replaceChildren();
+  keywords.slice(0,5).forEach(keyword=>{const chip=document.createElement("span");chip.className="radar-keyword-chip";chip.textContent=keyword;keywordWrap.append(chip);});
+  const marketplaceWrap=$("radar-marketplaces");marketplaceWrap.replaceChildren();
+  coverage.forEach(item=>{
+    const chip=document.createElement("span");chip.className="radar-marketplace-chip";
+    const count=Number(item.resultCount)||0;
+    chip.textContent=item.label+" · "+count+" bağlantı";
+    marketplaceWrap.append(chip);
+  });
+  if(!coverage.length){const note=document.createElement("span");note.className="radar-muted";note.textContent="Pazaryeri bağlantısı bulunamadı.";marketplaceWrap.append(note);}
+}
+
 function showPage(page){
   state.page=page;
   document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
@@ -253,6 +327,11 @@ $("radar-form").addEventListener("submit",async event=>{
     if(error)throw error;
     if(!data?.report)throw new Error(data?.error||"Araştırma raporu oluşturulamadı.");
     $("radar-report").textContent=data.report;
+    renderRadarExecutive(data,{
+      unitCost:payload.unit_cost,
+      salePrice:$( "radar-sale-price" ).value.trim()===""?null:Number($( "radar-sale-price" ).value),
+      otherCosts:$( "radar-other-costs" ).value.trim()===""?null:Number($( "radar-other-costs" ).value)
+    });
     $("radar-generated").textContent=data.metadata?.generated_at?new Date(data.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor";
     const list=$("radar-sources");list.replaceChildren();
     (data.sources||[]).forEach(source=>{

@@ -11,6 +11,31 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: cors });
 }
 
+function normalizeResearchTerm(value: string): string {
+  return value.trim().replace(/\s+/g, " ")
+    .replace(/havıt/gi, "havit")
+    .replace(/fuxy/gi, "fuxi")
+    .replace(/kulkaklık/gi, "kulaklık")
+    .replace(/kulkaklik/gi, "kulaklık");
+}
+function foldSearchText(value: string): string {
+  return value.toLocaleLowerCase("tr-TR").replace(/ı/g, "i")
+    .normalize("NFD").replace(/\p{Diacritic}/gu, "");
+}
+function relevanceTokens(query: string, category: string): string[] {
+  const ignored = new Set(["fiyat","urun","satin","al","yorum","inceleme","turkiye","trend","talep"]);
+  return [...new Set(foldSearchText(query + " " + category)
+    .split(/[^a-z0-9]+/).filter((token) => token.length >= 2 && !ignored.has(token)))];
+}
+function isRelevantResult(item: SearchResult, query: string, category: string): boolean {
+  const tokens = relevanceTokens(query, category);
+  if (!tokens.length) return true;
+  const haystack = foldSearchText(item.title + " " + item.snippet);
+  const matches = tokens.filter((token) => haystack.includes(token)).length;
+  const required = tokens.length >= 4 ? 2 : 1;
+  return matches >= required;
+}
+
 function boundedText(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -125,7 +150,7 @@ async function keywordSuggestions(query: string): Promise<string[]> {
   return [...ideas.values()].slice(0, 10);
 }
 
-async function freeWebResearch(query: string, marketplace: string): Promise<{
+async function freeWebResearch(query: string, category: string, marketplace: string): Promise<{
   results: SearchResult[];
   keywordIdeas: string[];
   marketplaceCoverage: MarketplaceCoverage[];
@@ -136,9 +161,10 @@ async function freeWebResearch(query: string, marketplace: string): Promise<{
     : marketplace === "n11" ? "site:n11.com"
     : marketplace === "pazarama" ? "site:pazarama.com"
     : "";
+  const productQuery = [query, category].filter(Boolean).join(" ");
   const searches = [
-    { query: [site, query, "fiyat ürün"].filter(Boolean).join(" ") },
-    { query: query + " Türkiye e-ticaret yorum talep trend" },
+    { query: [site, '"' + query + '"', category, "fiyat"].filter(Boolean).join(" ") },
+    { query: productQuery + " ürün inceleme satın al" },
   ];
   const searchJobs: Promise<SearchResult[]>[] = [];
   for (const search of searches) {
@@ -156,7 +182,7 @@ async function freeWebResearch(query: string, marketplace: string): Promise<{
     { key: "pazarama", label: "Pazarama", domain: "pazarama.com" },
   ];
   const marketplaceJobs = marketplaces.map(async (item) => {
-    const q = encodeURIComponent("site:" + item.domain + " " + query);
+    const q = encodeURIComponent("site:" + item.domain + " " + productQuery);
     const body = await fetchText("https://www.bing.com/search?format=rss&q=" + q);
     return { key: item.key, label: item.label, results: parseRss(body, "Bing · " + item.label).slice(0, 5) };
   });
@@ -172,7 +198,7 @@ async function freeWebResearch(query: string, marketplace: string): Promise<{
     for (const item of result.value) {
       try {
         const url = new URL(item.url);
-        if (url.protocol !== "https:" || unique.has(url.href)) continue;
+        if (url.protocol !== "https:" || unique.has(url.href) || !isRelevantResult(item, query, category)) continue;
         unique.set(url.href, { ...item, url: url.href });
       } catch { /* Ignore malformed search results. */ }
     }
@@ -180,12 +206,13 @@ async function freeWebResearch(query: string, marketplace: string): Promise<{
   const marketplaceCoverage: MarketplaceCoverage[] = [];
   for (const result of marketplaceSettled) {
     if (result.status !== "fulfilled") continue;
+    const relevantResults = result.value.results.filter((item) => isRelevantResult(item, query, category));
     marketplaceCoverage.push({
       key: result.value.key,
       label: result.value.label,
-      resultCount: result.value.results.length,
+      resultCount: relevantResults.length,
     });
-    for (const item of result.value.results) {
+    for (const item of relevantResults) {
       try {
         const url = new URL(item.url);
         if (url.protocol !== "https:" || unique.has(url.href)) continue;
@@ -313,9 +340,9 @@ Deno.serve(async (req: Request) => {
     return json(400, { error: "invalid_json" });
   }
 
-  const query = boundedText(body.query, 180);
+  const query = normalizeResearchTerm(boundedText(body.query, 180));
   const marketplace = boundedText(body.marketplace, 40).toLowerCase() || "trendyol";
-  const category = boundedText(body.category, 100);
+  const category = normalizeResearchTerm(boundedText(body.category, 100));
   const currency = boundedText(body.currency, 3).toUpperCase() || "TRY";
   const budget = optionalMoney(body.budget);
   const unitCost = optionalMoney(body.unit_cost);
@@ -400,7 +427,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const research = await freeWebResearch(query, marketplace);
+    const research = await freeWebResearch(query, category, marketplace);
     const report = buildFreeReport(input, research);
     return json(200, {
       report,
@@ -411,6 +438,8 @@ Deno.serve(async (req: Request) => {
         search_results: research.results.length,
         keyword_ideas: research.keywordIdeas.length,
         marketplace_coverage: research.marketplaceCoverage,
+        normalized_query: [query, category].filter(Boolean).join(" "),
+        relevance_filter: true,
       },
     });
   } catch (error) {
