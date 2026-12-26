@@ -161,9 +161,10 @@ async function freeWebResearch(query: string, category: string, marketplace: str
     : marketplace === "n11" ? "site:n11.com"
     : marketplace === "pazarama" ? "site:pazarama.com"
     : "";
+  const productQuery = [query, category].filter(Boolean).join(" ");
   const searches = [
-    { query: [site, query, "fiyat ürün"].filter(Boolean).join(" ") },
-    { query: query + " Türkiye e-ticaret yorum talep trend" },
+    { query: [site, '"' + query + '"', category, "fiyat"].filter(Boolean).join(" ") },
+    { query: productQuery + " ürün inceleme satın al" },
   ];
   const searchJobs: Promise<SearchResult[]>[] = [];
   for (const search of searches) {
