@@ -470,6 +470,33 @@ function configureStoreListing(){
     status.textContent="Google Play mağaza bağlantısı uygulama yayımlandıktan sonra etkinleştirilecek.";
   }
 }
+function configurePaddleCheckout(){
+  const button=$("web-upgrade-button");
+  if(!button)return;
+  const enabled=import.meta.env.VITE_PADDLE_CHECKOUT_ENABLED==="true";
+  if(!enabled){
+    button.disabled=true;
+    button.textContent="Web ödeme altyapısı yapılandırılacak";
+    return;
+  }
+  button.disabled=false;
+  button.textContent="Web'den Pro'ya geç";
+  button.addEventListener("click",async()=>{
+    button.disabled=true;
+    const original=button.textContent;
+    button.textContent="Ödeme bağlantısı hazırlanıyor…";
+    try{
+      const {data,error}=await supabase.functions.invoke("profitlens-create-paddle-checkout",{body:{}});
+      if(error)throw error;
+      if(typeof data?.url!=="string"||!data.url.startsWith("https://"))throw new Error("Güvenli ödeme bağlantısı oluşturulamadı.");
+      window.location.assign(data.url);
+    }catch(error){
+      setMessage("plan-message",error?.message||"Ödeme bağlantısı açılamadı.",true);
+      button.disabled=false;
+      button.textContent=original;
+    }
+  });
+}
 function bindWorkspaceEvents(){
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.go)));
