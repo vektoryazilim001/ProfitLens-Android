@@ -238,6 +238,32 @@
   --palette-72839e: #72839e;
   --palette-5bd5ad: #5bd5ad;
   --palette-62738d: #62738d;
+  --shadow-171du4q: 0 16px 42px var(--palette-rgba-105-88-235-32),inset 0 1px 0 var(--palette-rgba-255-255-255-5);
+  --shadow-fl9crg: 0 10px 24px var(--palette-rgba-101-86-228-2);
+  --shadow-1pvxnmn: 0 15px 45px var(--palette-0007);
+  --shadow-8gp8om: inset 0 1px var(--palette-rgba-255-255-255-2),0 16px 42px var(--palette-rgba-0-0-0-22);
+  --shadow-1avhz5: 0 24px 70px var(--palette-rgba-0-0-0-18),inset 0 1px var(--palette-rgba-255-255-255-04);
+  --shadow-19qkys1: 0 12px 28px var(--palette-rgba-104-91-224-24);
+  --shadow-wkfszv: 0 34px 100px var(--palette-rgba-0-0-0-42),inset 0 1px var(--palette-rgba-255-255-255-055);
+  --radius-token-91lba7: 50%;
+  --radius-token-12635vj: 20px;
+  --radius-token-19zksv1: 13px;
+  --radius-token-1lhllzn: 24px;
+  --radius-token-fawxsy: 12px;
+  --radius-token-oyp9nw: 10px;
+  --radius-token-1jnd4pz: 11px;
+  --radius-token-15qfod8: 9px;
+  --radius-token-m8o3zy: 7px;
+  --radius-token-1vbkuhz: 28px;
+  --radius-token-r6mkvz: 19px;
+  --radius-token-t3y0t1: 22px;
+  --radius-token-qsxqxk: 25px;
+  --radius-token-d9p4j8: 1px;
+  --radius-token-vwgfuw: 5px;
+  --radius-token-10aqvdd: var(--radius-kontrol);
+  --radius-token-j6460m: var(--radius-kart);
+  --radius-token-z06l1e: 999px;
+  --radius-token-gskdol: var(--radius-pill);
 }
 [data-tema="koyu"] {
   color-scheme: dark;
