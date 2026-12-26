@@ -26,7 +26,7 @@ The Play Console registration does not create the signing keystore. The keystore
    - `ANDROID_KEY_ALIAS`: key alias (for the command above, `profitlens`)
    - `ANDROID_KEY_PASSWORD`: key password
 4. The workflow is currently in the ProfitLens feature branch. It becomes available in **Actions → Android Signed Release → Run workflow** after the existing pull-request chain is merged into the default `main` branch. The merge order is PR #1, then PR #2, then PR #3. Each pull request must have a successful CI result before it is merged.
-5. After it appears in Actions, select the release branch and run the workflow.
+5. After it appears in Actions, select the `main` branch and run the workflow.
 
 The workflow validates the signing secrets, runs Android unit tests, then creates both a signed APK and a signed AAB. Download the `profitlens-signed-release` artifact from the successful run.
 
