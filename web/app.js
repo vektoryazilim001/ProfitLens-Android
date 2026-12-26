@@ -22,11 +22,11 @@ const withTimeout = (promise,ms,message) => new Promise((resolve,reject)=>{const
 const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
 
 function radarSectionLines(report, heading){
-  const lines=String(report||"").split(/\\r?\\n/);
+  const lines=String(report||"").split(/\r?\n/);
   const start=lines.findIndex(line=>line.trim().toLocaleLowerCase("tr-TR")===("## "+heading).toLocaleLowerCase("tr-TR"));
   if(start<0)return [];
   const output=[];
-  for(let i=start+1;i<lines.length&&!/^##\\s/.test(lines[i]);i++){
+  for(let i=start+1;i<lines.length&&!/^##\s/.test(lines[i]);i++){
     const value=lines[i].trim();
     if(value.startsWith("- "))output.push(value.slice(2).trim());
   }
