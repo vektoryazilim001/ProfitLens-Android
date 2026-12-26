@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.util.Linkify;
+import android.text.method.LinkMovementMethod;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
@@ -58,7 +59,7 @@ public class ProductRadarActivity extends Activity {
         add(result,text("ARAŞTIRMA RAPORU",10,ACCENT,true));gap(result,8);
         report=text("Araştırma raporunuz burada görüntülenecek.",13,TEXT,false);report.setTextIsSelectable(true);add(result,report);
         gap(result,14);add(result,text("KAYNAKLAR",10,ACCENT,true));gap(result,6);
-        sources=text("Henüz kaynak yok.",12,MUTED,false);Linkify.addLinks(sources,Linkify.WEB_URLS);add(result,sources);
+        sources=text("Henüz kaynak yok.",12,MUTED,false);Linkify.addLinks(sources,Linkify.WEB_URLS);sources.setMovementMethod(LinkMovementMethod.getInstance());add(result,sources);
     }
 
     private void runResearch(){
@@ -87,7 +88,7 @@ public class ProductRadarActivity extends Activity {
                 }
                 runOnUiThread(()->{
                     report.setText(result);sources.setText(links.length()==0?"Kaynak bağlantıları rapor metninde yer alıyor.":links.toString());
-                    Linkify.addLinks(sources,Linkify.WEB_URLS);status.setText("Araştırma tamamlandı. Karar vermeden önce kaynakları ve kanıt seviyesini inceleyin.");
+                    Linkify.addLinks(sources,Linkify.WEB_URLS);sources.setMovementMethod(LinkMovementMethod.getInstance());status.setText("Araştırma tamamlandı. Karar vermeden önce kaynakları ve kanıt seviyesini inceleyin.");
                     runButton.setEnabled(true);runButton.setText("Yeniden araştır  →");
                 });
             }catch(Exception e){
