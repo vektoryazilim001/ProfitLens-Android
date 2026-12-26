@@ -158,12 +158,14 @@ public class ResearchActivity extends Activity {
     }
     private void showAnalysisForm(JSONObject product){
         LinearLayout box=column();box.setPadding(dp(4),dp(4),dp(4),dp(4));
+        EditText currentPrice=dialogField(box,"Mevcut satış fiyatı (TRY, isteğe bağlı)",true);
         EditText cost=dialogField(box,"Alış maliyeti (TRY)",true);
         EditText commission=dialogField(box,"Komisyon (%)",true);
         EditText shipping=dialogField(box,"Kargo gideri (TRY)",true);
         EditText advertising=dialogField(box,"Reklam gideri (TRY)",true);
         EditText tax=dialogField(box,"Vergi payı (%)",true);
         EditText other=dialogField(box,"Diğer giderler (TRY)",true);
+        EditText reserve=dialogField(box,"İade / rezerv payı (TRY)",true);
         EditText target=dialogField(box,"Hedef net marj (%)",true);
         EditText competitors=field("Rakip gözlemleri: her satır Pazaryeri | fiyat | https://ürün-linki",false);
         competitors.setSingleLine(false);competitors.setMinLines(3);competitors.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);add(box,competitors);
@@ -171,8 +173,10 @@ public class ResearchActivity extends Activity {
             .setNegativeButton("Vazgeç",null).setPositiveButton("Analizi başlat",(d,w)->{
                 try{
                     JSONObject input=new JSONObject();input.put("product_id",product.optString("id"));
-                    input.put("cost",value(cost));input.put("commission",value(commission));input.put("shipping",value(shipping));
-                    input.put("advertising",value(advertising));input.put("tax",value(tax));input.put("other_costs",value(other));
+                    input.put("current_price",value(currentPrice));input.put("cost",value(cost));
+                    input.put("commission",value(commission));input.put("shipping",value(shipping));
+                    input.put("advertising",value(advertising));input.put("tax",value(tax));
+                    input.put("other_costs",value(other));input.put("reserve",value(reserve));
                     input.put("target_margin",value(target));
                     JSONArray observations=new JSONArray();
                     for(String line:competitors.getText().toString().split("\\r?\\n")){
