@@ -203,3 +203,16 @@
 .radar-details summary{cursor:pointer;color:var(--vurgu-renk);font-size:var(--radar-tiny-size);font-weight:700}
 .radar-details-note{line-height:var(--radar-line-height);margin:var(--bosluk-sm) 0}
 @media(max-width:760px){.radar-metrics-grid{grid-template-columns:1fr}.radar-decision-row{flex-direction:column}.radar-confidence{align-self:flex-start}.radar-output-card{padding:var(--bosluk-md)}}
+/* Verified marketplace listings are surfaced in the main report, not hidden in diagnostics. */
+.radar-listings-panel{display:grid;gap:var(--bosluk-sm);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kart);background:var(--kart-arka-plani-ikincil)}
+.radar-price-range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--bosluk-sm)}
+.radar-price-stat{display:grid;gap:var(--bosluk-xs);padding:var(--bosluk-sm);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);background:var(--kart-arka-plani)}
+.radar-price-stat span{font-size:var(--radar-small-size);color:var(--metin-ikincil)}
+.radar-price-stat strong{font:750 var(--radar-body-size) var(--display);color:var(--metin-ana);overflow-wrap:anywhere}
+.radar-listings{display:grid;gap:var(--bosluk-sm)}
+.radar-listing{display:grid;gap:var(--bosluk-xs);padding:var(--radar-panel-padding);border:var(--radar-border-width) solid var(--kenarlik-renk);border-radius:var(--radius-kontrol);background:var(--kart-arka-plani)}
+.radar-listing-heading,.radar-listing-details{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--bosluk-sm)}
+.radar-listing-heading span,.radar-listing-details span{font-size:var(--radar-small-size);color:var(--metin-ikincil)}
+.radar-listing-heading a{color:var(--vurgu-renk);font-weight:700;overflow-wrap:anywhere;text-align:right}
+.radar-listing-details strong{font:750 var(--radar-body-size) var(--display);color:var(--metin-ana)}
+@media(max-width:680px){.radar-price-range{grid-template-columns:1fr}.radar-listing-heading,.radar-listing-details{flex-direction:column}.radar-listing-heading a{text-align:left}}
