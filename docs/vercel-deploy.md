@@ -16,12 +16,13 @@ The workflow already contains the verified Vercel team and project IDs and pins 
 ## Deployment behavior
 
 On changes under `web/` merged to `main`, GitHub Actions:
-1. Installs web dependencies and runs the Playwright end-to-end suite.
-2. Pulls the production Vercel project settings.
-3. Builds the web app from the `web` directory.
-4. Creates a staged production deployment without assigning the live domain.
-5. Checks that the staged page returns HTML containing the ProfitLens title.
-6. Promotes that same tested deployment to the production domain, after the `production` environment approval.
+1. Uses the Playwright end-to-end checks that already passed on the pull request before merge.
+2. Checks whether `VERCEL_TOKEN` is configured; if it is missing, deployment steps are skipped cleanly and the existing live site is left untouched.
+3. Pulls the production Vercel project settings and installs web dependencies.
+4. Builds the web app from the `web` directory.
+5. Creates a staged production deployment without assigning the live domain.
+6. Checks that the staged page returns HTML containing the ProfitLens title.
+7. Promotes that same tested deployment to the production domain, after the `production` environment approval.
 
 The workflow does not deploy the Android APK. Android release signing is handled separately by [release-signing.md](release-signing.md).
 
