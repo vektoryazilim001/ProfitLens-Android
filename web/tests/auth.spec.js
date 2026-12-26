@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 
 const mockModule = String.raw`
-let listener=null, loginError=null; const rows=[]; const calls=[];
+let listener=null, loginError=null, subscriptionStatus="free"; const rows=[]; const calls=[];
 if(window.location.hash.includes("access_token"))history.replaceState(null,"",window.location.pathname+window.location.search);
 const client={auth:{
  onAuthStateChange(cb){listener=cb;return {data:{subscription:{unsubscribe(){}}}}},
@@ -13,8 +13,8 @@ const client={auth:{
  async resetPasswordForEmail(email,opts){calls.push(["resetPasswordForEmail",{email,opts}]);return {data:{},error:null}},
  async updateUser(args){calls.push(["updateUser",args]);return {data:{user:{id:"user-1"}},error:null}},
  async signOut(){calls.push(["signOut"]);listener?.("SIGNED_OUT",null);return {error:null}}
-},from(){return {select(){return {eq(){return {order(){return {limit:async()=>({data:rows.map(x=>({payload:x})),error:null})}}}}}},async upsert(items){for(const item of items){const i=rows.findIndex(x=>x.id===item.record_id);if(i>=0)rows[i]=item.payload;else rows.push(item.payload)}calls.push(["upsert",items]);return {error:null}}}}};
-window.__plMock={calls,setLoginError(value){loginError=value},emit(event,session){listener?.(event,session)}};
+},from(table){if(table==="subscriptions")return {select(){return {eq(){return {maybeSingle:async()=>({data:{status:subscriptionStatus},error:null})}}}}};return {select(){return {eq(){return {order(){return {limit:async()=>({data:rows,error:null})}}}}}},async upsert(items){for(const item of (Array.isArray(items)?items:[items])){const i=rows.findIndex(x=>x.record_id===item.record_id);if(i>=0)rows[i]=item;else rows.push(item)}calls.push(["upsert",items]);return {error:null}}}}};
+window.__plMock={calls,setLoginError(value){loginError=value},setSubscriptionStatus(value){subscriptionStatus=value},emit(event,session){listener?.(event,session)}};
 export const supabase=client
 `;
 
@@ -60,6 +60,7 @@ test("login, navigation, calculation save/edit, sync, CSV export and logout",asy
   await page.locator("#auth-submit").click();
   await expect(page.locator("#app-view")).not.toHaveClass(/hidden/);
   await expect(page.locator("#user-email")).toHaveText("buyer@example.com");
+  await expect(page.locator("#topbar-upgrade")).toBeVisible();
   await page.locator('[data-page="calculator"]').click();
   await expect(page.locator("#page-calculator")).not.toHaveClass(/hidden/);
   await page.locator("#product-name").fill("Test kulaklık");
@@ -131,4 +132,31 @@ test("unauthenticated pages do not mount workspace DOM or workspace loading text
   const text=await page.locator("body").innerText();
   expect(text).not.toContain("Kayıtlar yükleniyor");
   expect(text).not.toContain("Bulut kayıtları yükleniyor");
+});
+
+test("Pro subscription status displays the authenticated user's badge",async({page})=>{
+  await page.evaluate(()=>window.__plMock.setSubscriptionStatus("pro"));
+  await page.locator("#email").fill("buyer@example.com");
+  await page.locator("#password").fill("StrongPass123");
+  await page.locator("#auth-submit").click();
+  await expect(page.locator("#user-plan-badge")).toBeVisible();
+  await expect(page.locator("#user-plan-badge")).toHaveText("PRO ÜYE");
+  await expect(page.locator("#topbar-upgrade")).toBeHidden();
+});
+
+test("saved calculation deletion writes a cloud tombstone",async({page})=>{
+  await page.locator("#email").fill("buyer@example.com");
+  await page.locator("#password").fill("StrongPass123");
+  await page.locator("#auth-submit").click();
+  await page.locator('[data-page="calculator"]').click();
+  await page.locator("#product-name").fill("Silinecek test ürünü");
+  await page.locator("#calc-form button[type=submit]").click();
+  await expect(page.locator("#records-body")).toContainText("Silinecek test ürünü");
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator("[data-delete]").click();
+  await expect(page.locator(".records-empty-state")).toBeVisible();
+  const writes=await page.evaluate(()=>window.__plMock.calls.filter(call=>call[0]==="upsert"));
+  const tombstone=writes.at(-1)[1];
+  expect(tombstone.deleted_at).toBeTruthy();
+  expect(tombstone.record_id).toBeTruthy();
 });
