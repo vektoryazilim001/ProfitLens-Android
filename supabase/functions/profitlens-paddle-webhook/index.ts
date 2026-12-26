@@ -69,7 +69,7 @@ Deno.serve(async (request: Request) => {
     return json(400, { error: "invalid_event_payload" });
   }
   const eventType = String(event.event_type || "");
-  if (!["subscription.created", "subscription.updated", "subscription.canceled"].includes(eventType)) {
+  if (!["subscription.created", "subscription.updated", "subscription.canceled", "subscription.trialing", "subscription.activated", "subscription.past_due", "subscription.paused"].includes(eventType)) {
     return json(200, { received: true, ignored: true });
   }
 
@@ -88,7 +88,7 @@ Deno.serve(async (request: Request) => {
       .maybeSingle();
     userId = existing?.user_id || "";
   }
-  if (!userId) return json(202, { received: true, pending_user_binding: true });
+  if (!userId) return json(500, { error: "subscription_user_binding_missing" });
 
   const { data: authUser } = await admin.auth.admin.getUserById(userId);
   if (!authUser?.user) return json(200, { received: true, ignored: true, reason: "account_deleted" });
