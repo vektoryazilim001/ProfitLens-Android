@@ -46,22 +46,38 @@ jobs:
         working-directory: web
         run: npm run test:e2e
 
+      - name: Check whether Vercel deployment is configured
+        id: vercel-config
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "${VERCEL_TOKEN:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Vercel deployment skipped. Add the VERCEL_TOKEN repository secret to enable production deployment."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install pinned Vercel CLI
+        if: steps.vercel-config.outputs.configured == 'true'
         run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
 
       - name: Pull production project settings
+        if: steps.vercel-config.outputs.configured == 'true'
         working-directory: web
         run: vercel pull --yes --environment=production
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Build production output
+        if: steps.vercel-config.outputs.configured == 'true'
         working-directory: web
         run: vercel build --prod
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Stage production deployment without changing the live domain
+        if: steps.vercel-config.outputs.configured == 'true'
         id: stage
         working-directory: web
         run: |
@@ -73,6 +89,7 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Smoke-test staged deployment
+        if: steps.vercel-config.outputs.configured == 'true'
         env:
           DEPLOYMENT_URL: ${{ steps.stage.outputs.deployment_url }}
         run: |
@@ -81,6 +98,7 @@ jobs:
           printf '%s' "$html" | grep -qi "ProfitLens"
 
       - name: Promote tested deployment to production
+        if: steps.vercel-config.outputs.configured == 'true'
         working-directory: web
         run: vercel promote "$DEPLOYMENT_URL" --yes
         env:
