@@ -165,7 +165,7 @@ public class ProductRadarActivity extends Activity {
         add(root, scroll);
         setContentView(root);
 
-        add(content, text("ÜRÜN RADARI  /  ÜCRETSİZ WEB ARAŞTIRMASI", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        add(content, text("ÜRÜN RADARI  /  ÜRÜN SAYFASI DOĞRULAMA", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
         gap(content, R.dimen.radar_gap_xs);
         add(content, text("Pazar fırsatını keşfet", R.dimen.radar_heading_text, R.color.radar_text_primary, true));
         gap(content, R.dimen.radar_gap_xs);
@@ -197,7 +197,7 @@ public class ProductRadarActivity extends Activity {
         add(form, runButton);
 
         gap(content, R.dimen.radar_gap_medium);
-        status = text("Teknik arama sonuçları arka planda filtrelenir. Doğrulanmayan fiyat veya satış adedi gösterilmez.",
+        status = text("Ürün adı ve model eşleşmesi yapılır. Okunamayan fiyat veya stok bilgisi tahmin edilmez.",
             R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
         add(content, status);
         gap(content, R.dimen.radar_gap_medium);
@@ -234,7 +234,7 @@ public class ProductRadarActivity extends Activity {
 
         gap(result, R.dimen.radar_gap_section);
         add(result, text("PAZARYERİ GÖRÜNÜRLÜĞÜ", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
-        marketplaceText = text("İndeks bağlantıları ürün veya satıcı adedi değildir.",
+        marketplaceText = text("Yalnızca ürün adı/modeliyle eşleşen ürün sayfaları gösterilir.",
             R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
         gap(result, R.dimen.radar_gap_xs); add(result, marketplaceText);
 
