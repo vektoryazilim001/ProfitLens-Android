@@ -97,7 +97,10 @@ Deno.serve(async (req: Request) => {
   if ((recentReports ?? 0) >= 20) return json(429, { error: "ai_hourly_limit_reached", limit: 20 });
 
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
-  const currency = ["TRY", "USD", "EUR", "GBP"].includes(String(body.currency)) ? String(body.currency) : "TRY";
+  const currency = String(product.currency || "TRY");
+  if (body.currency !== undefined && String(body.currency) !== currency) {
+    return json(400, { error: "product_currency_mismatch" });
+  }
   const inputSnapshot = {
     product: { marketplace: product.marketplace, title: product.title, currency: product.currency },
     financials: { current_price: currentPrice, cost, commission, shipping, advertising, tax,
