@@ -98,6 +98,6 @@ public class ProductRadarActivity extends Activity {
         }).start();
     }
     private void putNumber(JSONObject body,String key,EditText field)throws Exception{
-        String value=field.getText().toString().trim();if(!value.isEmpty())body.put(key,Double.parseDouble(value));
+        String value=field.getText().toString().trim();if(!value.isEmpty())body.put(key,Double.parseDouble(value.replace(',', '.')));
     }
 }
