@@ -27,7 +27,7 @@ private val LightColors = lightColorScheme(
     onPrimary = ProfitLensPalette.LightSurface,
     secondary = ProfitLensPalette.LightTeal,
     onSecondary = ProfitLensPalette.LightSurface,
-    tertiary = ColorFallback.amber,
+    tertiary = ProfitLensPalette.LightAmber,
     background = ProfitLensPalette.LightBackground,
     onBackground = ProfitLensPalette.LightText,
     surface = ProfitLensPalette.LightSurface,
@@ -50,6 +50,3 @@ fun ProfitLensTheme(
     )
 }
 
-private object ColorFallback {
-    val amber = androidx.compose.ui.graphics.Color(0xFF93600D)
-}
