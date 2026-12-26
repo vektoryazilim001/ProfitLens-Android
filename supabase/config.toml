@@ -17,3 +17,9 @@ verify_jwt = true
 
 [functions.profitlens-google-play-verify]
 verify_jwt = true
+
+[functions.profitlens-create-paddle-checkout]
+verify_jwt = true
+
+[functions.profitlens-paddle-webhook]
+verify_jwt = false
