@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index,follow" />
+  <title>Gizlilik Politikası · ProfitLens</title>
+  <script>
+    (() => {
+      const key = "profitlens-tema";
+      const apply = value => { document.documentElement.dataset.tema = value === "acik" ? "acik" : "koyu"; };
+      try { apply(localStorage.getItem(key) || "koyu"); } catch { apply("koyu"); }
+    })();
+  </script>
+  <link rel="stylesheet" href="./theme.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="legal-page">
+    <article class="legal-content">
+      <p class="eyebrow">VEKTÖR YAZILIM & TASARIM · PROFITLENS</p>
+      <h1>Gizlilik Politikası</h1>
+      <p class="legal-meta">Son güncelleme: 26 Aralık 2026</p>
+      <p>Bu politika, ProfitLens web uygulaması ve Android uygulaması kullanılırken işlenen kişisel verileri, kullanım amaçlarını ve kullanıcı haklarını açıklar.</p>
+
+      <h2>1. İşlenen veriler</h2>
+      <ul>
+        <li>Hesap ve kimlik doğrulama verileri: e-posta adresi, kullanıcı kimliği ve profil tercihleri.</li>
+        <li>Uygulama verileri: kullanıcının kaydettiği ürün adları, maliyetler, fiyatlar, komisyon varsayımları, hesaplama sonuçları ve araştırma tercihleri.</li>
+        <li>Ürün araştırma verileri: kullanıcının arama alanına yazdığı sorgular ve araştırma sırasında erişilen herkese açık ürün sayfası verileri.</li>
+        <li>Abonelik verileri: abonelik durumu, kaynak platform, ürün kimliği, dönem başlangıç/bitiş bilgileri ve doğrulama kayıtları. Ödeme kartı bilgileri ProfitLens tarafından saklanmaz; mağaza veya ödeme sağlayıcısı tarafından işlenir.</li>
+        <li>Güvenlik ve tanılama verileri: hizmetin güvenli ve çalışır tutulması için gerekli teknik kayıtlar.</li>
+      </ul>
+
+      <h2>2. Kullanım amaçları</h2>
+      <p>Veriler; hesap oluşturma ve oturum açma, ürün hesaplamalarını cihazlar arasında eşitleme, talep edilen ürün araştırmasını yürütme, abonelik yetkilerini doğrulama, kötüye kullanımı önleme ve destek sağlama amaçlarıyla işlenir. Kullanıcı verileri satılmaz.</p>
+
+      <h2>3. Hizmet sağlayıcılar ve aktarım</h2>
+      <p>ProfitLens; kimlik doğrulama ve veri saklama için Supabase, web uygulamasının barındırılması için Vercel, Android uygulama dağıtımı ve uygulama içi satın almalar için Google Play hizmetlerinden yararlanabilir. Ürün araştırma sorguları, ilgili arama ve herkese açık ürün sayfalarına erişim sağlayan altyapılara iletilebilir. Bu sağlayıcılar kendi hizmet koşulları ve gizlilik politikaları kapsamında veri işleyebilir.</p>
+
+      <h2>4. Saklama ve güvenlik</h2>
+      <p>Hesap ve kayıt verileri, hesap etkin olduğu sürece hizmeti sunmak için saklanır. Erişim denetimleri, kullanıcıya özel satır düzeyinde güvenlik politikaları, TLS üzerinden iletişim ve uygun olduğu yerlerde şifreleme kullanılır. Hiçbir internet hizmeti mutlak güvenlik garantisi veremez.</p>
+
+      <h2>5. Hesap ve veri silme</h2>
+      <p>Kullanıcılar Android uygulamasında Hesap ekranından veya web uygulamasında Planlar bölümünden “Hesabımı kalıcı olarak sil” işlemini başlatabilir. Silme işlemi kullanıcı hesabını ve hesaba bağlı bulut kayıtlarını kaldırır. Google Play aboneliği, hesap silme işlemiyle otomatik olarak iptal edilmez; aktif abonelik ayrıca Google Play üzerinden iptal edilmelidir.</p>
+      <p><a href="./account-deletion.html">Hesap ve veri silme talimatlarını görüntüleyin.</a></p>
+
+      <h2>6. Çocukların gizliliği</h2>
+      <p>ProfitLens çocuklara yönelik tasarlanmamıştır. Uygulama, hizmeti kullanmak için geçerli asgari yaş koşullarını karşılayan kişiler tarafından kullanılmalıdır.</p>
+
+      <h2>7. Politika değişiklikleri</h2>
+      <p>Bu politika hizmetteki değişikliklere göre güncellenebilir. Güncel metin bu sayfada yayımlanır.</p>
+
+      <h2>8. İletişim</h2>
+      <p>Gizlilik talepleri ve destek için resmî destek e-posta adresi: <strong>[RESMÎ DESTEK E-POSTASI EKLENECEK]</strong>. Bu alan, mağaza yayını öncesinde işletmenin kontrol ettiği gerçek destek adresiyle değiştirilmelidir.</p>
+      <div class="legal-actions">
+        <a href="./index.html">ProfitLens'e dön</a>
+        <a href="./account-deletion.html">Hesap silme</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>
