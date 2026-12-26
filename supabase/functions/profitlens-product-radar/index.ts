@@ -92,7 +92,44 @@ async function fetchText(url: string): Promise<string> {
   return (await response.text()).slice(0, 1_500_000);
 }
 
-async function freeWebResearch(query: string, marketplace: string): Promise<SearchResult[]> {
+type MarketplaceCoverage = { key: string; label: string; resultCount: number };
+
+async function fetchJson(url: string): Promise<unknown> {
+  const response = await fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; ProfitLensResearch/1.0)", "Accept": "application/json" },
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return await response.json();
+}
+
+async function keywordSuggestions(query: string): Promise<string[]> {
+  const encoded = encodeURIComponent(query);
+  const endpoints = [
+    "https://suggestqueries.google.com/complete/search?client=firefox&hl=tr&q=" + encoded,
+    "https://api.bing.com/osjson.aspx?query=" + encoded,
+  ];
+  const settled = await Promise.allSettled(endpoints.map((url) => fetchJson(url)));
+  const ideas = new Map<string, string>();
+  for (const result of settled) {
+    if (result.status !== "fulfilled" || !Array.isArray(result.value)) continue;
+    const values = result.value[1];
+    if (!Array.isArray(values)) continue;
+    for (const value of values) {
+      if (typeof value !== "string") continue;
+      const clean = value.trim().replace(/\s+/g, " ").slice(0, 120);
+      const key = clean.toLocaleLowerCase("tr-TR");
+      if (clean.length >= 3 && key !== query.toLocaleLowerCase("tr-TR")) ideas.set(key, clean);
+    }
+  }
+  return [...ideas.values()].slice(0, 10);
+}
+
+async function freeWebResearch(query: string, marketplace: string): Promise<{
+  results: SearchResult[];
+  keywordIdeas: string[];
+  marketplaceCoverage: MarketplaceCoverage[];
+}> {
   const site = marketplace === "trendyol" ? "site:trendyol.com"
     : marketplace === "hepsiburada" ? "site:hepsiburada.com"
     : marketplace === "amazon_tr" ? "site:amazon.com.tr"
@@ -100,19 +137,37 @@ async function freeWebResearch(query: string, marketplace: string): Promise<Sear
     : marketplace === "pazarama" ? "site:pazarama.com"
     : "";
   const searches = [
-    { label: "Ürün listelemeleri", query: [site, query, "fiyat ürün"].filter(Boolean).join(" ") },
-    { label: "Pazar ve trend sinyalleri", query: query + " Türkiye e-ticaret yorum talep trend" },
+    { query: [site, query, "fiyat ürün"].filter(Boolean).join(" ") },
+    { query: query + " Türkiye e-ticaret yorum talep trend" },
   ];
-  const jobs: Promise<SearchResult[]>[] = [];
+  const searchJobs: Promise<SearchResult[]>[] = [];
   for (const search of searches) {
     const q = encodeURIComponent(search.query);
-    jobs.push(fetchText("https://www.bing.com/search?format=rss&q=" + q).then((body) => parseRss(body, "Bing")));
-    jobs.push(fetchText("https://www.google.com/search?output=rss&q=" + q).then((body) => parseRss(body, "Google RSS")));
-    jobs.push(fetchText("https://html.duckduckgo.com/html/?q=" + q).then(parseDuckDuckGo));
+    searchJobs.push(fetchText("https://www.bing.com/search?format=rss&q=" + q).then((body) => parseRss(body, "Bing")));
+    searchJobs.push(fetchText("https://www.google.com/search?output=rss&q=" + q).then((body) => parseRss(body, "Google RSS")));
+    searchJobs.push(fetchText("https://html.duckduckgo.com/html/?q=" + q).then(parseDuckDuckGo));
   }
-  const settled = await Promise.allSettled(jobs);
+
+  const marketplaces = [
+    { key: "trendyol", label: "Trendyol", domain: "trendyol.com" },
+    { key: "hepsiburada", label: "Hepsiburada", domain: "hepsiburada.com" },
+    { key: "amazon_tr", label: "Amazon Türkiye", domain: "amazon.com.tr" },
+    { key: "n11", label: "n11", domain: "n11.com" },
+    { key: "pazarama", label: "Pazarama", domain: "pazarama.com" },
+  ];
+  const marketplaceJobs = marketplaces.map(async (item) => {
+    const q = encodeURIComponent("site:" + item.domain + " " + query);
+    const body = await fetchText("https://www.bing.com/search?format=rss&q=" + q);
+    return { key: item.key, label: item.label, results: parseRss(body, "Bing · " + item.label).slice(0, 5) };
+  });
+
+  const [searchSettled, marketplaceSettled, keywordIdeas] = await Promise.all([
+    Promise.allSettled(searchJobs),
+    Promise.allSettled(marketplaceJobs),
+    keywordSuggestions(query),
+  ]);
   const unique = new Map<string, SearchResult>();
-  for (const result of settled) {
+  for (const result of searchSettled) {
     if (result.status !== "fulfilled") continue;
     for (const item of result.value) {
       try {
@@ -122,29 +177,66 @@ async function freeWebResearch(query: string, marketplace: string): Promise<Sear
       } catch { /* Ignore malformed search results. */ }
     }
   }
-  return [...unique.values()].slice(0, 16);
+  const marketplaceCoverage: MarketplaceCoverage[] = [];
+  for (const result of marketplaceSettled) {
+    if (result.status !== "fulfilled") continue;
+    marketplaceCoverage.push({
+      key: result.value.key,
+      label: result.value.label,
+      resultCount: result.value.results.length,
+    });
+    for (const item of result.value.results) {
+      try {
+        const url = new URL(item.url);
+        if (url.protocol !== "https:" || unique.has(url.href)) continue;
+        unique.set(url.href, { ...item, url: url.href });
+      } catch { /* Ignore malformed marketplace results. */ }
+    }
+  }
+  return {
+    results: [...unique.values()].slice(0, 24),
+    keywordIdeas,
+    marketplaceCoverage,
+  };
 }
 
 function buildFreeReport(input: {
   query: string; marketplaceName: string; category: string; currency: string;
   budget: number | null; unitCost: number | null; targetMargin: number | null;
-}, results: SearchResult[]): string {
+}, research: {
+  results: SearchResult[];
+  keywordIdeas: string[];
+  marketplaceCoverage: MarketplaceCoverage[];
+}): string {
+  const { results, keywordIdeas, marketplaceCoverage } = research;
+  const engines = new Set(results.map((item) => item.engine.split(" · ")[0]));
   const lines = [
     "# ProfitLens Ürün Fırsat Raporu",
     "",
     "## Yönetici özeti",
     results.length
-      ? "Ücretsiz, herkese açık arama kaynaklarından " + results.length + " bağlantı toplandı. Bu rapor bir ön elemedir; satış adedi veya kesin talep ölçümü değildir."
+      ? "Ücretsiz açık web kaynaklarından " + results.length + " farklı bağlantı toplandı. " + keywordIdeas.length + " ilişkili arama fikri ve " + marketplaceCoverage.filter((item) => item.resultCount > 0).length + "/5 pazaryerinde indekslenmiş sonuç bulundu. Bu bir ön elemedir; satış adedi veya kesin talep ölçümü değildir."
       : "Arama motorları bu isteğe kullanılabilir sonuç döndürmedi. Bu nedenle pazar hakkında doğrulanmış bir sonuç üretilemiyor.",
     "",
     "## Araştırma kapsamı",
     "- Ürün / anahtar kelime: " + input.query,
-    "- Hedef pazar: " + input.marketplaceName,
+    "- Hedef pazaryeri: " + input.marketplaceName,
     "- Kategori: " + (input.category || "Belirtilmedi"),
     "- Rapor para birimi: " + input.currency,
     "- Bütçe: " + (input.budget === null ? "Belirtilmedi" : input.budget + " " + input.currency),
     "- Birim tedarik maliyeti: " + (input.unitCost === null ? "Belirtilmedi" : input.unitCost + " " + input.currency),
     "- Hedef net marj: " + (input.targetMargin === null ? "Belirtilmedi" : input.targetMargin + "%"),
+    "- Çalışan arama motoru sayısı: " + engines.size,
+    "",
+    "## İlgili anahtar kelimeler",
+    keywordIdeas.length
+      ? "Arama motorlarının otomatik tamamlama önerileri. Bunlar arama hacmi veya satın alma niyeti ölçümü değildir:"
+      : "Bu sorgu için otomatik tamamlama önerisi alınamadı.",
+    ...keywordIdeas.map((idea) => "- " + idea),
+    "",
+    "## Çoklu pazaryeri görünümü",
+    "Aşağıdaki sayılar satıcı veya ürün adedi değildir; Bing'in ilgili alan adında indekslediği bağlantı sayısıdır:",
+    ...marketplaceCoverage.map((item) => "- " + item.label + ": " + item.resultCount + " indekslenmiş bağlantı"),
     "",
     "## Ürün ve pazar sinyalleri",
     results.length
@@ -160,7 +252,7 @@ function buildFreeReport(input: {
   lines.push(
     "",
     "## Rakip ve fiyat görünümü",
-    "Bu ücretsiz ilk sürüm arama sonuçlarından rakip bağlantılarını ve görünen metinleri toplar. Sayfaların güncel satış fiyatını, stok durumunu veya satıcı sayısını doğrulamaz. Karşılaştırma için kaynak sayfalarını açıp fiyat, kargo, yorum sayısı ve satıcı koşullarını ayrıca kontrol edin.",
+    "Bu tarama farklı pazaryerlerinde herkese açık listeleme bağlantıları bulmaya çalışır. İndekslenmiş bağlantı sayısı rakip sayısı değildir. Sayfaların güncel satış fiyatını, stok durumunu, satıcı sayısını veya tamamlanmış satışları doğrulamaz. Karşılaştırma için kaynak sayfalarını açıp fiyat, kargo, yorum sayısı ve satıcı koşullarını ayrıca kontrol edin.",
     "",
     "## Birim ekonomi",
     input.unitCost === null
@@ -170,27 +262,30 @@ function buildFreeReport(input: {
     "",
     "## Riskler",
     "- Arama motoru sonuçları eksik, kişiselleştirilmiş veya güncelliğini yitirmiş olabilir.",
+    "- Otomatik tamamlama önerileri arama hacmini veya satın alma niyetini göstermez.",
+    "- İndekslenmiş bağlantı sayısı satıcı, ürün veya satış adedi değildir.",
     "- Yorumlar, sıralamalar ve arama görünürlüğü satış adedini göstermez.",
     "- Bu sürüm özel satıcı paneli verilerine erişmez; stok veya fiyatı gerçek zamanlı garanti etmez.",
-    "- Otomatik sayfa taraması bazı sitelerde engellenebilir; sitelerin kullanım şartlarına uyulmalıdır.",
+    "- Otomatik arama bazı sitelerde engellenebilir; sitelerin kullanım şartlarına uyulmalıdır.",
     "",
     "## Test planı",
     "- İlk 5-10 rakip listelemeyi manuel açıp fiyat, teslimat, yorum ve satıcı koşullarını kaydedin.",
+    "- İlgili anahtar kelimeleri ayrı ayrı arayıp gerçek ürün listelemelerini doğrulayın.",
     "- Tedarik maliyeti ve tüm satış giderlerini ProfitLens hesaplayıcısına girin.",
     "- Küçük adetli bir test satışından dönüşüm ve iade oranını ölçmeden yüksek stok alımı yapmayın.",
     "",
     "## Güven seviyesi",
-    results.length >= 8 ? "Düşük-orta: bağlantı sayısı yeterli bir ön inceleme sağlar; ticari talebi doğrulamaz."
-      : "Düşük: sınırlı arama sonucu bulundu. Karar vermeden önce ek kanıt toplayın.",
+    results.length >= 8 && engines.size >= 2
+      ? "Düşük-orta: birden fazla arama kaynağı ve pazaryeri bağlantısı bulundu; ticari talebi doğrulamaz."
+      : "Düşük: sınırlı veya tek kaynağa dayalı sonuç bulundu. Karar vermeden önce ek kanıt toplayın.",
     "",
     "## Kaynaklar",
     results.length ? "Her bağlantı yukarıdaki bulgu maddesinde listelenmiştir." : "Bu çalışmada doğrulanabilir kaynak bulunamadı.",
     "",
-    "Araştırma modu: ücretsiz açık web araması. Yapay zekâ API'si veya ücretli arama kredisi kullanılmadı."
+    "Araştırma modu: ücretsiz açık web araması ve otomatik tamamlama. Ücretli arama kredisi veya yapay zekâ API'si kullanılmadı."
   );
   return lines.join("\n");
 }
-
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
@@ -305,15 +400,17 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    const results = await freeWebResearch(query, marketplace);
-    const report = buildFreeReport(input, results);
+    const research = await freeWebResearch(query, marketplace);
+    const report = buildFreeReport(input, research);
     return json(200, {
       report,
-      sources: results.map(({ title, url, engine }) => ({ title, url, engine })),
+      sources: research.results.map(({ title, url, engine }) => ({ title, url, engine })),
       metadata: {
         marketplace, currency, generated_at: new Date().toISOString(),
         evidence_mode: "free_public_search", provider: "open-source-compatible-free",
-        search_results: results.length,
+        search_results: research.results.length,
+        keyword_ideas: research.keywordIdeas.length,
+        marketplace_coverage: research.marketplaceCoverage,
       },
     });
   } catch (error) {

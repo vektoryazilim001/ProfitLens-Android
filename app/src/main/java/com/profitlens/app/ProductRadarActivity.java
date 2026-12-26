@@ -38,7 +38,7 @@ public class ProductRadarActivity extends Activity {
         add(root,scroll);setContentView(root);
         add(content,text("ÜRÜN RADARI  /  ÜCRETSİZ WEB ARAŞTIRMASI",10,ACCENT,true));gap(content,5);
         add(content,text("Pazar fırsatını keşfet",25,TEXT,true));gap(content,7);
-        add(content,text("Ürün fikrini gir. ProfitLens ücretsiz açık web aramasıyla kaynak bağlantılarını ve pazar sinyallerini toplasın.",13,MUTED,false));gap(content,16);
+        add(content,text("Ürün fikrini gir. Ücretsiz anahtar kelime önerileri, beş pazaryerinde rakip bağlantıları ve kaynaklı pazar sinyallerini keşfet.",13,MUTED,false));gap(content,16);
 
         LinearLayout form=card();add(content,form);
         add(form,text("Araştırma girdileri",17,TEXT,true));gap(form,10);
