@@ -1,0 +1,33 @@
+# ProfitLens Android release signing
+
+The repository can build a signed Android release APK and Play Store AAB through GitHub Actions. The signing key is intentionally not stored in Git.
+
+## One-time setup
+
+1. Create an upload keystore on a trusted Windows computer. Keep the file in a backed-up, private location and do not commit it:
+   ```powershell
+   keytool -genkeypair -v -keystore profitlens-upload.jks -keyalg RSA -keysize 4096 -validity 10000 -alias profitlens
+   ```
+   Choose and securely record the keystore password, key alias and key password. Losing this keystore can prevent future updates from being signed with the same upload identity.
+2. Convert the keystore to Base64 in PowerShell and copy the result:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\private\profitlens-upload.jks")) | Set-Clipboard
+   ```
+   Replace the example path with the actual private path.
+3. In GitHub, open **Settings → Secrets and variables → Actions** for this repository and add these repository secrets:
+   - `ANDROID_KEYSTORE_BASE64`: the Base64 text copied in step 2
+   - `ANDROID_KEYSTORE_PASSWORD`: keystore password
+   - `ANDROID_KEY_ALIAS`: key alias (for the command above, `profitlens`)
+   - `ANDROID_KEY_PASSWORD`: key password
+4. In **Actions → Android Signed Release → Run workflow**, select the branch containing the release code and run it.
+
+The workflow runs unit tests, then creates both a signed APK and a signed AAB. Download the `profitlens-signed-release` artifact from the successful run.
+
+## Security
+
+- Never paste the keystore, passwords, Base64 keystore data, or private signing material into ChatGPT, issues, commits, or logs.
+- Keep at least two secure backups of the keystore and its passwords.
+- The workflow uses GitHub Actions secrets and a temporary runner file. It does not write signing material into the repository.
+- The app's Supabase publishable key is not a signing secret. Never add a Supabase service-role key to Android.
+- Keep the same `applicationId` and upload keystore for future updates. Increment `versionCode` for each Play Store release.
+- The current app version remains 1.1.0 / versionCode 2; do not treat this as a final public release until real-device authentication, sync and marketplace tests are complete.
