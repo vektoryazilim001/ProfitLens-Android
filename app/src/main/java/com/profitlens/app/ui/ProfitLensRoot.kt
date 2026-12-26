@@ -39,10 +39,11 @@ import com.profitlens.app.NativeSubscription
 import com.profitlens.app.ProfitLensRepository
 import com.profitlens.app.SavedCalculation
 import com.profitlens.app.ui.motion.AmbientLottieLayer
+import com.profitlens.app.ui.theme.ProfitLensSpacing
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
-internal enum class AppTab(val label: String) {
+enum class AppTab(val label: String) {
     DASHBOARD("Genel bakış"),
     CALCULATOR("Hesaplayıcı"),
     RADAR("Ürün Radarı"),
