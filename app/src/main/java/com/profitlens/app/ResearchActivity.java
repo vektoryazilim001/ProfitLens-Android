@@ -208,8 +208,9 @@ public class ResearchActivity extends Activity {
         StringBuilder b=new StringBuilder();
         b.append(report.optString("summary")).append("\n\n");
         b.append("Pazar konumu: ").append(report.optString("market_position","Belirlenemedi")).append("\n");
-        if(!report.isNull("recommended_price"))b.append("Önerilen fiyat: ").append(report.opt("recommended_price")).append("\n");
-        if(!report.isNull("estimated_net_profit"))b.append("Tahmini net katkı: ").append(report.opt("estimated_net_profit")).append("\n");
+        if(!report.isNull("recommended_price"))b.append("Piyasa önerisi: ").append(report.opt("recommended_price")).append("\n");
+        if(!report.isNull("minimum_target_price"))b.append("Hedef marj taban fiyatı: ").append(report.opt("minimum_target_price")).append("\n");
+        if(!report.isNull("estimated_net_profit"))b.append("Mevcut fiyatta tahmini net katkı: ").append(report.opt("estimated_net_profit")).append("\n");
         if(!report.isNull("estimated_net_margin"))b.append("Net marj: ").append(report.opt("estimated_net_margin")).append("%\n");
         b.append("\nKanıt kalitesi: ").append(report.optString("evidence_quality","Belirtilmedi"));
         appendArray(b,"Fırsatlar",report.optJSONArray("opportunities"));
