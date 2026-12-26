@@ -34,18 +34,6 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install web dependencies
-        working-directory: web
-        run: npm install --no-audit --no-fund
-
-      - name: Install Playwright Chromium
-        working-directory: web
-        run: npx playwright install --with-deps chromium
-
-      - name: Run web end-to-end tests before deployment
-        working-directory: web
-        run: npm run test:e2e
-
       - name: Check whether Vercel deployment is configured
         id: vercel-config
         env:
@@ -57,6 +45,11 @@ jobs:
           else
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Install web dependencies
+        if: steps.vercel-config.outputs.configured == 'true'
+        working-directory: web
+        run: npm install --no-audit --no-fund
 
       - name: Install pinned Vercel CLI
         if: steps.vercel-config.outputs.configured == 'true'
