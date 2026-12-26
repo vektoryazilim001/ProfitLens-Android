@@ -157,13 +157,16 @@ public class ResearchActivity extends Activity {
         }).start();
     }
     private void showAnalysisForm(JSONObject product){
+        String currency=product.optString("currency","TRY");
         LinearLayout box=column();box.setPadding(dp(4),dp(4),dp(4),dp(4));
-        EditText cost=dialogField(box,"Alış maliyeti (TRY)",true);
+        EditText currentPrice=dialogField(box,"Mevcut satış fiyatı ("+currency+", isteğe bağlı)",true);
+        EditText cost=dialogField(box,"Alış maliyeti ("+currency+")",true);
         EditText commission=dialogField(box,"Komisyon (%)",true);
-        EditText shipping=dialogField(box,"Kargo gideri (TRY)",true);
-        EditText advertising=dialogField(box,"Reklam gideri (TRY)",true);
+        EditText shipping=dialogField(box,"Kargo gideri ("+currency+")",true);
+        EditText advertising=dialogField(box,"Reklam gideri ("+currency+")",true);
         EditText tax=dialogField(box,"Vergi payı (%)",true);
-        EditText other=dialogField(box,"Diğer giderler (TRY)",true);
+        EditText other=dialogField(box,"Diğer giderler ("+currency+")",true);
+        EditText reserve=dialogField(box,"İade / rezerv payı ("+currency+")",true);
         EditText target=dialogField(box,"Hedef net marj (%)",true);
         EditText competitors=field("Rakip gözlemleri: her satır Pazaryeri | fiyat | https://ürün-linki",false);
         competitors.setSingleLine(false);competitors.setMinLines(3);competitors.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);add(box,competitors);
@@ -171,8 +174,10 @@ public class ResearchActivity extends Activity {
             .setNegativeButton("Vazgeç",null).setPositiveButton("Analizi başlat",(d,w)->{
                 try{
                     JSONObject input=new JSONObject();input.put("product_id",product.optString("id"));
-                    input.put("cost",value(cost));input.put("commission",value(commission));input.put("shipping",value(shipping));
-                    input.put("advertising",value(advertising));input.put("tax",value(tax));input.put("other_costs",value(other));
+                    input.put("current_price",value(currentPrice));input.put("cost",value(cost));
+                    input.put("commission",value(commission));input.put("shipping",value(shipping));
+                    input.put("advertising",value(advertising));input.put("tax",value(tax));
+                    input.put("other_costs",value(other));input.put("reserve",value(reserve));
                     input.put("target_margin",value(target));
                     JSONArray observations=new JSONArray();
                     for(String line:competitors.getText().toString().split("\\r?\\n")){
@@ -182,7 +187,7 @@ public class ResearchActivity extends Activity {
                         if(parts.length==3&&!parts[2].trim().isEmpty())observation.put("url",parts[2].trim());
                         observations.put(observation);
                     }
-                    input.put("competitors",observations);input.put("currency",prefs.getString("currency","TRY"));runAnalysis(input);
+                    input.put("competitors",observations);input.put("currency",currency);runAnalysis(input);
                 }catch(Exception e){showError("Analiz bilgilerini kontrol edin. "+e.getMessage());}
             }).show();
     }
@@ -203,8 +208,9 @@ public class ResearchActivity extends Activity {
         StringBuilder b=new StringBuilder();
         b.append(report.optString("summary")).append("\n\n");
         b.append("Pazar konumu: ").append(report.optString("market_position","Belirlenemedi")).append("\n");
-        if(!report.isNull("recommended_price"))b.append("Önerilen fiyat: ").append(report.opt("recommended_price")).append("\n");
-        if(!report.isNull("estimated_net_profit"))b.append("Tahmini net katkı: ").append(report.opt("estimated_net_profit")).append("\n");
+        if(!report.isNull("recommended_price"))b.append("Piyasa önerisi: ").append(report.opt("recommended_price")).append("\n");
+        if(!report.isNull("minimum_target_price"))b.append("Hedef marj taban fiyatı: ").append(report.opt("minimum_target_price")).append("\n");
+        if(!report.isNull("estimated_net_profit"))b.append("Mevcut fiyatta tahmini net katkı: ").append(report.opt("estimated_net_profit")).append("\n");
         if(!report.isNull("estimated_net_margin"))b.append("Net marj: ").append(report.opt("estimated_net_margin")).append("%\n");
         b.append("\nKanıt kalitesi: ").append(report.optString("evidence_quality","Belirtilmedi"));
         appendArray(b,"Fırsatlar",report.optJSONArray("opportunities"));

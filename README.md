@@ -1,47 +1,67 @@
 # ProfitLens
 
-Android için çevrimdışı satış katkısı hesaplayıcısı. Ürün maliyeti, satış fiyatı, komisyon, kargo, diğer giderler ve satış başına iade payı üzerinden tahmini katkıyı ve hedef katkı marjı için gerekli fiyatı hesaplar.
+ProfitLens, Android ve web üzerinde aynı hesapla kullanılabilen satış katkısı ve kârlılık analiz uygulamasıdır. Ürün maliyeti, satış fiyatı, komisyon, kargo, reklam, vergi, diğer giderler ve iade payı üzerinden tahmini katkıyı ve hedef marj için gerekli satış fiyatını hesaplar.
 
 ## Kullanım
 
-Ürün adını ve tutarları girin. Hesap anlık güncellenir. Hesabı kaydedebilir, kayıtlardan düzenleyebilir veya silebilirsiniz. Ayarlardan dili ve para birimini değiştirebilir, JSON yedeği alabilir, yedeği içe aktarabilir ve CSV dışa aktarabilirsiniz. Para birimi değişikliği kur dönüşümü yapmaz.
+Ürün adını ve tutarları girin. Hesap anlık güncellenir. Hesabı kaydedebilir, düzenleyebilir veya silebilirsiniz. Ayarlardan dili ve para birimini değiştirebilir, JSON yedeği alabilir, yedeği içe aktarabilir ve CSV dışa aktarabilirsiniz. Para birimi değişikliği kur dönüşümü yapmaz.
 
 ## Hesaplama
 
-Katkı = satış fiyatı × (1 − komisyon / 100) − alış maliyeti − kargo − diğer giderler − iade payı.
+Katkı = satış fiyatı × (1 − komisyon / 100 − vergi / 100) − alış maliyeti − kargo − reklam − diğer giderler − iade payı.
 
 Katkı marjı = katkı / satış fiyatı × 100.
 
-Hedef fiyat = (alış maliyeti + kargo + diğer giderler + iade payı) / (1 − komisyon / 100 − hedef marj / 100).
+Hedef fiyat = sabit giderler / (1 − komisyon / 100 − vergi / 100 − hedef marj / 100).
 
-Komisyon ve hedef marj toplamı %100 veya üzerindeyse hedef fiyat gösterilmez. Tutarlar aynı para biriminde ve aynı vergi bazında girilmelidir. Sonuçlar vergi, sabit işletme giderleri ve girilmeyen masrafları içermez. Bu bir muhasebe veya vergi hesaplama aracı değildir.
+Komisyon, vergi ve hedef marj toplamı %100 veya üzerindeyse hedef fiyat gösterilmez. Tutarlar aynı para biriminde ve aynı vergi bazında girilmelidir. Sonuçlar girilmeyen masrafları içermez; bu bir muhasebe veya vergi hesaplama aracı değildir.
 
-## Derleme
+## Android derleme
 
-Android Studio, JDK 17, Android SDK Platform 36 ve Android SDK Build Tools 36 gereklidir. Proje Gradle 8.11.1 ve Android Gradle Plugin 8.10.1 kullanır. Android Studio'da bu klasörü açıp Gradle eşitlemesini tamamlayın. Gradle başlatma dosyaları mevcutsa Windows'ta `gradlew.bat :app:assembleDebug` ile test APK'sı ve `gradlew.bat :app:bundleRelease` ile imzasız yayın paketi oluşturulabilir.
+Android Studio, JDK 17, Android SDK Platform 36 ve Android SDK Build Tools 36 gereklidir. Proje Gradle 8.11.1 ve Android Gradle Plugin 8.10.1 kullanır. Android Studio'da bu klasörü açıp Gradle eşitlemesini tamamlayın.
 
-Google Play için Android Studio içinden Build → Generate Signed Bundle / APK → Android App Bundle seçin. Kendi yükleme anahtarınızı oluşturup saklayın. Yayın kimliği olarak kullanılan `com.profitlens.app` örnektir. İlk yüklemeden önce benzersiz uygulama kimliğinizi seçin. Yayınlandıktan sonra uygulama kimliği değiştirilemez.
+Windows test APK'sı:
+```powershell
+.\gradlew.bat :app:assembleDebug
+```
 
-Test APK'sı geliştirme amaçlı imzalanmıştır. Google Play'e yüklenmez. İmzasız AAB dosyası yayıncıya ait yükleme anahtarıyla imzalanmalıdır. Android Studio'da kaynak projeden imzalı AAB üretmek en kolay yoldur. Test APK'sı ile yayın sürümünün imzaları farklı olacağı için geçişte yedek alıp test uygulamasını kaldırmak gerekebilir.
+İmzalı yayın APK'sı ve Google Play AAB dosyası için GitHub Actions iş akışı hazırlandı. Bu iş akışı, PR #3 → PR #2 → PR #1 zinciri birleştirilip `main` dalına ulaştıktan sonra Actions bölümünde görünür. Yükleme anahtarı ve GitHub Actions secret'ları bir defa tanımlanmalıdır. Ayrıntılar: [docs/release-signing.md](docs/release-signing.md).
 
-## Yayın öncesi
+Uygulama kimliği `com.profitlens.app`, mevcut sürüm `1.1.0` / `versionCode 2` olarak korunur. Gelecek sürümlerde uygulama kimliği ve imzalama anahtarı değiştirilmemelidir; her mağaza sürümünde versionCode artırılmalıdır.
 
-- Gerçek cihazda hesap, düzenleme, silme, yedekleme ve dil değişimini deneyin.
-- Play Console'da uygulama açıklaması, ekran görüntüleri, içerik derecelendirmesi, veri güvenliği beyanı ve gizlilik politikası alanlarını tamamlayın.
-- Yayıncı ve destek iletişim bilgilerinizi ekleyin. Taslak gizlilik metnini gerçek uygulama davranışına ve yayıncı bilgilerinize göre tamamlayıp herkese açık bir adreste yayınlayın.
-- Hesap türünüze bağlı test koşullarını Play Console'dan kontrol edin. Google Play incelemesi ayrıca yapılır.
+## Hesap ve veri kullanımı
 
-## Veri kullanımı
+Uygulama açılışta ProfitLens hesabıyla giriş ister. Web ve Android aynı Supabase Auth projesini kullanır. Android oturum anahtarları Android Keystore ile şifrelenir. Her hesabın yerel kayıtları cihazda ayrı alanda tutulur; hesap değiştirildiğinde başka kullanıcının kayıtları gösterilmez veya eşitlenmez. Girişten sonra hesaplama kayıtları yerel olarak saklanır ve aynı hesaba bağlı web/Android cihazları arasında bulutla eşitlenir. İnternet kesilse de daha önce indirilmiş yerel kayıtlar kullanılabilir.
 
-Uygulama kendi sunucusuna bağlanmaz. Hesaplar uygulamanın yerel depolamasında tutulur. Kullanıcı isterse Android dosya seçicisiyle yedeği seçtiği sağlayıcıya kaydeder. Uygulamanın kaldırılması yerel kayıtları siler.
+## Web yayını
 
-## Backend integration (in progress)
+Canlı web adresi: [profitlens-web-public.vercel.app](https://profitlens-web-public.vercel.app). GitHub Actions üzerinden onay kapılı Vercel dağıtım iş akışı hazırlandı; Vercel token ve GitHub `production` ortamı onaylayıcısı tanımlandıktan, PR #3 → PR #2 → PR #1 zinciri `main` dalına ulaştıktan sonra web değişiklikleri otomatik yayınlanabilir. Ayrıntılar: [docs/vercel-deploy.md](docs/vercel-deploy.md).
 
-The dedicated ProfitLens Supabase project now contains the marketplace monitoring schema with Row Level Security enabled. An authenticated Edge Function named `profitlens-products` has been deployed for listing, adding and deleting tracked product URLs. See `docs-integration.md` and `supabase/functions/profitlens-products/README.md` for the exact contract and current integration boundary.
+## Backend durumu
 
-The Android app has not yet been connected to Supabase. Local calculation records remain on-device and the app remains usable offline. Do not add service-role credentials to the Android project.
+Supabase projesi `viiyfnexmxdacoywwedc` aktif. Üretim veritabanına aşağıdaki eklemeler uygulandı:
+- RLS/ayrıcalık sertleştirmesi ve `rls_auto_enable()` fonksiyonunun API rollerinden çağrılmasının engellenmesi.
+- Hesaplama senkronizasyonu için `calculation_records.deleted_at` tombstone alanı.
+- Trendyol bağlantı kimlik bilgilerinin sunucu tarafında şifreli saklanması için `marketplace_connections`.
+- Kullanıcıya özel AI raporları ve rakip fiyat gözlemleri için tablolar ve RLS politikaları.
 
+Aktif Edge Functions:
+- `profitlens-products`: desteklenen pazaryerlerinden ürün bağlantısı ekleme, listeleme ve silme.
+- `profitlens-ai-research`: kullanıcının sağladığı ürün ve rakip gözlemlerini AI ile analiz etme.
+- `profitlens-trendyol`: Trendyol satıcı hesabı bağlantısı, ürün ve sipariş verisi alma.
 
-## Optional cloud sync integration
+**Sunucu yapılandırması tamamlanması gerekenler:**
+- AI raporları için Supabase Edge Function secret `OPENAI_API_KEY` gerekir. İsteğe bağlı `OPENAI_MODEL` varsayılanı `gpt-6-luna` şeklindedir.
+- Trendyol API anahtarı ve parolası sunucu tarafında AES-GCM ile şifrelenir. Bunun için 32 baytlık Base64 anahtarın `TRENDYOL_CREDENTIALS_ENCRYPTION_KEY` adıyla Edge Function secret olarak tanımlanması gerekir.
+- Google ile giriş akışı uygulamada hazırdır; Supabase Auth içindeki Google sağlayıcısının OAuth Client ID ve Client Secret bilgileri ayrıca yapılandırılmalıdır.
+- Supabase Auth URL Configuration içinde web adresi `https://profitlens-web-public.vercel.app` ve Android geri dönüş adresleri `profitlens://auth/callback`, `profitlens://auth/reset` izinli yönlendirmeler olarak korunmalıdır. Web için `https://profitlens-web-public.vercel.app/**` de eklenmelidir.
 
-ProfitLens now includes an optional Supabase email/password sign-in and manual calculator-record sync flow. Local calculations remain available offline. Session tokens are encrypted with Android Keystore. See `docs-integration.md` and `play/privacy-policy.html` for the implementation boundary and privacy disclosure.
+AI araştırması şu an kullanıcının eklediği ürün bağlamı ve manuel rakip fiyat gözlemlerini analiz eder; günlük otomatik pazaryeri taraması henüz etkin değildir. Pazaryeri taraması için resmi API erişimi, zamanlayıcı ve ilgili sağlayıcı izinleri ayrıca tamamlanmalıdır.
+
+## Yayın öncesi kontrol
+
+- Gerçek Android cihazda kayıt, e-posta doğrulama, giriş, Google OAuth ve şifre sıfırlamayı deneyin.
+- İki farklı hesapla yerel kayıt ayrımını ve bulut senkronizasyonunu doğrulayın.
+- Trendyol API bilgileri ve AI API anahtarı tanımlandıktan sonra bağlantı/rapor testlerini çalıştırın.
+- Supabase Auth leaked-password protection ayarı şu anda kapalı; yayına çıkmadan önce Dashboard'dan etkinleştirilmelidir.
+- Play Console'da açıklama, ekran görüntüleri, içerik derecelendirmesi, veri güvenliği beyanı ve gizlilik politikası alanlarını tamamlayın.
