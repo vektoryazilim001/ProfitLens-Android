@@ -28,6 +28,7 @@
   </script>
   <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./legend-additions.css" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
@@ -148,6 +149,7 @@
   </script>
   <script src="https://unpkg.com/@lottiefiles/lottie-player@2.0.12/dist/lottie-player.js" defer></script>
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./radar-ui-patch.js"></script>
   <script>
     window.addEventListener("error", (event) => {
       if (event.target instanceof HTMLScriptElement && event.target.type === "module") {
