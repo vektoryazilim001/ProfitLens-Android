@@ -8,6 +8,7 @@ on:
       - feature/reliable-cloud-sync
       - feature/profitlens-web-dashboard
       - feat/android-native-auth-experience
+      - feat/radar-v2-and-ui-polish
   pull_request:
     branches:
       - main
