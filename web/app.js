@@ -4,6 +4,7 @@ import { calculateProfit, getMarketplacePreset } from "./calculator.js";
 import { mergeCalculationRecords } from "./record-sync.js";
 
 const $ = (id) => document.getElementById(id);
+const setText = (id, value) => { const el = $(id); if (el) el.textContent = value; };
 initializeProfitLensTheme();
 const authReturnContext=window.__profitlensAuthReturn||{};
 const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
@@ -35,7 +36,7 @@ const recordFromForm = () => ({
 const toast = (message) => {const el=$("toast");el.textContent=message;el.classList.add("show");setTimeout(()=>el.classList.remove("show"),2600);};
 const setMessage = (id,message,error=false) => {const el=$(id);if(!el)return;el.textContent=message;el.classList.toggle("error",Boolean(error));};
 const withTimeout = (promise,ms,message) => new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error(message)),ms);Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value);},error=>{clearTimeout(timer);reject(error);});});
-const setSyncLabel = (message,ok=true) => { $("sync-label").textContent=message;document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
+const setSyncLabel = (message,ok=true) => { setText("sync-label", message);document.querySelector(".sync-dot").style.background=ok?"#45d6a4":"#e7b66d"; };
 
 function radarSectionLines(report, heading){
   const lines=String(report||"").split(/\r?\n/);
@@ -55,7 +56,7 @@ function renderRadarListings(data){
   const sources=Array.isArray(data?.sources)?data.sources:[];
   const listings=sources.filter(source=>{try{return new URL(source.url).protocol==="https:";}catch{return false;}});
   const prices=listings.filter(source=>Number(source.price)>0&&String(source.currency||"TRY").toUpperCase()==="TRY").map(source=>Number(source.price)).sort((a,b)=>a-b);
-  $("radar-listing-count").textContent=listings.length+" doğrulanmış ürün bağlantısı";
+  setText("radar-listing-count", listings.length+" doğrulanmış ürün bağlantısı");
   const range=$("radar-price-range");range.replaceChildren();
   if(prices.length){
     const median=prices.length%2?prices[(prices.length-1)/2]:(prices[prices.length/2-1]+prices[prices.length/2])/2;
@@ -116,31 +117,31 @@ function renderRadarExecutive(data, inputs){
   const hasSale=Number.isFinite(sale)&&sale>0;
   const hasExtras=Number.isFinite(extras)&&extras>=0;
   const decision=resultCount===0?"Eşleşme bulunamadı":resultCount<3?"Sınırlı ürün verisi":"Ürünler karşılaştırılabilir";
-  $("radar-decision-title").textContent=decision;
-  $("radar-decision-copy").textContent=resultCount===0
+  setText("radar-decision-title", decision);
+  setText("radar-decision-copy", resultCount===0
     ?"Ürün adı/modeliyle eşleşen pazaryeri ürün sayfası bulunamadı. Bu sonuçla alım kararı vermeyin."
     :resultCount<3
       ?"Az sayıda ürün sayfası eşleşti. Satıcı, fiyat ve ürün varyantını manuel doğrulayın."
-      :"Ürün detay sayfaları eşleşti. Bu, satış hacmi veya talep kanıtı değildir.";
-  $("radar-confidence").textContent=resultCount===0?"Kanıt yok":verifiedCount===0?"Listeleme eşleşti · sayfa verisi yok":verifiedCount+" sayfa verisi doğrulandı";
-  $("radar-buy-value").textContent=hasBuy?radarMoney(buy):"Girilmedi";
-  $("radar-buy-note").textContent=hasBuy?"Kullanıcının girdiği birim alış maliyeti":"Birim tedarik maliyeti gerekli";
-  $("radar-sale-value").textContent=hasSale?radarMoney(sale):"Doğrulanmadı";
-  $("radar-sale-note").textContent=Number.isFinite(userSale)&&userSale>0
+      :"Ürün detay sayfaları eşleşti. Bu, satış hacmi veya talep kanıtı değildir.");
+  setText("radar-confidence", resultCount===0?"Kanıt yok":verifiedCount===0?"Listeleme eşleşti · sayfa verisi yok":verifiedCount+" sayfa verisi doğrulandı");
+  setText("radar-buy-value", hasBuy?radarMoney(buy):"Girilmedi");
+  setText("radar-buy-note", hasBuy?"Kullanıcının girdiği birim alış maliyeti":"Birim tedarik maliyeti gerekli");
+  setText("radar-sale-value", hasSale?radarMoney(sale):"Doğrulanmadı");
+  setText("radar-sale-note", Number.isFinite(userSale)&&userSale>0
     ?"Kullanıcının girdiği satış varsayımı"
     :observedSale!==null?sourcePrices.length+" ürün sayfasından okunan listeleme fiyatı"
-    :"Erişilebilen sayfalardan fiyat okunamadı";
+    :"Erişilebilen sayfalardan fiyat okunamadı");
   if(hasBuy&&hasSale){
     const spread=sale-buy-(hasExtras?extras:0);
-    $("radar-profit-label").textContent=hasExtras?"Tahmini birim katkı":"Alış-satış farkı";
-    $("radar-profit-value").textContent=radarMoney(spread);
-    $("radar-profit-note").textContent=hasExtras
+    setText("radar-profit-label", hasExtras?"Tahmini birim katkı":"Alış-satış farkı");
+    setText("radar-profit-value", radarMoney(spread));
+    setText("radar-profit-note", hasExtras
       ?"Girilen ek giderler düşüldü; eksik komisyon/vergi varsa sonuç değişir."
-      :"Ek giderler düşülmedi. Bu değer net kâr değildir.";
+      :"Ek giderler düşülmedi. Bu değer net kâr değildir.");
   }else{
-    $("radar-profit-label").textContent="Tahmini kazanç";
-    $("radar-profit-value").textContent="Hesaplanamıyor";
-    $("radar-profit-note").textContent="Alış maliyeti ve satış fiyatı gerekli";
+    setText("radar-profit-label", "Tahmini kazanç");
+    setText("radar-profit-value", "Hesaplanamıyor");
+    setText("radar-profit-note", "Alış maliyeti ve satış fiyatı gerekli");
   }
   const risks=[];
   if(resultCount===0)risks.push("Ürün kimliğiyle eşleşen ürün sayfası bulunamadı; marka/model yazımını kontrol edin.");
@@ -150,10 +151,10 @@ function renderRadarExecutive(data, inputs){
   if(hasBuy&&hasSale&&!hasExtras)risks.push("Ek giderler düşülmedi. Gösterilen fark net kâr değildir.");
   if(resultCount>0)risks.push("Listeleme fiyatı satış adedi veya gerçek talep ölçümü değildir.");
   for(const risk of reportRisks){if(risks.length>=4)break;if(!risks.includes(risk))risks.push(risk);}
-  $("radar-risk-level").textContent=resultCount===0||!hasBuy||!hasSale?"Yüksek belirsizlik":resultCount<3?"Orta-yüksek belirsizlik":"Ek doğrulama gerekli";
+  setText("radar-risk-level", resultCount===0||!hasBuy||!hasSale?"Yüksek belirsizlik":resultCount<3?"Orta-yüksek belirsizlik":"Ek doğrulama gerekli");
   const riskList=$("radar-risk-list");riskList.replaceChildren();
   risks.slice(0,4).forEach(risk=>{const li=document.createElement("li");li.textContent=risk;riskList.append(li);});
-  $("radar-keyword-count").textContent=keywords.length?keywords.length+" öneri":"Öneri bulunamadı";
+  setText("radar-keyword-count", keywords.length?keywords.length+" öneri":"Öneri bulunamadı");
   const keywordWrap=$("radar-keywords");keywordWrap.replaceChildren();
   keywords.slice(0,5).forEach(keyword=>{const chip=document.createElement("span");chip.className="radar-keyword-chip";chip.textContent=keyword;keywordWrap.append(chip);});
   const marketplaceWrap=$("radar-marketplaces");marketplaceWrap.replaceChildren();
@@ -184,7 +185,7 @@ function showPage(page){
   $("page-"+page).classList.remove("hidden");
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
   const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"],plans:["PROFITLENS / ABONELİK","Planlar ve hesap güvenliği"]};
-  $("page-kicker").textContent=labels[page][0];$("page-title").textContent=labels[page][1];
+  setText("page-kicker", labels[page][0]);setText("page-title", labels[page][1]);
   if(page==="records")renderRecords();
   if(page==="plans")void loadSubscription();
 }
@@ -225,8 +226,8 @@ async function showApp(user){
   if(!$("app-view"))return;
   $("auth-view").classList.add("hidden");
   $("auth-return-view").classList.add("hidden");
-  $("user-email").textContent=user.email||"ProfitLens hesabı";
-  $("user-avatar").textContent=(user.email||"P").slice(0,1).toUpperCase();
+  setText("user-email", user.email||"ProfitLens hesabı");
+  setText("user-avatar", (user.email||"P").slice(0,1).toUpperCase());
   showPage(state.page);
   calculate();
   void loadRecords();
@@ -295,9 +296,9 @@ async function uploadRecords(records,showToast=true){
 }
 function renderDashboard(){
   const list=state.records;
-  $("metric-count").textContent=list.length;
-  $("metric-margin").textContent=list.length?(list.reduce((sum,r)=>sum+margin(r),0)/list.length).toFixed(1).replace(".",",")+"%":"—";
-  $("metric-profitable").textContent=list.filter(r=>profit(r)>0).length;
+  setText("metric-count", list.length);
+  setText("metric-margin", list.length?(list.reduce((sum,r)=>sum+margin(r),0)/list.length).toFixed(1).replace(".",",")+"%":"—");
+  setText("metric-profitable", list.filter(r=>profit(r)>0).length);
   const recent=list.slice(0,5);
   $("recent-records").innerHTML=recent.length?recent.map(r=>`<div class="recent-item"><div><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")} · ${escapeHtml(r.currency||"TRY")}</small></div><div class="recent-profit ${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency||"TRY")}</div><div class="recent-margin">${margin(r).toFixed(1).replace(".",",")}%</div></div>`).join(""):'<div class="empty-state">Henüz kayıtlı hesap yok. İlk hesabını oluştur.</div>';
 }
@@ -331,16 +332,16 @@ function calculate(){
   const profitElement=$("result-profit");profitElement.classList.add("is-updating");profitElement.textContent=money(result.unitContribution,r.currency);requestAnimationFrame(()=>profitElement.classList.remove("is-updating"));
   $("result-profit").classList.toggle("positive",result.unitContribution>=0);
   $("result-profit").classList.toggle("negative",result.unitContribution<0);
-  $("result-margin").textContent="Net marj "+result.marginPercent.toFixed(1).replace(".",",")+"%";
-  $("result-gross").textContent=money(result.grossProfit,r.currency);
-  $("result-expenses").textContent=money(result.totalExpenses,r.currency);
-  $("result-break-even").textContent=result.breakEvenPrice===null?"Hesaplanamıyor":money(result.breakEvenPrice,r.currency);
-  $("result-target").textContent=result.targetPrice===null?"Hesaplanamıyor":money(result.targetPrice,r.currency);
-  $("result-total-profit").textContent=money(result.totalContribution,r.currency);
+  setText("result-margin", "Net marj "+result.marginPercent.toFixed(1).replace(".",",")+"%");
+  setText("result-gross", money(result.grossProfit,r.currency));
+  setText("result-expenses", money(result.totalExpenses,r.currency));
+  setText("result-break-even", result.breakEvenPrice===null?"Hesaplanamıyor":money(result.breakEvenPrice,r.currency));
+  setText("result-target", result.targetPrice===null?"Hesaplanamıyor":money(result.targetPrice,r.currency));
+  setText("result-total-profit", money(result.totalContribution,r.currency));
   const parts=[r.cost,result.commission+result.taxShare,r.shipping,r.advertising+r.extra+result.returnReserve];
   const total=parts.reduce((sum,value)=>sum+value,0)||1;
   ["bar-cost","bar-fee","bar-shipping","bar-other"].forEach((id,index)=>$(id).style.width=(parts[index]/total*100)+"%");
-  $("breakdown-total").textContent=money(result.unitExpenses,r.currency);
+  setText("breakdown-total", money(result.unitExpenses,r.currency));
 }
 function editRecord(id){
   const r=state.records.find(x=>x.id===id);if(!r)return;
@@ -352,7 +353,7 @@ function editRecord(id){
   $("vat-rate").value=Number(r.vatRate??0);
   $("quantity").value=Math.max(1,Math.floor(Number(r.quantity)||1));
   $("marketplace-template").value=r.marketplace||"";
-  $("calc-message").textContent="Kayıt düzenleniyor. Kaydettiğinizde diğer cihazlarla eşitlenir.";
+  setText("calc-message", "Kayıt düzenleniyor. Kaydettiğinizde diğer cihazlarla eşitlenir.");
   calculate();
 }
 async function saveCalculation(event){
@@ -368,7 +369,7 @@ async function saveCalculation(event){
   const ok=await uploadRecords([r]);
   setMessage("calc-message",ok?"Hesap kaydedildi ve bulutla eşitlendi.":"Hesap yerel olarak saklandı; bulut eşitlemesi bekliyor.",!ok);
   showPage("records");
-  const success=$("record-save-success");if(success){success.classList.remove("hidden");$("record-save-success-copy").textContent=ok?"Bulut hesabınızla eşitlendi.":"Cihazda saklandı; bulut eşitlemesi bekliyor.";const player=$("save-success-lottie");if(player){player.loop=false;player.stop?.();player.play?.();}window.profitLensTheme?.syncMotion?.();}
+  const success=$("record-save-success");if(success){success.classList.remove("hidden");setText("record-save-success-copy", ok?"Bulut hesabınızla eşitlendi.":"Cihazda saklandı; bulut eşitlemesi bekliyor.");const player=$("save-success-lottie");if(player){player.loop=false;player.stop?.();player.play?.();}window.profitLensTheme?.syncMotion?.();}
 }
 function exportCsv(){
   if(!state.records.length){toast("Dışa aktarılacak kayıt yok.");return;}
@@ -387,7 +388,7 @@ function clearCalculator(){
   $("vat-rate").value=20;
   $("quantity").value=1;
   $("marketplace-template").value="";
-  $("calc-message").textContent="";
+  setText("calc-message", "");
   calculate();
 }
 async function handleAuth(mode,email,password){
@@ -440,7 +441,7 @@ $("auth-form").addEventListener("submit",async e=>{
   await handleAuth(mode,email,password);
 });
 $("forgot-password").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce e-posta adresinizi yazın.",true);$("email").focus();return;}const button=$("forgot-password");button.disabled=true;try{const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:`${window.location.origin}/?auth_return=1&flow=reset`});setMessage("auth-message",error?error.message:"Şifre sıfırlama bağlantısı gönderildi. E-posta kutunuzu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Şifre sıfırlama isteği gönderilemedi.",true);}finally{button.disabled=false;}});
-$("toggle-password").addEventListener("click",()=>{const field=$("password"),visible=field.type==="password";field.type=visible?"text":"password";$("toggle-password").textContent=visible?"Gizle":"Göster";$("toggle-password").setAttribute("aria-pressed",String(visible));$("toggle-password").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
+$("toggle-password").addEventListener("click",()=>{const field=$("password"),visible=field.type==="password";field.type=visible?"text":"password";setText("toggle-password", visible?"Gizle":"Göster");$("toggle-password").setAttribute("aria-pressed",String(visible));$("toggle-password").setAttribute("aria-label",visible?"Şifreyi gizle":"Şifreyi göster");});
 $("resend-confirmation").addEventListener("click",async()=>{const email=$("email").value.trim().toLowerCase();if(!email){setMessage("auth-message","Önce kayıt olduğunuz e-posta adresini yazın.",true);return;}const button=$("resend-confirmation");button.disabled=true;try{const {error}=await supabase.auth.resend({type:"signup",email,options:{emailRedirectTo:`${window.location.origin}/?auth_return=1&flow=verify`}});setMessage("auth-message",error?error.message:"Doğrulama e-postası yeniden gönderildi. Gelen kutusu ve spam klasörünüzü kontrol edin.",!!error);}catch(error){setMessage("auth-message",error.message||"Doğrulama e-postası gönderilemedi.",true);}finally{button.disabled=false;}});
 
 $("return-reset-form").addEventListener("submit",async event=>{
@@ -455,7 +456,7 @@ $("return-reset-form").addEventListener("submit",async event=>{
   }catch(error){showAuthReturn("reset",error?.message||"Şifre güncellenemedi. Yeni bir bağlantı isteyip tekrar deneyin.");}
   finally{button.disabled=false;button.innerHTML='Şifremi güncelle <span>→</span>';}
 });
-$("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");$("auth-heading").textContent="Şifreniz güncellendi";setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
+$("reset-form").addEventListener("submit",async event=>{event.preventDefault();const password=$("new-password").value;if(password.length<8){setMessage("auth-message","Yeni şifre en az 8 karakter olmalı.",true);return;}const button=$("reset-form").querySelector("button");button.disabled=true;try{const {error}=await supabase.auth.updateUser({password});if(error)throw error;state.recoveryMode=false;$("reset-panel").classList.add("hidden");$("auth-form").classList.remove("hidden");document.querySelector(".auth-tabs").classList.remove("hidden");$("forgot-password").classList.remove("hidden");setText("auth-heading", "Şifreniz güncellendi");setMessage("auth-message","Yeni şifreniz kaydedildi. Şimdi giriş yapabilirsiniz.");$("password").value="";}catch(error){setMessage("auth-message",error.message||"Şifre güncellenemedi.",true);}finally{button.disabled=false;}});
 function configureStoreListing(){
   const links=[$("google-play-cta"),$("google-play-sidebar-cta")].filter(Boolean);
   const statuses=[$("play-store-status"),$("play-store-sidebar-status")].filter(Boolean);
@@ -502,7 +503,7 @@ function configurePaddleCheckout(){
 }
 function setRadarState(mode){
   const card=$("radar-state-card");if(!card)return;const loading=mode==="loading";card.classList.toggle("is-loading",loading);card.classList.toggle("hidden",mode==="complete");
-  $("radar-state-title").textContent=loading?"Pazar Verileri Taranıyor…":"Pazar Analizi Bekleniyor";$("radar-state-description").textContent=loading?"Açık web kaynakları ve ürün sayfaları taranıyor.":"Soldan ürün bilgilerini girip taramayı başlatın.";
+  setText("radar-state-title", loading?"Pazar Verileri Taranıyor…":"Pazar Analizi Bekleniyor");setText("radar-state-description", loading?"Açık web kaynakları ve ürün sayfaları taranıyor.":"Soldan ürün bilgilerini girip taramayı başlatın.");
   const indicator=card.querySelector(".radar-state-indicator");if(indicator)indicator.innerHTML=loading?"<i></i> TARAMA AKTİF":"<i></i> HAZIR";
 }
 function bindWorkspaceEvents(){
@@ -528,14 +529,14 @@ $("radar-form").addEventListener("submit",async event=>{
     const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Araştırma zaman aşımına uğradı. Tekrar deneyin.");
     if(error)throw error;
     if(!data?.report)throw new Error(data?.error||"Araştırma raporu oluşturulamadı.");
-    $("radar-report").textContent=data.report;
+    setText("radar-report", data.report);
     renderRadarExecutive(data,{
       unitCost:payload.unit_cost,
       salePrice:$( "radar-sale-price" ).value.trim()===""?null:Number($( "radar-sale-price" ).value),
       otherCosts:$( "radar-other-costs" ).value.trim()===""?null:Number($( "radar-other-costs" ).value)
     });
     renderRadarListings(data);
-    $("radar-generated").textContent=data.metadata?.generated_at?new Date(data.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor";
+    setText("radar-generated", data.metadata?.generated_at?new Date(data.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor");
     const list=$("radar-sources");list.replaceChildren();
     (data.sources||[]).forEach(source=>{
       try{const url=new URL(source.url);if(url.protocol!=="https:")return;const a=document.createElement("a");a.href=url.toString();a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||url.hostname;list.append(a);}catch{}
@@ -585,7 +586,7 @@ supabase.auth.onAuthStateChange((event,session)=>{
   else if(event==="PASSWORD_RECOVERY"){
     state.recoveryMode=true;
     if(isAuthReturnPage){showAuthReturn("reset");}
-    else{showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");$("auth-heading").textContent="Yeni şifrenizi belirleyin";$("auth-subheading").textContent="Güvenliğiniz için yeni bir şifre oluşturun.";}
+    else{showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");setText("auth-heading", "Yeni şifrenizi belirleyin");setText("auth-subheading", "Güvenliğiniz için yeni bir şifre oluşturun.");}
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
     if(isAuthReturnPage){if(isPasswordReturn)showAuthReturn("reset");else showAuthReturn("success");}
