@@ -488,3 +488,20 @@ html:not([data-auth-return="reset"]) #auth-return-view .return-card:has(.return-
 .radar-price-stat strong{font:800 18px var(--display);overflow-wrap:anywhere;color:var(--text);}
 .radar-apply-price{margin:4px 0 16px;width:100%;}
 @media(max-width:560px){.radar-price-summary{grid-template-columns:1fr;}.radar-tabs{flex-direction:column;}}
+
+
+.radar-profit-decision{display:grid;gap:14px;margin:0 0 18px;padding:20px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--purple) 13%,var(--panel)),var(--panel))}
+.radar-verdict{display:inline-flex;justify-self:start;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:900}
+.radar-verdict.profitable{background:color-mix(in srgb,var(--green) 16%,var(--panel));color:var(--green)}
+.radar-verdict.low-margin{background:color-mix(in srgb,var(--uyari-renk) 17%,var(--panel));color:var(--uyari-renk)}
+.radar-verdict.loss-risk{background:color-mix(in srgb,var(--hata-renk) 15%,var(--panel));color:var(--hata-renk)}
+.radar-verdict.unknown{background:var(--panel2);color:var(--muted)}
+.radar-profit-decision p{margin:0;color:var(--text);line-height:1.65}
+.radar-decision-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.radar-decision-stats>div{display:grid;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.radar-decision-stats span{font-size:10px;color:var(--muted)}.radar-decision-stats strong{font-size:16px;color:var(--text)}
+.radar-market-badge{display:inline-flex;padding:5px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:10px;font-weight:800}
+.radar-listing-heading{align-items:center;flex-wrap:wrap}.radar-listing-heading strong{min-width:0;flex:1;color:var(--text);font-size:12px}
+.radar-listing-link{display:inline-flex;padding:7px 10px;border:1px solid var(--line);border-radius:8px;color:var(--vurgu-renk);text-decoration:none;font-size:11px;font-weight:800}
+.radar-listing small{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:560px){.radar-decision-stats{grid-template-columns:1fr}.radar-listing-details{align-items:center;flex-wrap:wrap}}
