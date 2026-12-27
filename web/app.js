@@ -564,21 +564,45 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
   });
   configureStoreListing();
   configurePaddleCheckout();
-  $("delete-account-button")?.addEventListener("click",async()=>{
-    const confirmed=window.confirm("ProfitLens hesabınız ve bu hesaba ait bulut kayıtları kalıcı olarak silinecek. Bu işlem geri alınamaz. Devam etmek istiyor musunuz?");
-    if(!confirmed)return;
-    const button=$("delete-account-button");
-    button.disabled=true;
+  const deleteModal=$("delete-account-modal");
+  const deleteForm=$("delete-account-form");
+  const deleteInput=$("delete-account-confirmation");
+  const deleteSubmit=$("delete-account-submit");
+  const closeDeleteModal=()=>{
+    deleteModal?.classList.add("hidden");
+    if(deleteInput)deleteInput.value="";
+    if(deleteSubmit)deleteSubmit.disabled=true;
+    setMessage("delete-account-feedback","");
+  };
+  $("delete-account-button")?.addEventListener("click",()=>{
+    deleteModal?.classList.remove("hidden");
+    deleteInput?.focus();
+  });
+  $("delete-account-close")?.addEventListener("click",closeDeleteModal);
+  $("delete-account-cancel")?.addEventListener("click",closeDeleteModal);
+  deleteModal?.addEventListener("click",event=>{if(event.target===deleteModal)closeDeleteModal();});
+  deleteInput?.addEventListener("input",()=>{deleteSubmit.disabled=deleteInput.value!=="SIL";});
+  deleteForm?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(deleteInput?.value!=="SIL")return;
+    deleteSubmit.disabled=true;
+    deleteSubmit.textContent="Silme işlemi yürütülüyor…";
+    setMessage("delete-account-feedback","Hesabınız ve ilişkili kayıtlar güvenli şekilde siliniyor.");
     try{
       const {data,error}=await supabase.functions.invoke("profitlens-account-delete",{body:{confirm:true}});
       if(error)throw error;
       if(data?.success!==true)throw new Error(data?.error||"Hesap silme isteği tamamlanamadı.");
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({scope:"local"});
+      state.user=null;state.records=[];state.loadingRecords=false;
+      closeDeleteModal();
       showAuth();
-      setMessage("auth-message","Hesabınız ve ilişkili veriler silindi.");
+      setMessage("auth-message","Hesabınız ve ilişkili veriler kalıcı olarak silindi.");
     }catch(error){
-      setMessage("subscription-status",error?.message||"Hesap silinemedi. Lütfen tekrar deneyin.",true);
-    }finally{button.disabled=false;}
+      setMessage("delete-account-feedback",error?.message||"Hesap silinemedi. Lütfen tekrar deneyin.",true);
+    }finally{
+      deleteSubmit.disabled=deleteInput?.value!=="SIL";
+      deleteSubmit.textContent="Hesabımı kalıcı olarak sil";
+    }
   });
 }
 supabase.auth.onAuthStateChange((event,session)=>{
