@@ -53,55 +53,25 @@ function radarMoney(value){
   return new Intl.NumberFormat("tr-TR",{style:"currency",currency:"TRY",maximumFractionDigits:2}).format(Number(value)||0);
 }
 function renderRadarListings(data){
-  const sources=Array.isArray(data?.sources)?data.sources:[];
-  const listings=sources.filter(source=>{try{return new URL(source.url).protocol==="https:";}catch{return false;}});
-  const prices=listings.filter(source=>Number(source.price)>0&&String(source.currency||"TRY").toUpperCase()==="TRY").map(source=>Number(source.price)).sort((a,b)=>a-b);
-  const summary=data?.marketSummary||{};
-  const median=Number(summary.medianPrice)>0?Number(summary.medianPrice):(prices.length?(prices.length%2?prices[(prices.length-1)/2]:(prices[prices.length/2-1]+prices[prices.length/2])/2):null);
-  const min=Number(summary.minPrice)>0?Number(summary.minPrice):(prices[0]||null);
-  const max=Number(summary.maxPrice)>0?Number(summary.maxPrice):(prices[prices.length-1]||null);
-  setText("radar-listing-count", listings.length+" ürün bağlantısı · "+(Number(summary.sampleCount)||prices.length)+" fiyat örneği");
-  const range=$("radar-price-range");range.replaceChildren();
-  if(min!==null&&median!==null&&max!==null){
-    [["En düşük",min],["Piyasa ortalaması (medyan)",median],["En yüksek",max]].forEach(([label,value])=>{
-      const metric=document.createElement("div");metric.className="radar-price-stat";
-      const caption=document.createElement("span");caption.textContent=label;
-      const amount=document.createElement("strong");amount.textContent=radarMoney(value);
-      metric.append(caption,amount);range.append(metric);
-    });
-    const apply=$("radar-apply-price");
-    if(apply){apply.disabled=false;apply.classList.remove("hidden");apply.dataset.price=String(median);apply.dataset.product=(data?.query||$("radar-query")?.value||"").trim();}
-  }else{
-    const apply=$("radar-apply-price");if(apply){apply.disabled=true;apply.classList.add("hidden");delete apply.dataset.price;}
-    const note=document.createElement("p");note.className="radar-muted";
-    note.textContent="Karşılaştırılabilir TRY fiyatı okunamadı. Fiyat aralığı hesaplanmadı.";
-    range.append(note);
-  }
-  const container=$("radar-listings");container.replaceChildren();
-  if(!listings.length){
-    const empty=document.createElement("p");empty.className="radar-muted";
-    empty.textContent="Ürün kimliğiyle eşleşen, doğrulanabilir ürün sayfası bulunamadı.";
-    container.append(empty);return;
-  }
-  listings.forEach(source=>{
-    const card=document.createElement("article");card.className="radar-listing";
-    const heading=document.createElement("div");heading.className="radar-listing-heading";
-    const market=document.createElement("span");market.textContent=source.marketplace||"Pazaryeri";
-    const link=document.createElement("a");link.href=new URL(source.url).toString();link.target="_blank";
-    link.rel="noopener noreferrer";link.textContent=source.title||"Ürün sayfasını aç";
-    heading.append(market,link);
-    const details=document.createElement("div");details.className="radar-listing-details";
-    const price=document.createElement("strong");price.textContent=Number(source.price)>0?radarMoney(source.price):"Fiyat okunamadı";
-    details.append(price);
-    const facts=[];
-    if(source.availability)facts.push(source.availability);
-    if(Number(source.rating)>0)facts.push("Puan "+source.rating);
-    if(Number(source.review_count)>0)facts.push(Number(source.review_count).toLocaleString("tr-TR")+" yorum/değerlendirme");
-    if(!facts.length)facts.push("Sayfa verisi sınırlı");
-    const fact=document.createElement("span");fact.textContent=facts.join(" · ");details.append(fact);
-    card.append(heading,details);container.append(card);
-  });
+ const sources=(Array.isArray(data?.sources)?data.sources:[]).filter(x=>{try{return new URL(x.url).protocol==="https:";}catch{return false;}}).sort((x,y)=>(Number(x.price)||Number.MAX_SAFE_INTEGER)-(Number(y.price)||Number.MAX_SAFE_INTEGER));
+ const prices=sources.filter(x=>Number(x.price)>0).map(x=>Number(x.price)).sort((x,y)=>x-y),summary=data?.marketSummary||{};
+ const median=Number(summary.medianPrice)>0?Number(summary.medianPrice):(prices.length?prices[Math.floor((prices.length-1)/2)]:null),min=Number(summary.minPrice)>0?Number(summary.minPrice):(prices[0]||null),max=Number(summary.maxPrice)>0?Number(summary.maxPrice):(prices[prices.length-1]||null);
+ setText("radar-listing-count",sources.length+" ilan · "+(Number(summary.sampleCount)||prices.length)+" fiyat örneği");
+ const range=$("radar-price-range");range.replaceChildren();
+ if(min!==null&&median!==null&&max!==null){[["En düşük",min],["Piyasa medyanı",median],["En yüksek",max]].forEach(([label,value])=>{const box=document.createElement("div");box.className="radar-price-stat";const l=document.createElement("span");l.textContent=label;const v=document.createElement("strong");v.textContent=radarMoney(value);box.append(l,v);range.append(box);});
+ const apply=$("radar-apply-price");if(apply){apply.disabled=false;apply.classList.remove("hidden");apply.dataset.price=String(median);apply.dataset.product=(data?.query||$("radar-query")?.value||"").trim();}}
+ else{const apply=$("radar-apply-price");if(apply){apply.disabled=true;apply.classList.add("hidden");}const note=document.createElement("p");note.className="radar-muted";note.textContent="Karşılaştırılabilir TL fiyatı bulunamadı; tahmin üretilmedi.";range.append(note);}
+ const container=$("radar-listings");container.replaceChildren();if(!sources.length){const p=document.createElement("p");p.className="radar-muted";p.textContent="Fiyat içeren güvenilir ilan bulunamadı.";container.append(p);return;}
+ sources.forEach(source=>{const card=document.createElement("article");card.className="radar-listing";const head=document.createElement("div");head.className="radar-listing-heading";const market=document.createElement("span");market.className="radar-market-badge";market.textContent=source.marketplace||"Web sonucu";const title=document.createElement("strong");title.textContent=source.title||"Ürün ilanı";head.append(market,title);const details=document.createElement("div");details.className="radar-listing-details";const price=document.createElement("strong");price.textContent=Number(source.price)>0?radarMoney(source.price):"Fiyat yok";const link=document.createElement("a");link.href=new URL(source.url).href;link.target="_blank";link.rel="noopener noreferrer";link.className="radar-listing-link";link.textContent="İlana Git ↗";details.append(price,link);card.append(head,details);if(source.price_evidence){const small=document.createElement("small");small.textContent="Fiyat kanıtı: "+source.price_evidence;card.append(small);}container.append(card);});
 }
+function renderRadarProfitDecision(decision){
+ const card=$("radar-profit-decision");if(!card)return;card.replaceChildren();
+ const map={profitable:["KÂRLI FIRSAT","profitable"],low_margin:["DÜŞÜK MARJ / DİKKAT","low-margin"],loss_risk:["ZARAR RİSKİ","loss-risk"],insufficient_data:["VERİ YETERSİZ","unknown"]};
+ const [label,kind]=map[decision?.verdict]||map.insufficient_data,badge=document.createElement("span");badge.className="radar-verdict "+kind;badge.textContent=label;
+ const p=document.createElement("p");p.textContent=decision?.message||"Kârlılık kararı üretilemedi.";const stats=document.createElement("div");stats.className="radar-decision-stats";
+ [["Başabaş fiyatı",decision?.breakEvenPrice],["Hedef fiyat",decision?.targetPrice],["Piyasa medyanı",decision?.marketMedian]].forEach(([name,value])=>{const d=document.createElement("div"),s=document.createElement("span"),v=document.createElement("strong");s.textContent=name;v.textContent=Number(value)>0?radarMoney(value):"—";d.append(s,v);stats.append(d);});card.append(badge,p,stats);
+}
+
 function renderRadarExecutive(data, inputs){
   const meta=data?.metadata||{};
   const resultCount=Number(meta.search_results)||0;
@@ -534,51 +504,19 @@ document.querySelectorAll("[data-radar-tab]").forEach(tab=>tab.addEventListener(
   setMessage("radar-message",radarMode==="url"?"Yalnızca desteklenen pazaryerlerinin HTTPS ürün bağlantıları analiz edilir.":"Ürün adıyla tam veya yakın pazar eşleşmesi yapın.");
 }));
 $("radar-form").addEventListener("submit",async event=>{
-  event.preventDefault();
-  if(!state.user){setMessage("radar-message","Araştırma yapmak için giriş yapın.",true);return;}
-  const button=$("radar-submit");
-  const payload=radarMode==="url"
-    ?{mode:"url",url:$("radar-product-url").value.trim()}
-    :{mode:"search",query:$("radar-query").value.trim(),category:$("radar-category").value.trim(),marketplace:$("radar-marketplace").value,matchMode:$("radar-match-mode").value,currency:"TRY"};
-  if(radarMode==="url"){
-    try{const u=new URL(payload.url);if(u.protocol!=="https:")throw new Error();}catch{setMessage("radar-message","Geçerli bir HTTPS ürün bağlantısı girin.",true);return;}
-    if(!payload.url){setMessage("radar-message","Analiz edilecek ürün bağlantısını girin.",true);return;}
-  }else if(!payload.query){setMessage("radar-message","Ürün veya model adını girin.",true);return;}
-  if(radarMode==="search"){
-    for(const [field,id] of [["budget","radar-budget"],["unit_cost","radar-cost"],["target_margin","radar-margin"]]){
-      const value=$(id).value.trim();if(value!=="")payload[field]=Number(value);
-    }
-  }
-  button.disabled=true;button.textContent=radarMode==="url"?"Ürün sayfası inceleniyor…":"Piyasa taranıyor…";
-  $("radar-output-card").classList.add("hidden");setRadarState("loading");
-  setMessage("radar-message",radarMode==="url"?"Ürün sayfasındaki yapılandırılmış bilgiler okunuyor.":"Pazaryerleri çoklu sorgu ve eşleşme filtresiyle taranıyor.");
-  try{
-    const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Radar isteği zaman aşımına uğradı. Tekrar deneyin.");
-    if(error)throw error;
-    let viewData=data;
-    if(radarMode==="url"){
-      const item=data?.analysis;
-      if(!item||item.error)throw new Error(item?.message||data?.message||"Ürün sayfası analiz edilemedi.");
-      const price=Number(item.price)>0?Number(item.price):null;
-      viewData={mode:"url",query:item.title,sources:[{...item,page_verified:item.page_verified}],marketSummary:data.marketSummary||(price?{minPrice:price,medianPrice:price,averagePrice:price,maxPrice:price,sampleCount:1}:null),metadata:{...data.metadata,generated_at:new Date().toISOString()},report:"Ürün bağlantısı analizi\n\n"+item.title+"\n"+item.url+"\n"+(price?radarMoney(price):"Sayfadan fiyat okunamadı.")};
-      if($("radar-query"))$("radar-query").value=item.title||"";
-    }
-    if(!viewData)throw new Error(data?.error||"Radar sonucu alınamadı.");
-    setText("radar-report",viewData.report||"");
-    renderRadarExecutive(viewData,{
-      unitCost:radarMode==="search"&&$("radar-cost").value.trim()!==""?Number($("radar-cost").value):null,
-      salePrice:$("radar-sale-price").value.trim()===""?null:Number($("radar-sale-price").value),
-      otherCosts:$("radar-other-costs").value.trim()===""?null:Number($("radar-other-costs").value)
-    });
-    renderRadarListings(viewData);
-    setText("radar-generated",viewData.metadata?.generated_at?new Date(viewData.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor");
-    const list=$("radar-sources");list.replaceChildren();
-    (viewData.sources||[]).forEach(source=>{try{const url=new URL(source.url);if(url.protocol!=="https:")return;const a=document.createElement("a");a.href=url.toString();a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.title||url.hostname;list.append(a);}catch{}});
-    $("radar-output-card").classList.remove("hidden");
-    setMessage("radar-message",radarMode==="url"?"Ürün sayfası analizi tamamlandı. Okunamayan alanlar tahmin edilmedi.":"Piyasa taraması tamamlandı. Fiyat özeti aykırı değer filtresinden geçen örneklere dayanır.");
-    $("radar-output-card").scrollIntoView({behavior:"smooth",block:"start"});setRadarState("complete");
-  }catch(error){setRadarState("idle");setMessage("radar-message",error?.message||"Araştırma şu anda tamamlanamadı.",true);}
-  finally{button.disabled=false;button.innerHTML='Pazarı araştır <span>→</span>';}
+ event.preventDefault();if(!state.user){setMessage("radar-message","Araştırma yapmak için giriş yapın.",true);return;}
+ const raw=$("radar-query").value.trim(),isUrl=/^https?:\/\//i.test(raw),button=$("radar-submit");if(!raw){setMessage("radar-message","Ürün adı veya ürün bağlantısı girin.",true);return;}
+ if(isUrl){try{const u=new URL(raw);if(u.protocol!=="https:")throw Error();}catch{setMessage("radar-message","Geçerli bir HTTPS bağlantısı girin.",true);return;}}
+ const payload={mode:isUrl?"url":"search",query:isUrl?undefined:raw,url:isUrl?raw:undefined,category:$("radar-category")?.value.trim()||"",marketplace:$("radar-marketplace")?.value||"general",matchMode:$("radar-match-mode")?.value||"broad",unit_cost:Number($("radar-cost")?.value)||0,other_costs:Number($("radar-other-costs")?.value)||0,commission_rate:Number($("radar-commission")?.value)||0,vat_rate:Number($("radar-vat")?.value)||0,target_margin:Number($("radar-margin")?.value)||20};
+ button.disabled=true;button.textContent="Piyasa verileri toplanıyor…";$("radar-output-card").classList.add("hidden");setRadarState("loading");setMessage("radar-message",isUrl?"Bağlantıdan ürün adı çıkarılıyor ve diğer satıcılar aranıyor.":"Çoklu arama sağlayıcıları taranıyor.");
+ try{const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Radar isteği zaman aşımına uğradı.");if(error)throw error;if(!data)throw Error("Radar yanıtı alınamadı.");
+ const item=data.analysis||{},view={...data,query:data.query||item.title||raw,sources:Array.isArray(data.sources)?data.sources:(item.sources||[]),marketSummary:data.marketSummary||item.marketSummary||{},report:data.report||data.message||""};
+ if(isUrl&&item.error&&!view.sources.length)throw Error(item.message||data.message||"Bağlantıdan ürün adı çıkarılamadı.");
+ renderRadarProfitDecision(data.profitDecision);renderRadarListings(view);renderRadarExecutive(view,{unitCost:payload.unit_cost,salePrice:Number($("radar-sale-price")?.value)||null,otherCosts:payload.other_costs});
+ setText("radar-report",view.report);setText("radar-generated",view.metadata?.generated_at?new Date(view.metadata.generated_at).toLocaleString("tr-TR"):"Yeni rapor");
+ const list=$("radar-sources");list.replaceChildren();view.sources.forEach(source=>{try{const u=new URL(source.url);if(u.protocol!=="https:")return;const link=document.createElement("a");link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||u.hostname;list.append(link);}catch{}});
+ $("radar-output-card").classList.remove("hidden");setMessage("radar-message",view.sources.length+" ilan bulundu. Kaynak fiyatı olmayan kayıtlara fiyat atanmadı.");$("radar-output-card").scrollIntoView({behavior:"smooth",block:"start"});setRadarState("complete");
+ }catch(error){setRadarState("idle");setMessage("radar-message",error?.message||"Araştırma tamamlanamadı.",true);}finally{button.disabled=false;button.innerHTML='Pazarı araştır <span>→</span>';}
 });
 $("radar-apply-price")?.addEventListener("click",()=>{
   const button=$("radar-apply-price"),price=Number(button?.dataset.price);
