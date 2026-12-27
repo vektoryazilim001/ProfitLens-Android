@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="ProfitLens">
-  <rect width="1024" height="1024" rx="88" fill="#09111F"/>
-  <circle cx="512" cy="390" r="200" fill="none" stroke="#34435B" stroke-width="2"/>
-  <circle cx="512" cy="390" r="184" fill="none" stroke="#978BFF" stroke-width="26"/>
-  <path d="M370 484 A200 200 0 0 1 420 220" fill="none" stroke="#45D6A4" stroke-width="12" stroke-linecap="round"/>
-  <path d="M425 250 H525 C625 250 680 305 680 390 C680 475 625 530 525 530 H475 V610 H425 Z M475 330 V450 H525 C570 450 600 430 600 390 C600 350 570 330 525 330 Z" fill="#F3F5FF" fill-rule="evenodd"/>
-  <circle cx="688" cy="248" r="18" fill="#45D6A4" stroke="#09111F" stroke-width="7"/>
+<svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
 </svg>
