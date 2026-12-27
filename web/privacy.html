@@ -1,62 +1,59 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8" />
+  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="index,follow" />
-  <title>Gizlilik Politikası · ProfitLens</title>
-  <script>
-    (() => {
-      const key = "profitlens-tema";
-      const apply = value => { document.documentElement.dataset.tema = value === "acik" ? "acik" : "koyu"; };
-      try { apply(localStorage.getItem(key) || "koyu"); } catch { apply("koyu"); }
-    })();
-  </script>
+  <meta name="theme-color" content="#09111f" />
+  <meta name="description" content="ProfitLens gizlilik politikası ve kişisel verilerin işlenmesine ilişkin açıklamalar." />
+  <title>Gizlilik Politikası — ProfitLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>(()=>{try{document.documentElement.dataset.tema=localStorage.getItem("profitlens-tema")==="acik"?"acik":"koyu"}catch{document.documentElement.dataset.tema="koyu"}})();</script>
   <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <main class="legal-page">
     <article class="legal-content">
-      <p class="eyebrow">VEKTÖR YAZILIM & TASARIM · PROFITLENS</p>
+      <div class="eyebrow">PROFITLENS / YASAL BİLGİLER</div>
       <h1>Gizlilik Politikası</h1>
-      <p class="legal-meta">Son güncelleme: 26 Aralık 2026</p>
-      <p>Bu politika, ProfitLens web uygulaması ve Android uygulaması kullanılırken işlenen kişisel verileri, kullanım amaçlarını ve kullanıcı haklarını açıklar.</p>
+      <p class="legal-meta">Son güncelleme: 27 Aralık 2026 · Geliştirici: Vektör Yazılım &amp; Tasarım</p>
+      <p>Bu politika, ProfitLens — Satış Analizörü mobil uygulaması ve web çalışma alanını (birlikte “Hizmet”) kullandığınızda hangi bilgilerin işlendiğini, bu bilgilerin nasıl korunduğunu ve hangi haklara sahip olduğunuzu açıklar.</p>
 
-      <h2>1. İşlenen veriler</h2>
+      <h2>1. Veri sorumlusu ve iletişim</h2>
+      <p>Hizmetin geliştiricisi ve veri işleme amaçlarını belirleyen taraf <strong>Vektör Yazılım &amp; Tasarım</strong>’dır. Gizlilik, erişim, düzeltme veya silme talepleriniz için Google Play’deki ProfitLens mağaza sayfasında yer alan “Geliştirici iletişim bilgileri” bölümündeki e-posta adresini kullanabilirsiniz. Talebinizde ProfitLens hesabınızın e-posta adresini ve talebinizin konusunu belirtin.</p>
+
+      <h2>2. İşlenen veriler</h2>
       <ul>
-        <li>Hesap ve kimlik doğrulama verileri: e-posta adresi, kullanıcı kimliği ve profil tercihleri.</li>
-        <li>Uygulama verileri: kullanıcının kaydettiği ürün adları, maliyetler, fiyatlar, komisyon varsayımları, hesaplama sonuçları ve araştırma tercihleri.</li>
-        <li>Ürün araştırma verileri: kullanıcının arama alanına yazdığı sorgular ve araştırma sırasında erişilen herkese açık ürün sayfası verileri.</li>
-        <li>Abonelik verileri: abonelik durumu, kaynak platform, ürün kimliği, dönem başlangıç/bitiş bilgileri ve doğrulama kayıtları. Ödeme kartı bilgileri ProfitLens tarafından saklanmaz; mağaza veya ödeme sağlayıcısı tarafından işlenir.</li>
-        <li>Güvenlik ve tanılama verileri: hizmetin güvenli ve çalışır tutulması için gerekli teknik kayıtlar.</li>
+        <li><strong>Hesap bilgileri:</strong> kayıt ve oturum açma için e-posta adresi ile kimlik doğrulama kayıtları.</li>
+        <li><strong>Kullanıcı tarafından kaydedilen içerik:</strong> ürün adları, alış/satış fiyatları, komisyon, kargo, reklam, vergi ve diğer maliyet girdileri ile bunlardan üretilen kârlılık hesaplamaları ve kayıtlı ürün analizleri.</li>
+        <li><strong>Abonelik bilgileri:</strong> plan ve abonelik durumu, satın alma sağlayıcısı, ürün/abonelik tanımlayıcıları ve doğrulama zamanları. Ödeme kartı bilgileri ProfitLens veritabanında saklanmaz; ödeme sağlayıcısı tarafından işlenir.</li>
+        <li><strong>Teknik ve güvenlik verileri:</strong> oturumun sürdürülmesi, hata ayıklama, kötüye kullanımın önlenmesi ve Hizmetin güvenli çalışması için gerekli sınırlı teknik kayıtlar.</li>
       </ul>
 
-      <h2>2. Kullanım amaçları</h2>
-      <p>Veriler; hesap oluşturma ve oturum açma, ürün hesaplamalarını cihazlar arasında eşitleme, talep edilen ürün araştırmasını yürütme, abonelik yetkilerini doğrulama, kötüye kullanımı önleme ve destek sağlama amaçlarıyla işlenir. Kullanıcı verileri satılmaz.</p>
+      <h2>3. Verilerin kullanım amaçları</h2>
+      <p>Bilgiler; hesabınızı oluşturmak ve korumak, ürün/maliyet hesaplamalarını cihazlarınız arasında eşitlemek, abonelik haklarını doğrulamak, destek taleplerini yanıtlamak, güvenliği sağlamak ve Hizmeti geliştirmek için kullanılır. Veriler reklam profili oluşturmak veya kişisel veri satışı amacıyla kullanılmaz.</p>
 
-      <h2>3. Hizmet sağlayıcılar ve aktarım</h2>
-      <p>ProfitLens; kimlik doğrulama ve veri saklama için Supabase, web uygulamasının barındırılması için Vercel, Android uygulama dağıtımı ve uygulama içi satın almalar için Google Play hizmetlerinden yararlanabilir. Ürün araştırma sorguları, ilgili arama ve herkese açık ürün sayfalarına erişim sağlayan altyapılara iletilebilir. Bu sağlayıcılar kendi hizmet koşulları ve gizlilik politikaları kapsamında veri işleyebilir.</p>
+      <h2>4. Saklama, güvenlik ve Supabase</h2>
+      <p>Hesap ve uygulama verileri Supabase altyapısında barındırılır. Ağ üzerinden aktarım TLS/HTTPS ile korunur; barındırma altyapısındaki veriler depolama düzeyinde şifreleme kontrollerine tabidir. Veritabanı tablolarında Row Level Security (RLS) kullanılarak oturum açmış kullanıcıların yalnızca kendilerine ait kayıtları görmesi ve değiştirmesi hedeflenir. RLS, şifrelemeden ayrı bir erişim kontrol katmanıdır. Hiçbir internet hizmeti mutlak güvenlik garantisi veremez; erişim yetkileri ve güvenlik kontrolleri düzenli olarak gözden geçirilir.</p>
 
-      <h2>4. Saklama ve güvenlik</h2>
-      <p>Hesap ve kayıt verileri, hesap etkin olduğu sürece hizmeti sunmak için saklanır. Erişim denetimleri, kullanıcıya özel satır düzeyinde güvenlik politikaları, TLS üzerinden iletişim ve uygun olduğu yerlerde şifreleme kullanılır. Hiçbir internet hizmeti mutlak güvenlik garantisi veremez.</p>
+      <h2>5. Üçüncü taraf hizmet sağlayıcılar</h2>
+      <p>Hizmetin çalışması için Supabase (kimlik doğrulama ve veri barındırma), Google Play (Android uygulama dağıtımı ve uygulama içi satın alma doğrulaması) ve etkinleştirilen ödeme/araştırma sağlayıcıları kullanılabilir. Bu sağlayıcılar yalnızca ilgili hizmeti sunmak için gerekli verileri, kendi gizlilik ve güvenlik koşullarına tabi olarak işler. Kişisel verileriniz üçüncü taraflara satılmaz veya kiralanmaz.</p>
 
-      <h2>5. Hesap ve veri silme</h2>
-      <p>Kullanıcılar Android uygulamasında Hesap ekranından veya web uygulamasında Planlar bölümünden “Hesabımı kalıcı olarak sil” işlemini başlatabilir. Silme işlemi kullanıcı hesabını ve hesaba bağlı bulut kayıtlarını kaldırır. Google Play aboneliği, hesap silme işlemiyle otomatik olarak iptal edilmez; aktif abonelik ayrıca Google Play üzerinden iptal edilmelidir.</p>
-      <p><a href="./account-deletion.html">Hesap ve veri silme talimatlarını görüntüleyin.</a></p>
+      <h2>6. Veri saklama süresi</h2>
+      <p>Hesap verileri hesabınız etkin olduğu sürece saklanır. Hesap silme işlemi tamamlandığında hesabınıza bağlı ürün kayıtları, maliyet hesaplamaları, abonelik, profil ve ürün araştırma kayıtları silme akışına dahil edilir. Yasal yükümlülük, uyuşmazlıkların çözümü veya güvenlik amacıyla tutulması zorunlu asgari kayıtlar, gerekli süre boyunca ve erişimi sınırlandırılarak saklanabilir.</p>
 
-      <h2>6. Çocukların gizliliği</h2>
-      <p>ProfitLens çocuklara yönelik tasarlanmamıştır. Uygulama, hizmeti kullanmak için geçerli asgari yaş koşullarını karşılayan kişiler tarafından kullanılmalıdır.</p>
+      <h2>7. Haklarınız ve hesap silme</h2>
+      <p>Uygulanabilir veri koruma mevzuatı kapsamında kişisel verilerinize erişme, yanlış verilerin düzeltilmesini isteme, işleme şartları oluştuğunda silme/yok etme talebinde bulunma ve işleme hakkında bilgi alma haklarına sahipsiniz. Hesabınızı uygulama içindeki <strong>Hesap ve Veri Silme</strong> bölümünden kalıcı olarak silebilir veya <a href="./delete-account.html">Hesap ve Veri Silme sayfasındaki</a> harici talep yöntemini kullanabilirsiniz.</p>
 
-      <h2>7. Politika değişiklikleri</h2>
-      <p>Bu politika hizmetteki değişikliklere göre güncellenebilir. Güncel metin bu sayfada yayımlanır.</p>
+      <h2>8. Çocukların gizliliği</h2>
+      <p>ProfitLens çocuklara yönelik tasarlanmamıştır. Ebeveyn veya yasal temsilci, bir çocuğa ait kişisel verilerin izinsiz işlendiğini düşünüyorsa geliştirici iletişim kanalı üzerinden talepte bulunabilir.</p>
 
-      <h2>8. İletişim</h2>
-      <p>Gizlilik talepleri ve destek için resmî destek e-posta adresi: <strong>[RESMÎ DESTEK E-POSTASI EKLENECEK]</strong>. Bu alan, mağaza yayını öncesinde işletmenin kontrol ettiği gerçek destek adresiyle değiştirilmelidir.</p>
-      <div class="legal-actions">
-        <a href="./index.html">ProfitLens'e dön</a>
-        <a href="./account-deletion.html">Hesap silme</a>
-      </div>
+      <h2>9. Politika değişiklikleri</h2>
+      <p>Hizmette, mevzuatta veya veri işleme uygulamalarında değişiklik olduğunda bu politika güncellenebilir. Güncel sürüm bu sayfada yayımlanır ve üst bölümdeki güncelleme tarihi değiştirilir.</p>
+
+      <div class="legal-actions"><a href="./index.html">ProfitLens’e dön</a><a href="./delete-account.html">Hesap ve Veri Silme</a></div>
     </article>
   </main>
 </body>
