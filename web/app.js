@@ -115,6 +115,7 @@ function transferRadarToCalculator(source){
   showPage("calculator");
   $("product-name").value=source.title||$("radar-query")?.value||"Radar ürünü";
   $("price").value=String(price);
+  $("target").value=String(number("radar-margin"));
   $("cost").value=String(number("radar-cost"));
   $("fee").value=String(number("radar-commission"));
   $("tax").value=String(number("radar-tax"));
