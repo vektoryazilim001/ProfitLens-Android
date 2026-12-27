@@ -84,6 +84,31 @@ Deno.serve(async (request: Request) => {
     return json(500, { error: "deletion_request_record_failed" });
   }
 
+  const userTables = [
+    "ai_recommendations",
+    "competitor_observations",
+    "marketplace_connections",
+    "product_snapshots",
+    "research_reports",
+    "scan_logs",
+    "scan_jobs",
+    "saved_products",
+    "user_notifications",
+    "calculation_records",
+    "subscriptions",
+    "profiles",
+    "tracked_products"
+  ];
+  for (const table of userTables) {
+    const { error: tableDeleteError } = await admin.from(table).delete().eq("user_id", userData.user.id);
+    if (tableDeleteError) {
+      await admin.from("account_deletion_requests")
+        .update({ status: "failed", failure_code: "user_data_delete_failed", processed_at: new Date().toISOString() })
+        .eq("id", deletionRequest.id);
+      return json(500, { error: "user_data_deletion_failed", table });
+    }
+  }
+
   const { error: deletionError } = await admin.auth.admin.deleteUser(userData.user.id);
   if (deletionError) {
     await admin.from("account_deletion_requests")
