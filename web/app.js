@@ -401,7 +401,7 @@ function editRecord(id){
 async function saveCalculation(event){
   event.preventDefault();if(!state.user)return;
   const r=recordFromForm();
-  if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.target>=100||r.vatRate>100||r.quantity<1||(r.reserveMode==="percent"&&r.reserve>100)){setMessage("calc-message","Ürün adı, fiyat, adet ve yüzde alanlarını kontrol edin.",true);return;}
+  if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.withholding>=100||r.target>=100||r.vatRate>100||r.quantity<1||(r.reserveMode==="percent"&&r.reserve>100)){setMessage("calc-message","Ürün adı, fiyat, adet ve yüzde alanlarını kontrol edin.",true);return;}
   r.id=state.editingId||crypto.randomUUID();
   const old=state.records.findIndex(x=>x.id===r.id);
   if(old>=0)state.records.splice(old,1);
