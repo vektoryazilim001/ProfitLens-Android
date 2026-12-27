@@ -21,7 +21,7 @@
     (() => {
       const query = new URLSearchParams(window.location.search);
       const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-      const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
       const isPasswordReset = query.get("flow") === "reset" || path === "/auth/reset" || hash.get("type") === "recovery";
       if (isPasswordReset) document.documentElement.dataset.authReturn = "reset";
     })();
