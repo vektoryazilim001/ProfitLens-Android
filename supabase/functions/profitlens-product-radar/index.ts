@@ -207,7 +207,7 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
     const primary=await Promise.allSettled(variants.flatMap(v=>[serperShopping(v),serperWebSearch(v)]));
     for(const r of primary)if(r.status==="fulfilled")for(const item of r.value){
       if(marketplace!=="general"&&!fold(item.marketplace).includes(fold(markets.find(x=>x.key===marketplace)?.label||marketplace)))continue;
-      if(item.price&&overlap(item.title,query)<0.35)continue;all.set(item.url,item);
+      if(item.price&&overlap(item.title,query)<0.35)continue;const existing=all.get(item.url);all.set(item.url,{...existing,...item,price:Number(item.price)>0?item.price:(Number(existing?.price)>0?existing.price:null),sellerName:item.sellerName||existing?.sellerName});
     }
   }
   if(all.size<5){
@@ -228,7 +228,7 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
         const found=[...(row.title+" "+row.snippet).matchAll(/(?:₺\s*|TL\s*|TRY\s*)(\d[\d.,\s]{1,15})|(\d[\d.,\s]{1,15})\s*(?:₺|TL|TRY)/gi)];
         let price:number|null=null;for(const m of found){const p=parseTryPrice(m[1]||m[2]||"");if(p&&(!price||p<price))price=p;}
         if(marketplace!=="general"){const target=markets.find(x=>x.key===marketplace);if(target&&!url.hostname.endsWith(target.domain))continue;}
-        all.set(url.href,{marketplace:sourceMarket(url.href),title:row.title.slice(0,240)||query,url:url.href,price:null,price_hint:price,currency:"TRY",rating:null,review_count:null,availability:null,source_type:"search_snippet",price_evidence:price?(row.title+" "+row.snippet).slice(0,320):null});
+        const existing=all.get(url.href);all.set(url.href,{...existing,marketplace:sourceMarket(url.href),title:row.title.slice(0,240)||query,url:url.href,price:Number(existing?.price)>0?existing.price:null,price_hint:price,currency:"TRY",rating:existing?.rating??null,review_count:existing?.review_count??null,availability:null,source_type:existing?.source_type||"search_snippet",sellerName:existing?.sellerName,price_evidence:existing?.price_evidence||(price?(row.title+" "+row.snippet).slice(0,320):null)});
       }catch{/* invalid result */}
     }
   }
