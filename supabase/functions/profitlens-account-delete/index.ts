@@ -118,7 +118,7 @@ Deno.serve(async (request: Request) => {
   }
 
   await admin.from("account_deletion_requests")
-    .update({ status: "completed", processed_at: new Date().toISOString(), failure_code: null })
+    .update({ user_id: "00000000-0000-0000-0000-000000000000", status: "completed", processed_at: new Date().toISOString(), failure_code: null })
     .eq("id", deletionRequest.id);
 
   return json(200, { success: true });
