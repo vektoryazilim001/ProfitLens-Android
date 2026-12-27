@@ -374,8 +374,8 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
 function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
  const pct=(v:any)=>{const n=Math.max(0,Number(v)||0);return n>1?n/100:n;};
- const commission=pct(input.commission_rate),vat=pct(input.vat_rate),margin=pct(input.target_margin||20);
- const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=1-commission-vat,target=base-margin;
+ const commission=pct(input.commission_rate),vat=pct(input.vat_rate),tax=pct(input.tax_rate),withholding=pct(input.withholding_rate??1),margin=pct(input.target_margin||20);
+ const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=1-commission-vat-tax-withholding,target=base-margin;
  const breakEven=hasCost&&base>0?fixed/base:null,targetPrice=hasCost&&target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
  let verdict="insufficient_data",message="Piyasa medyanı veya maliyet verisi olmadan güvenilir karar üretilemez.";
  if(breakEven!==null&&targetPrice!==null&&market!==null){
@@ -384,7 +384,85 @@ function buildProfitDecision(input:any,summary:any) {
   else{verdict="loss_risk";message="Piyasa medyanı başabaş sınırınızın ("+breakEven.toFixed(2)+" ₺) altında. Maliyeti düşürmeden bu fiyatta satış zarar riski taşır.";}
  }
  const round=(n:number|null)=>n===null?null:+n.toFixed(2);
- return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market};
+ return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: komisyon, KDV/vergi payı ve e-ticaret stopajı satış fiyatından efektif kesinti varsayımıyla ele alınır. Gerçek KDV mahsuplaşması ve gelir/kurumlar vergisi muhasebe durumuna göre değişir."};
+}
+
+
+function normalizeRate(value: unknown, fallback = 0): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return n > 1 ? n / 100 : n;
+}
+function estimateProfitAtPrice(price: number, input: any): number | null {
+  const cost = Number(input.unit_cost);
+  if (!Number.isFinite(cost) || cost < 0 || !Number.isFinite(price) || price <= 0) return null;
+  const extras = Math.max(0, Number(input.other_costs) || 0);
+  const commission = normalizeRate(input.commission_rate);
+  const vat = normalizeRate(input.vat_rate);
+  const tax = normalizeRate(input.tax_rate);
+  const withholding = normalizeRate(input.withholding_rate, 0.01);
+  const retained = 1 - commission - vat - tax - withholding;
+  return Number((price * retained - cost - extras).toFixed(2));
+}
+function classifyQueryIntent(query: string, isUrl = false): "category" | "branded_product" | "url" {
+  if (isUrl) return "url";
+  const words = query.trim().split(/\s+/).filter(Boolean);
+  const brandLike = /\d|\b(?:pro|max|ultra|gaming|rgb|core|ryzen|geforce|rtx|gtx|iphone|galaxy|corsair|logitech|samsung|apple|asus|lenovo|hp|dell|xiaomi|razer)\b/i.test(query);
+  return words.length > 1 || brandLike ? "branded_product" : "category";
+}
+function buildSegments(listings: any[], intent: string) {
+  if (intent !== "category") return [];
+  const priced = listings.filter(x => Number(x.price) > 0).sort((a,b) => a.price-b.price);
+  if (!priced.length) return [];
+  const clean = priced.filter(x => !/\b(kablo|adapt[oö]r|yedek par[cç]a|kılıf|koruyucu|stand|tutucu|fan|soğutucu|vida|tamir|onarım|replacement|case|cover|charger)\b/i.test(x.title || ""));
+  const source = clean.length ? clean : priced;
+  const at = (p: number) => source[Math.min(source.length - 1, Math.floor((source.length - 1) * p))].price;
+  const brands = new Map<string, number>();
+  for (const item of source) {
+    const brand = String(item.title || "").match(/\b(Apple|Samsung|Xiaomi|Corsair|Logitech|Razer|Asus|MSI|Kingston|Crucial|Lenovo|HP|Dell|JBL|Sony|Philips|Bosch|Nike|Adidas|Puma)\b/i)?.[1];
+    if (brand) brands.set(brand, (brands.get(brand) || 0) + 1);
+  }
+  return [
+    { key: "economy", label: "Ekonomik Segment", minPrice: at(0), maxPrice: at(0.33), sampleCount: Math.max(1, Math.ceil(source.length / 3)) },
+    { key: "mid", label: "Orta Segment (Ana Pazar)", minPrice: at(0.33), maxPrice: at(0.75), sampleCount: Math.max(1, Math.ceil(source.length / 2)) },
+    { key: "premium", label: "Premium / Marka Segmenti", minPrice: at(0.75), maxPrice: at(1), sampleCount: Math.max(1, Math.ceil(source.length / 4)) },
+  ].map(segment => ({ ...segment, minPrice: Number(segment.minPrice.toFixed(2)), maxPrice: Number(segment.maxPrice.toFixed(2)) }));
+}
+function buildMarketSignals(listings: any[]) {
+  const sellers = new Set<string>();
+  let reviews = 0, rated = 0, ratingTotal = 0;
+  for (const item of listings) {
+    try { sellers.add(new URL(item.url).hostname.replace(/^www\./, "")); } catch { /* ignore invalid source */ }
+    const count = Number(item.review_count);
+    if (Number.isFinite(count) && count > 0) reviews += count;
+    const rating = Number(item.rating);
+    if (Number.isFinite(rating) && rating > 0 && rating <= 5) { ratingTotal += rating; rated++; }
+  }
+  const sellerCount = sellers.size;
+  const demand = reviews >= 1000 || (reviews >= 250 && rated >= 8) ? "Yüksek Talep"
+    : reviews >= 100 || rated >= 3 ? "Orta Talep" : "Düşük Talep";
+  const competition = sellerCount >= 15 ? "Yoğun Rekabet"
+    : sellerCount >= 5 ? "Orta Rekabet" : "Düşük Rekabet (Fırsat)";
+  return { demand, competition, sellerCount, observedReviewCount: reviews, ratedListingCount: rated,
+    averageRating: rated ? Number((ratingTotal / rated).toFixed(2)) : null,
+    basis: "Yorum, puan ve farklı satıcı alan adı sinyalleri; aylık satış adedi değildir." };
+}
+function enrichRadarPayload(query: string, listings: any[], input: any, summary: any, isUrl = false) {
+  const queryIntent = classifyQueryIntent(query, isUrl);
+  const enrichedListings = listings.map(item => ({ ...item,
+    estimatedNetProfit: Number(item.price) > 0 ? estimateProfitAtPrice(Number(item.price), input) : null }));
+  const brands = new Map<string, number>();
+  for (const item of listings) {
+    const brand = String(item.title || "").match(/\b(Apple|Samsung|Xiaomi|Corsair|Logitech|Razer|Asus|MSI|Kingston|Crucial|Lenovo|HP|Dell|JBL|Sony|Philips|Bosch|Nike|Adidas|Puma)\b/i)?.[1];
+    if (brand) brands.set(brand, (brands.get(brand) || 0) + 1);
+  }
+  const topBrands = [...brands.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8).map(([name,count])=>({name,count}));
+  const baseQuery = query.trim();
+  const refinedQueries = [...new Set([baseQuery, ...topBrands.slice(0,5).map(x=>baseQuery+" "+x.name)])].filter(Boolean);
+  const marketSignals = buildMarketSignals(listings);
+  const profitDecision = buildProfitDecision(input, summary);
+  return { queryIntent, segments: buildSegments(listings, queryIntent), topBrands, refinedQueries,
+    marketSignals, profitDecision, listings: enrichedListings };
 }
 
 Deno.serve(async (req: Request) => {
@@ -430,7 +508,7 @@ Deno.serve(async (req: Request) => {
           message: analysis.message,
           sources: analysis.sources || [],
           marketSummary: analysis.marketSummary || marketSummary([]),
-          profitDecision: buildProfitDecision(body, analysis.marketSummary || marketSummary([])),
+          ...enrichRadarPayload(analysis.title || rawUrl, analysis.sources || [], body, analysis.marketSummary || marketSummary([]), true),
           metadata: { search_results: (analysis.sources || []).length, verified_product_pages: 0, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
@@ -445,7 +523,7 @@ Deno.serve(async (req: Request) => {
         message: analysis.message || (analysis.fallback_used ? "Bağlantıdan çıkarılan ürün adıyla piyasa taraması yapıldı." : "Ürün bağlantısı analiz edildi."),
         sources,
         marketSummary: summary,
-        profitDecision: buildProfitDecision(body, summary),
+        ...enrichRadarPayload(analysis.title || rawUrl, sources, body, summary, true),
         metadata: {
           search_results: sources.length,
           verified_product_pages: analysis.page_verified ? 1 : 0,
@@ -474,7 +552,7 @@ Deno.serve(async (req: Request) => {
       query,
       sources: listings,
       marketSummary: summary,
-      profitDecision: buildProfitDecision(body, summary),
+      ...enrichRadarPayload(query, listings, body, summary, false),
       metadata: {
         search_results: listings.length,
         verified_product_pages: listings.filter(item => item.price).length,
