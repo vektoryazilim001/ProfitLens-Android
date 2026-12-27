@@ -50,6 +50,7 @@ fun NativeProductRadarScreen(
             if (runCatching { url.startsWith("https://") && java.net.URI(url).host != null }.getOrDefault(false)) add(item)
         }
     }.sortedBy { it.optDouble("price", Double.MAX_VALUE).takeIf { price -> price > 0 } ?: Double.MAX_VALUE }
+    val queryIntent = result?.optString("queryIntent", "").orEmpty()
     val summary = result?.optJSONObject("marketSummary") ?: JSONObject()
     val decision = result?.optJSONObject("profitDecision") ?: JSONObject()
     val signals = result?.optJSONObject("marketSignals") ?: JSONObject()
@@ -117,6 +118,7 @@ fun NativeProductRadarScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Tiny)) {
                 Text("Ürün fırsatlarını keşfedin", style = MaterialTheme.typography.headlineLarge)
+                if (queryIntent.isNotBlank()) Text("Arama türü: " + when (queryIntent) { "category" -> "Genel kategori"; "branded_product" -> "Markalı / modelli ürün"; "url" -> "Ürün bağlantısı"; else -> queryIntent }, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                 Text("Tek arama kutusundan kategori, model veya ürün bağlantısı araştırın. Fiyat, talep sinyali ve kesintiler aynı sözleşmeden gelir.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
