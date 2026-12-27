@@ -191,7 +191,10 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
       fetchText("https://www.google.com/search?output=rss&q="+term).then(extractWebResults),
       fetchText("https://www.bing.com/search?format=rss&q="+term).then(extractWebResults),
       fetchText("https://html.duckduckgo.com/html/?q="+term).then(extractWebResults),
-      fetchText("https://search.yahoo.com/search?p="+term).then(extractWebResults)
+      fetchText("https://search.yahoo.com/search?p="+term).then(extractWebResults),
+      fetchText("https://www.google.com/search?output=rss&q="+encodeURIComponent("site:akakce.com "+v)).then(extractWebResults),
+      fetchText("https://www.google.com/search?output=rss&q="+encodeURIComponent("site:cimri.com "+v)).then(extractWebResults),
+      fetchText("https://www.bing.com/search?format=rss&q="+encodeURIComponent("site:epey.com "+v)).then(extractWebResults)
     ];});
     const results=await Promise.allSettled(jobs);
     for(const result of results)if(result.status==="fulfilled")for(const row of result.value){
