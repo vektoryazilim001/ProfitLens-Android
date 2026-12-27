@@ -55,6 +55,7 @@ export function calculateProfit(input = {}) {
   const variableContributionCoefficient = netRevenueCoefficient
     - commissionCoefficient
     - taxCoefficient
+    - withholdingCoefficient
     - reserveCoefficient;
   const breakEvenPrice = variableContributionCoefficient > 0
     ? roundMoney(fixedCosts / variableContributionCoefficient)
@@ -78,6 +79,8 @@ export function calculateProfit(input = {}) {
     grossCustomerPrice: roundMoney(grossCustomerPrice),
     commission: roundMoney(commission),
     taxShare: roundMoney(taxShare),
+    withholding: roundMoney(withholding),
+    withholdingPercent,
     returnReserve: roundMoney(returnReserve),
     unitExpenses: roundMoney(unitExpenses),
     totalExpenses,
