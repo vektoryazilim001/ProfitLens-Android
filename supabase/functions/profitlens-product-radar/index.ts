@@ -468,7 +468,7 @@ function buildMarketSignals(listings: any[]) {
   const sellers = new Set<string>();
   let reviews = 0, rated = 0, ratingTotal = 0;
   for (const item of listings) {
-    try { sellers.add(new URL(item.url).hostname.replace(/^www\./, "")); } catch { /* ignore invalid source */ }
+    try { sellers.add(String(item.sellerName || new URL(item.url).hostname.replace(/^www\./, ""))); } catch { /* ignore invalid source */ }
     const count = Number(item.review_count);
     if (Number.isFinite(count) && count > 0) reviews += count;
     const rating = Number(item.rating);
