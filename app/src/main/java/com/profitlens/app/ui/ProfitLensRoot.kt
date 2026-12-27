@@ -259,7 +259,9 @@ fun ProfitLensRoot(
                                 "withholding" to settings.optString("withholding_rate", "1"),
                                 "vatRate" to settings.optString("vat_rate", "20"),
                                 "vatMode" to settings.optString("vat_mode", "excluded"),
-                                "other" to "0"
+                                "other" to "0",
+                                "target" to settings.optString("target_margin", "20"),
+                                "marketplace" to when (settings.optString("marketplace", "")) { "trendyol" -> "Trendyol"; "hepsiburada" -> "Hepsiburada"; "amazon_tr" -> "Amazon TR"; "n11" -> "n11"; else -> "" }
                             )
                             activeTab = AppTab.CALCULATOR
                         },
