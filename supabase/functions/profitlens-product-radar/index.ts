@@ -271,7 +271,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
       const slugQuery = productNameFromSlug(safe.url);
       if (slugQuery.length >= 3) {
         try {
-          const listings = await searchMarket(slugQuery, "broad", safe.market.key, "");
+          const listings = await searchMarket(slugQuery, "broad", "general", "");
           const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
           const summary = marketSummary(prices);
           return {
@@ -336,7 +336,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
     const slugQuery = productNameFromSlug(safe.url);
     if (slugQuery.length >= 3) {
       try {
-        const listings = await searchMarket(slugQuery, "broad", safe.market.key, "");
+        const listings = await searchMarket(slugQuery, "broad", "general", "");
         const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
         return {
           marketplace: safe.market.label,
