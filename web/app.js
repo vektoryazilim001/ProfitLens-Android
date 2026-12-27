@@ -69,7 +69,7 @@ function renderRadarListings(data){
   const market=document.createElement("span");market.className="radar-market-badge";market.textContent=source.marketplace||"Web sonucu";
   const title=document.createElement("strong");title.textContent=source.title||"Ürün ilanı";head.append(market,title);
   const details=document.createElement("div");details.className="radar-listing-details";
-  const price=document.createElement("strong");price.textContent=Number(source.price)>0?radarMoney(source.price):"Fiyat yok";
+  const price=document.createElement("strong");price.textContent=Number(source.price)>0?radarMoney(source.price):Number(source.price_hint)>0?"Arama ipucu: "+radarMoney(source.price_hint)+" (doğrulanmadı)":"Fiyat yok";
   const link=document.createElement("a");link.href=new URL(source.url).href;link.target="_blank";link.rel="noopener noreferrer";link.className="radar-listing-link";link.textContent="İlana Git ↗";details.append(price,link);
   card.append(head,details);
   if(source.estimatedNetProfit!==null&&source.estimatedNetProfit!==undefined){
@@ -95,7 +95,7 @@ function renderRadarIntelligence(data){
   const signals=data?.marketSignals||{},signalWrap=$("radar-market-signals"),segmentsWrap=$("radar-segments"),chips=$("radar-discovery-chips");
   [signalWrap,segmentsWrap,chips].forEach(el=>el?.replaceChildren());
   if(signalWrap){
-    [["Talep yoğunluğu",signals.demand||"Veri yetersiz"],["Rekabet düzeyi",signals.competition||"Veri yetersiz"],["Farklı satıcı",Number(signals.sellerCount)||0],["Gözlenen yorum",Number(signals.observedReviewCount)||0]].forEach(([label,value])=>{
+    [["Talep yoğunluğu",signals.demand||"Veri yetersiz"],["Rekabet düzeyi",signals.competition||"Veri yetersiz"],["Farklı kaynak",Number(signals.sellerSourceCount??signals.sellerCount)||0],["Gözlenen yorum",Number(signals.observedReviewCount)||0]].forEach(([label,value])=>{
       const item=document.createElement("div");item.className="radar-signal-card";const title=document.createElement("span"),strong=document.createElement("strong");title.textContent=label;strong.textContent=String(value);item.append(title,strong);signalWrap.append(item);
     });
     const note=document.createElement("p");note.className="radar-details-note";note.textContent=signals.basis||"Yalnızca gözlenen yorum, puan ve satıcı sinyalleri kullanılır.";signalWrap.append(note);
