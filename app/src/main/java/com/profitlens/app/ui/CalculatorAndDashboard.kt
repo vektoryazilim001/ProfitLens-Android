@@ -179,10 +179,10 @@ fun NativeCalculatorScreen(
     var reserve by rememberSaveable { mutableStateOf("0") }
     var vatRate by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["vatRate"] ?: "20") }
     var quantity by rememberSaveable { mutableStateOf("1") }
-    var target by rememberSaveable { mutableStateOf("20") }
+    var target by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["target"] ?: "20") }
     var reserveMode by rememberSaveable { mutableStateOf(ReturnReserveMode.FIXED) }
     var vatMode by rememberSaveable(prefillValues) { mutableStateOf(if (prefillValues["vatMode"] == "included") VatMode.INCLUDED else VatMode.EXCLUDED) }
-    var marketplace by rememberSaveable { mutableStateOf("") }
+    var marketplace by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["marketplace"] ?: "") }
     var showPresets by remember { mutableStateOf(false) }
     var localMessage by remember { mutableStateOf("") }
     val haptic = LocalHapticFeedback.current
