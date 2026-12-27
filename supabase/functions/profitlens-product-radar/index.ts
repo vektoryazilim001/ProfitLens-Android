@@ -7,8 +7,13 @@ const cors = {
   "Content-Type": "application/json; charset=utf-8",
 };
 
-function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: cors });
+function json(httpStatus: number, body: unknown) {
+  const payload = body && typeof body === "object" && !Array.isArray(body)
+    ? { ...(body as Record<string, unknown>) }
+    : { data: body };
+  if (!("status" in payload)) payload.status = httpStatus >= 200 && httpStatus < 300 ? "ok" : "error";
+  if (httpStatus >= 400 && !("httpStatus" in payload)) payload.httpStatus = httpStatus;
+  return new Response(JSON.stringify(payload), { status: 200, headers: cors });
 }
 
 function fold(s: string) {
@@ -66,7 +71,11 @@ function marketSummary(prices: number[]) {
 
 async function fetchText(url: string): Promise<string> {
   const r = await fetch(url, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; ProfitLensResearch/1.0)", Accept: "text/html,application/rss+xml,*/*" },
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      "Accept": "text/html,application/rss+xml,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+      "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6",
+    },
     signal: AbortSignal.timeout(8000),
   });
   if (!r.ok) throw new Error("HTTP " + r.status);
@@ -182,88 +191,262 @@ async function searchMarket(query: string, mode: "strict" | "broad", marketplace
   return [...all.values()].slice(0,20);
 }
 function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[number]} | null {
-  try{
-    const url=new URL(raw);
-    if(url.protocol!=="https:"||url.username||url.password||url.port)return null;
-    const market=markets.find(item=>url.hostname===item.domain||url.hostname.endsWith("."+item.domain));
-    if(!market||!isProductUrl(url,market.key))return null;
-    return {url,market};
-  }catch{return null;}
-}
-async function analyzeUrl(rawUrl: string) {
-  const safe=safeMarketplaceProductUrl(rawUrl);
-  if(!safe)return {error:"unsupported_or_invalid_product_url",message:"Yalnızca HTTPS Trendyol, Hepsiburada, Amazon Türkiye ve n11 ürün bağlantıları desteklenir."};
-  try{
-    const response=await fetch(safe.url.href,{
-      headers:{"User-Agent":"Mozilla/5.0 (compatible; ProfitLensResearch/2.0)","Accept":"text/html"},
-      redirect:"manual",signal:AbortSignal.timeout(8000)
-    });
-    if(!response.ok)return {error:"product_page_unavailable",message:"Ürün sayfasına erişilemedi veya yönlendirme engellendi. Fiyat tahmin edilmedi."};
-    const html=(await response.text()).slice(0,1_200_000);
-    const parsed=parseJsonLdPrice(html);
-    return {marketplace:safe.market.label,title:parsed.title||"Ürün sayfası",url:safe.url.href,price:parsed.price,currency:"TRY",rating:parsed.rating,review_count:parsed.reviews,page_verified:Boolean(parsed.title),error:null};
-  }catch{
-    return {error:"product_page_unavailable",message:"Ürün sayfasına erişilemedi veya sayfa verisi engellendi. Fiyat tahmin edilmedi."};
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
+    const market = markets.find(item => url.hostname === item.domain || url.hostname.endsWith("." + item.domain));
+    if (!market || !isProductUrl(url, market.key)) return null;
+
+    // Product identifiers are in the path for supported marketplaces; query strings
+    // commonly contain campaign, merchant, boutique and analytics parameters.
+    const trackingKeys = /^(utm_.+|gclid|fbclid|yclid|boutiqueid|merchantid|campaignid|advertisingid|trackingid|ref|ref_|affid|affiliateid|source|storeid|sellerid|clickid)$/i;
+    for (const key of [...url.searchParams.keys()]) {
+      if (trackingKeys.test(key) || /^(boutique|merchant|campaign|tracking|affiliate|referral)/i.test(key)) {
+        url.searchParams.delete(key);
+      }
+    }
+    url.hash = "";
+    return {url, market};
+  } catch {
+    return null;
   }
 }
+
+function productNameFromSlug(url: URL): string {
+  const lastSegment = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() || "")
+    .replace(/\.html?$/i, "")
+    .replace(/-p-\d+.*$/i, "")
+    .replace(/-\d{5,}.*$/i, "")
+    .replace(/\b(?:dp|gp-product)\b/gi, " ")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const cleaned = lastSegment
+    .replace(/\b(?:trendyol|hepsiburada|amazon|n11|urun|product)\b/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.slice(0, 140);
+}
+
+async function analyzeUrl(rawUrl: string, matchMode: "strict" | "broad") {
+  const safe = safeMarketplaceProductUrl(rawUrl);
+  if (!safe) {
+    return {
+      error: "unsupported_or_invalid_product_url",
+      message: "Yalnızca HTTPS Trendyol, Hepsiburada, Amazon Türkiye ve n11 ürün bağlantıları desteklenir.",
+    };
+  }
+
+  const normalizedUrl = safe.url.href;
+  try {
+    const response = await fetch(normalizedUrl, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.7,en;q=0.6",
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (response.status === 403 || response.status === 404) {
+      const slugQuery = productNameFromSlug(safe.url);
+      if (slugQuery.length >= 3) {
+        try {
+          const listings = await searchMarket(slugQuery, "broad", safe.market.key, "");
+          const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
+          const summary = marketSummary(prices);
+          return {
+            marketplace: safe.market.label,
+            title: slugQuery,
+            url: normalizedUrl,
+            price: null,
+            currency: "TRY",
+            rating: null,
+            review_count: null,
+            page_verified: false,
+            fallback_used: true,
+            fallback_reason: response.status,
+            fallback_query: slugQuery,
+            sources: listings,
+            marketSummary: summary,
+            error: null,
+            message: listings.length
+              ? "Ürün sayfası doğrudan erişimi engelledi; bağlantıdaki ürün adıyla piyasa ilanları tarandı."
+              : "Ürün sayfası doğrudan erişimi engelledi; bağlantıdaki ürün adıyla arama yapıldı ancak doğrulanabilir ilan bulunamadı.",
+          };
+        } catch (fallbackError) {
+          console.error("URL slug fallback failed:", fallbackError);
+          return {
+            error: "url_fallback_failed",
+            message: "Ürün sayfasına erişilemedi ve bağlantıdaki ürün adıyla piyasa taraması tamamlanamadı.",
+            fallback_used: true,
+          };
+        }
+      }
+      return {
+        error: "product_page_blocked",
+        message: "Ürün sayfası erişimi engelledi ve bağlantıdan yeterli ürün adı çıkarılamadı.",
+        fallback_used: false,
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        error: "product_page_unavailable",
+        message: `Ürün sayfası HTTP ${response.status} yanıtı verdi. Fiyat doğrulanamadı.`,
+      };
+    }
+
+    const html = (await response.text()).slice(0, 1_200_000);
+    const parsed = parseJsonLdPrice(html);
+    return {
+      marketplace: safe.market.label,
+      title: parsed.title || productNameFromSlug(safe.url) || "Ürün sayfası",
+      url: normalizedUrl,
+      price: parsed.price,
+      currency: "TRY",
+      rating: parsed.rating,
+      review_count: parsed.reviews,
+      page_verified: Boolean(parsed.title),
+      fallback_used: false,
+      error: null,
+    };
+  } catch (error) {
+    console.error("URL product analysis failed:", error);
+    // Network failures also get a slug-based search attempt.
+    const slugQuery = productNameFromSlug(safe.url);
+    if (slugQuery.length >= 3) {
+      try {
+        const listings = await searchMarket(slugQuery, "broad", safe.market.key, "");
+        const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
+        return {
+          marketplace: safe.market.label,
+          title: slugQuery,
+          url: normalizedUrl,
+          price: null,
+          currency: "TRY",
+          rating: null,
+          review_count: null,
+          page_verified: false,
+          fallback_used: true,
+          fallback_query: slugQuery,
+          sources: listings,
+          marketSummary: marketSummary(prices),
+          error: null,
+          message: "Ürün sayfasına doğrudan erişilemedi; bağlantıdaki ürün adıyla piyasa ilanları tarandı.",
+        };
+      } catch (fallbackError) {
+        console.error("URL network fallback failed:", fallbackError);
+      }
+    }
+    return {
+      error: "product_page_unavailable",
+      message: "Ürün sayfasına erişilemedi veya sayfa verisi okunamadı. Fiyat doğrulanamadı.",
+      fallback_used: false,
+    };
+  }
+}
+
 
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  try {
+    if (req.method === "OPTIONS") return json(200, { status: "ok", message: "CORS preflight accepted" });
+    if (req.method !== "POST") return json(405, { status: "error", error: "method_not_allowed", message: "Yalnızca POST istekleri desteklenir." });
 
-  const auth = req.headers.get("Authorization");
-  if (!auth?.startsWith("Bearer ")) return json(401, { error: "missing_bearer_token" });
+    const auth = req.headers.get("Authorization");
+    if (!auth?.startsWith("Bearer ")) return json(401, { status: "error", error: "missing_bearer_token", message: "Oturum doğrulaması gerekli." });
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!url || !key) return json(503, { error: "config_missing" });
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const key = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!supabaseUrl || !key) return json(503, { status: "error", error: "config_missing", message: "Sunucu yapılandırması eksik." });
 
-  const supabase = createClient(url, key, { global: { headers: { Authorization: auth } } });
-  const { data: { user }, error } = await supabase.auth.getUser();
-  if (error || !user) return json(401, { error: "invalid_token" });
+    const supabase = createClient(supabaseUrl, key, { global: { headers: { Authorization: auth } } });
+    const { data: { user }, error } = await supabase.auth.getUser();
+    if (error || !user) return json(401, { status: "error", error: "invalid_token", message: "Oturum geçersiz veya süresi dolmuş." });
 
-  let body: any;
-  try { body = await req.json(); } catch { return json(400, { error: "invalid_json" }); }
+    let body: any;
+    try {
+      body = await req.json();
+    } catch {
+      return json(400, { status: "error", error: "invalid_json", message: "İstek gövdesi geçerli JSON değil." });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json(400, { status: "error", error: "invalid_payload", message: "İstek gövdesi nesne olmalıdır." });
+    }
 
-  const mode = body.mode === "url" ? "url" : "search";
-  const matchMode: "strict" | "broad" = body.matchMode === "strict" ? "strict" : "broad";
+    const mode = body.mode === "url" ? "url" : "search";
+    const matchMode: "strict" | "broad" = body.matchMode === "strict" ? "strict" : "broad";
 
-  if (mode === "url") {
-    const u = String(body.url || "").trim().slice(0, 1000);
-    if (!u) return json(400, { error: "missing_url" });
-    const analysis = await analyzeUrl(u);
-    if (analysis.error) return json(422, { mode: "url", analysis, status: "error", error: analysis.error, message: analysis.message });
-    const price = Number(analysis.price) > 0 ? Number(analysis.price) : null;
+    if (mode === "url") {
+      const rawUrl = String(body.url || "").trim().slice(0, 1000);
+      if (!rawUrl) return json(400, { status: "error", mode: "url", error: "missing_url", message: "Analiz edilecek ürün bağlantısı eksik." });
+
+      const analysis = await analyzeUrl(rawUrl, matchMode);
+      if (analysis.error) {
+        return json(200, {
+          mode: "url",
+          analysis,
+          status: "error",
+          error: analysis.error,
+          message: analysis.message,
+          sources: analysis.sources || [],
+          marketSummary: analysis.marketSummary || marketSummary([]),
+          metadata: { search_results: (analysis.sources || []).length, verified_product_pages: 0, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
+        });
+      }
+
+      const price = Number(analysis.price) > 0 ? Number(analysis.price) : null;
+      const sources = analysis.sources || (price ? [{ ...analysis, page_verified: analysis.page_verified }] : []);
+      const summary = analysis.marketSummary || (price ? marketSummary([price]) : marketSummary([]));
+      return json(200, {
+        mode: "url",
+        analysis,
+        status: analysis.fallback_used ? "fallback" : "ok",
+        message: analysis.message || (analysis.fallback_used ? "Bağlantıdan çıkarılan ürün adıyla piyasa taraması yapıldı." : "Ürün bağlantısı analiz edildi."),
+        sources,
+        marketSummary: summary,
+        metadata: {
+          search_results: sources.length,
+          verified_product_pages: analysis.page_verified ? 1 : 0,
+          sample_count: summary.sampleCount,
+          generated_at: new Date().toISOString(),
+        },
+      });
+    }
+
+    const query = String(body.query || "").trim().slice(0, 180);
+    const category = String(body.category || "").trim().slice(0, 100);
+    const marketplace = String(body.marketplace || "general").trim().toLowerCase();
+    if (!query) return json(400, { status: "error", error: "missing_query", message: "Aranacak ürün adı eksik." });
+    if (!["trendyol", "hepsiburada", "amazon_tr", "n11", "general"].includes(marketplace)) {
+      return json(400, { status: "error", error: "unsupported_marketplace", message: "Desteklenmeyen pazaryeri seçildi." });
+    }
+
+    const listings = await searchMarket(query, matchMode, marketplace, category);
+    const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
+    const summary = marketSummary(prices);
     return json(200, {
-      mode: "url", analysis, status: "ok",
-      sources: [{ ...analysis, page_verified: analysis.page_verified }],
-      marketSummary: price ? marketSummary([price]) : marketSummary([]),
-      metadata: { search_results: 1, verified_product_pages: analysis.page_verified ? 1 : 0, sample_count: price ? 1 : 0, generated_at: new Date().toISOString() }
+      mode: "search",
+      status: "ok",
+      matchMode,
+      marketplace,
+      query,
+      sources: listings,
+      marketSummary: summary,
+      metadata: {
+        search_results: listings.length,
+        verified_product_pages: listings.filter(item => item.price).length,
+        sample_count: summary.sampleCount,
+        confidence: summary.confidence,
+      },
+    });
+  } catch (error) {
+    console.error("Unhandled profitlens-product-radar error:", error);
+    return json(200, {
+      status: "error",
+      error: "internal_error",
+      message: "Ürün analizi sırasında beklenmeyen bir sunucu hatası oluştu. Lütfen tekrar deneyin.",
     });
   }
-
-  const query = String(body.query || "").trim().slice(0, 180);
-  const category = String(body.category || "").trim().slice(0, 100);
-  const marketplace = String(body.marketplace || "general").trim().toLowerCase();
-  if (!query) return json(400, { error: "missing_query" });
-  if (!["trendyol", "hepsiburada", "amazon_tr", "n11", "general"].includes(marketplace)) return json(400, { error: "unsupported_marketplace" });
-
-  const listings = await searchMarket(query, matchMode, marketplace, category);
-  const prices = listings.map(l => Number(l.price)).filter(p => p > 0);
-  const summary = marketSummary(prices);
-
-  return json(200, {
-    mode: "search",
-    matchMode,
-    marketplace,
-    query,
-    sources: listings,
-    marketSummary: summary,
-    metadata: {
-      search_results: listings.length,
-      verified_product_pages: listings.filter(l => l.price).length,
-      sample_count: summary.sampleCount,
-      confidence: summary.confidence,
-    },
-  });
 });
