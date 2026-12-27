@@ -56,6 +56,8 @@ enum class AppTab(val label: String) {
 fun ProfitLensRoot(
     repository: ProfitLensRepository,
     authUri: Uri?,
+    sharedText: String?,
+    onSharedTextConsumed: () -> Unit,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onStartGoogleOAuth: (String) -> Unit
@@ -65,7 +67,11 @@ fun ProfitLensRoot(
     var subscription by remember { mutableStateOf(NativeSubscription()) }
     var records by remember { mutableStateOf(emptyList<SavedCalculation>()) }
     var radarResult by remember { mutableStateOf<JSONObject?>(null) }
-    var activeTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+    var incomingShare by remember { mutableStateOf<String?>(null) }
+    var calculatorPrefillName by remember { mutableStateOf("") }
+    var calculatorPrefillPrice by remember { mutableStateOf<String?>(null) }
+    var activeTab by remember { mutableStateOf(if (sharedText.isNullOrBlank()) AppTab.DASHBOARD else AppTab.RADAR) }
+    LaunchedEffect(sharedText) { if (!sharedText.isNullOrBlank()) { incomingShare = sharedText; activeTab = AppTab.RADAR } }
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var authMessage by remember { mutableStateOf("") }
@@ -215,6 +221,8 @@ fun ProfitLensRoot(
                     )
                     AppTab.CALCULATOR -> NativeCalculatorScreen(
                         busy = busy,
+                        prefillName = calculatorPrefillName,
+                        prefillSalePrice = calculatorPrefillPrice,
                         onSave = { name, currency, values, reserveMode, vatMode, marketplace ->
                             scope.launch {
                                 busy = true
@@ -235,6 +243,9 @@ fun ProfitLensRoot(
                     AppTab.RADAR -> NativeProductRadarScreen(
                         result = radarResult,
                         busy = busy,
+                        sharedText = incomingShare,
+                        onSharedTextConsumed = { incomingShare = null; onSharedTextConsumed() },
+                        onTransferToCalculator = { name, price -> calculatorPrefillName = name; calculatorPrefillPrice = price.toString(); activeTab = AppTab.CALCULATOR },
                         onSearch = { payload ->
                             scope.launch {
                                 busy = true
