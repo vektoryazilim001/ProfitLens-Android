@@ -406,7 +406,8 @@ function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
  const pct=(v:any)=>Math.max(0,Number(v)||0)/100;
  const commission=pct(input.commission_rate),vat=pct(input.vat_rate),tax=pct(input.tax_rate),withholding=pct(input.withholding_rate??1),margin=pct(input.target_margin||20);
- const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=1-commission-vat-tax-withholding,target=base-margin;
+ const vatFactor=1+vat,vatIncluded=input.vat_mode==="included",netCoefficient=vatIncluded?1/vatFactor:1,grossCoefficient=vatIncluded?1:vatFactor;
+ const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=netCoefficient-commission*grossCoefficient-tax*netCoefficient-withholding*grossCoefficient,target=base-margin*netCoefficient;
  const breakEven=hasCost&&base>0?fixed/base:null,targetPrice=hasCost&&target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
  let verdict="insufficient_data",message="Piyasa medyanı veya maliyet verisi olmadan güvenilir karar üretilemez.";
  if(breakEven!==null&&targetPrice!==null&&market!==null){
@@ -415,7 +416,7 @@ function buildProfitDecision(input:any,summary:any) {
   else{verdict="loss_risk";message="Piyasa medyanı başabaş sınırınızın ("+breakEven.toFixed(2)+" ₺) altında. Maliyeti düşürmeden bu fiyatta satış zarar riski taşır.";}
  }
  const round=(n:number|null)=>n===null?null:+n.toFixed(2);
- return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: komisyon, KDV/vergi payı ve e-ticaret stopajı satış fiyatından efektif kesinti varsayımıyla ele alınır. Gerçek KDV mahsuplaşması ve gelir/kurumlar vergisi muhasebe durumuna göre değişir."};
+ return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: komisyon, KDV/vergi payı ve e-ticaret stopajı satış fiyatından efektif kesinti varsayımıyla ele alınır. Gerçek KDV mahsuplaşması ve gelir/kurumlar vergisi muhasebe durumuna göre değişir."};
 }
 
 
@@ -431,8 +432,12 @@ function estimateProfitAtPrice(price: number, input: any): number | null {
   const commission = normalizeRate(input.commission_rate);
   const vat = normalizeRate(input.vat_rate);
   const tax = normalizeRate(input.tax_rate);
-  const withholding = normalizeRate(input.withholding_rate, 0.01);
-  const retained = 1 - commission - vat - tax - withholding;
+  const withholding = normalizeRate(input.withholding_rate, 1);
+  const vatFactor = 1 + vat;
+  const vatIncluded = input.vat_mode === "included";
+  const netCoefficient = vatIncluded ? 1 / vatFactor : 1;
+  const grossCoefficient = vatIncluded ? 1 : vatFactor;
+  const retained = netCoefficient - commission * grossCoefficient - tax * netCoefficient - withholding * grossCoefficient;
   return Number((price * retained - cost - extras).toFixed(2));
 }
 function classifyQueryIntent(query: string, isUrl = false): "category" | "branded_product" | "url" {
