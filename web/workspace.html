@@ -112,13 +112,8 @@
         <div class="calculator-layout">
           <article class="panel form-panel">
             <div class="panel-heading"><div><span class="eyebrow">ARAŞTIRMA GİRDİLERİ</span><h3>Ne satmayı düşünüyorsun?</h3></div><span class="tag radar-free-tag">Ücretsiz çoklu pazar taraması</span></div>
-            <div class="radar-tabs" role="tablist" aria-label="Ürün radarı analiz türü">
-              <button type="button" class="active" id="radar-tab-search" data-radar-tab="search" role="tab" aria-selected="true" aria-controls="radar-panel-search">Piyasa Taraması</button>
-              <button type="button" id="radar-tab-url" data-radar-tab="url" role="tab" aria-selected="false" aria-controls="radar-panel-url">Ürün Linki Analizi</button>
-            </div>
             <form id="radar-form">
-              <section id="radar-panel-search" class="radar-tab-panel" data-radar-panel="search" role="tabpanel">
-                <div class="field full"><label for="radar-query">Ürün adı / model</label><input id="radar-query" maxlength="180" placeholder="Örn. kablosuz dikey süpürge" /></div>
+              <section id="radar-panel-search" class="radar-tab-panel" data-radar-panel="search" role="tabpanel"><div class="field full"><label for="radar-query">Ürün adı veya ürün bağlantısı</label><input id="radar-query" maxlength="1000" placeholder="Ürün adı yazın veya pazaryeri ürün bağlantısı yapıştırın" /></div>
                 <div class="form-grid">
                   <div class="field"><label for="radar-match-mode">Eşleşme hassasiyeti</label><select id="radar-match-mode"><option value="strict">Tam Eşleşme</option><option value="broad">Yakın Pazar Sonuçları</option></select></div>
                   <div class="field"><label for="radar-category">Kategori (isteğe bağlı)</label><input id="radar-category" maxlength="100" placeholder="Örn. Elektrikli ev aletleri" /></div>
@@ -126,21 +121,18 @@
                   <div class="field"><label for="radar-budget">Toplam bütçe (₺)</label><input id="radar-budget" type="number" min="0" step="0.01" placeholder="Örn. 25000" /></div>
                   <div class="field"><label for="radar-cost">Birim alış maliyeti (₺)</label><input id="radar-cost" type="number" min="0" step="0.01" placeholder="Örn. 1200" /></div>
                   <div class="field"><label for="radar-sale-price">Hedef satış fiyatı (₺, isteğe bağlı)</label><input id="radar-sale-price" type="number" min="0" step="0.01" placeholder="Piyasa medyanını kullanmak için boş bırakın" /></div>
-                  <div class="field"><label for="radar-other-costs">Birim ek giderler (₺)</label><input id="radar-other-costs" type="number" min="0" step="0.01" placeholder="Komisyon, kargo, reklam, vergi…" /></div>
+                  <div class="field"><label for="radar-other-costs">Kargo + reklam + paketleme (₺)</label><input id="radar-other-costs" type="number" min="0" step="0.01" placeholder="Örn. 85" /></div><div class="field"><label for="radar-commission">Tahmini komisyon (%)</label><input id="radar-commission" type="number" min="0" max="99" step="0.1" value="15" /></div><div class="field"><label for="radar-vat">KDV (%)</label><input id="radar-vat" type="number" min="0" max="99" step="0.1" value="20" /></div>
                   <div class="field"><label for="radar-margin">Hedef net marj (%)</label><input id="radar-margin" type="number" min="0" max="89" step="0.5" placeholder="Örn. 20" /></div>
                 </div>
               </section>
-              <section id="radar-panel-url" class="radar-tab-panel" data-radar-panel="url" role="tabpanel" hidden>
-                <div class="field full"><label for="radar-product-url">Trendyol / Hepsiburada / Amazon / n11 ürün bağlantısı</label><input id="radar-product-url" type="url" inputmode="url" maxlength="1000" placeholder="https://www.trendyol.com/..." /></div>
-                <p class="radar-details-note">Ürün sayfasındaki erişilebilir yapılandırılmış fiyat ve ürün bilgileri analiz edilir. Giriş veya ödeme gerektiren içerikler atlanır.</p>
-              </section>
+              
               <div class="form-actions"><button id="radar-submit" type="submit" class="primary-button">Pazarı araştır <span>→</span></button></div>
               <p id="radar-message" class="form-message" aria-live="polite">Ücretsiz açık web araştırması. Fiyat bulunamadığında tahmin üretilmez.</p>
             </form>
           </article>
           <div class="radar-side-stack"><aside class="panel result-panel"><span class="eyebrow">ARAŞTIRMA NOTU</span><h3 class="radar-note-title">Kanıta dayalı ürün seçimi</h3><p class="result-disclaimer">Yalnızca ürün adı/modeliyle eşleşen pazaryeri ürün sayfaları gösterilir. Fiyat, sayfada yapılandırılmış veri bulunursa okunur.</p><div class="result-divider"></div><div class="result-line"><span>Kaynak politikası</span><strong>Bağlantılı kaynaklar</strong></div><div class="result-line"><span>Özel mağaza verisi</span><strong>Erişilmez</strong></div><div class="result-line"><span>Satış tahmini</span><strong>Uydurulmaz</strong></div></aside><article id="radar-state-card" class="panel radar-state-card" aria-live="polite"><div class="radar-state-art"><lottie-player id="radar-state-lottie" src="./assets/lottie/profitlens-radar.json" background="transparent" speed="0.7" loop autoplay></lottie-player></div><div class="radar-state-copy"><span class="eyebrow">PROFITLENS / RADAR</span><h3 id="radar-state-title">Pazar Analizi Bekleniyor</h3><p id="radar-state-description">Soldan ürün bilgilerini girip taramayı başlatın.</p></div><span class="radar-state-indicator"><i></i> HAZIR</span></article></div>
         </div>
-        <article id="radar-output-card" class="panel radar-output-card hidden">
+        <article id="radar-output-card" class="panel radar-output-card hidden"><section id="radar-profit-decision" class="radar-profit-decision" aria-live="polite"></section>
           <div class="panel-heading"><div><span class="eyebrow">PROFITLENS / ARAŞTIRMA RAPORU</span><h3>Ürün fırsat raporu</h3></div><span id="radar-generated" class="tag"></span></div>
           <section class="radar-executive" aria-live="polite">
             <div class="radar-decision-row">
