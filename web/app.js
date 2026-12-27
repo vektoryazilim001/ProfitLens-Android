@@ -389,7 +389,7 @@ function editRecord(id){
   const r=state.records.find(x=>x.id===id);if(!r)return;
   state.editingId=id;showPage("calculator");
   $("product-name").value=r.name||"";$("currency").value=r.currency||"TRY";
-  for(const key of fields)$(key).value=Number(r[key]||0);
+  for(const key of fields)$(key).value=Number(r[key]??(key==="withholding"?1:0));
   $("reserve-mode").value=r.reserveMode==="percent"?"percent":"fixed";
   $("vat-mode").value=r.vatMode==="included"?"included":"excluded";
   $("vat-rate").value=Number(r.vatRate??0);
@@ -575,11 +575,7 @@ $("radar-form").addEventListener("submit",async event=>{
 $("radar-apply-price")?.addEventListener("click",()=>{
   const button=$("radar-apply-price"),price=Number(button?.dataset.price);
   if(!Number.isFinite(price)||price<=0)return;
-  showPage("calculator");
-  if($("product-name"))$("product-name").value=button.dataset.product||$("radar-query")?.value||"Radar piyasa medyanı";
-  $("price").value=String(price);calculate();
-  setMessage("calc-message","Radar medyan fiyatı satış fiyatına aktarıldı; kârlılık yeniden hesaplandı.");
-  $("price").focus();
+  transferRadarToCalculator({price,title:button.dataset.product||$("radar-query")?.value||"Radar piyasa medyanı"});
 });
 $("calc-form").addEventListener("input",calculate);$("calc-form").addEventListener("submit",saveCalculation);
 $("reset-calc").addEventListener("click",clearCalculator);
