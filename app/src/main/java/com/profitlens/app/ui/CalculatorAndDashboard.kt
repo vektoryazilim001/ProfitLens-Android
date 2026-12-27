@@ -181,7 +181,7 @@ fun NativeCalculatorScreen(
     var quantity by rememberSaveable { mutableStateOf("1") }
     var target by rememberSaveable { mutableStateOf("20") }
     var reserveMode by rememberSaveable { mutableStateOf(ReturnReserveMode.FIXED) }
-    var vatMode by rememberSaveable { mutableStateOf(VatMode.EXCLUDED) }
+    var vatMode by rememberSaveable(prefillValues) { mutableStateOf(if (prefillValues["vatMode"] == "included") VatMode.INCLUDED else VatMode.EXCLUDED) }
     var marketplace by rememberSaveable { mutableStateOf("") }
     var showPresets by remember { mutableStateOf(false) }
     var localMessage by remember { mutableStateOf("") }
