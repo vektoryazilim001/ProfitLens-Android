@@ -372,8 +372,8 @@ function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
  const pct=(v:any)=>{const n=Math.max(0,Number(v)||0);return n>1?n/100:n;};
  const commission=pct(input.commission_rate),vat=pct(input.vat_rate),margin=pct(input.target_margin||20);
- const fixed=cost+extras,base=1-commission-vat,target=base-margin;
- const breakEven=base>0?fixed/base:null,targetPrice=target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
+ const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=1-commission-vat,target=base-margin;
+ const breakEven=hasCost&&base>0?fixed/base:null,targetPrice=hasCost&&target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
  let verdict="insufficient_data",message="Piyasa medyanı veya maliyet verisi olmadan güvenilir karar üretilemez.";
  if(breakEven!==null&&targetPrice!==null&&market!==null){
   if(market>targetPrice){verdict="profitable";message="Piyasa medyanı ("+market.toFixed(2)+" ₺), hedef fiyatınızın ("+targetPrice.toFixed(2)+" ₺) üzerinde. Hedef marjla rekabet alanı var.";}
