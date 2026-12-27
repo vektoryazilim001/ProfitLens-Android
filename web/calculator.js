@@ -24,7 +24,7 @@ export function calculateProfit(input = {}) {
   const shipping = toNumber(input.shipping);
   const advertising = toNumber(input.advertising);
   const taxSharePercent = Math.min(100, toNumber(input.tax ?? input.taxSharePercent));
-  const withholdingPercent = Math.min(100, toNumber(input.withholding ?? input.withholdingPercent, 1));
+  const withholdingPercent = Math.min(100, toNumber(input.withholding ?? input.withholdingPercent, 0));
   const otherCosts = toNumber(input.extra ?? input.otherCosts);
   const reserveMode = input.reserveMode === "percent" ? "percent" : "fixed";
   const reserveValue = toNumber(input.reserve ?? input.returnReserveValue);
