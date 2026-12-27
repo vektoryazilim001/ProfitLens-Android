@@ -54,19 +54,11 @@ function median(nums: number[]): number {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
 
-function marketSummary(prices: number[]) {
-  const clean = iqrFilter(prices.filter(p => p > 0));
-  if (!clean.length) return { minPrice: null, medianPrice: null, averagePrice: null, maxPrice: null, sampleCount: 0, confidence: "low" as const };
-  const avg = clean.reduce((a, b) => a + b, 0) / clean.length;
-  const conf = clean.length >= 5 ? "high" : clean.length >= 2 ? "medium" : "low";
-  return {
-    minPrice: Math.round(Math.min(...clean) * 100) / 100,
-    medianPrice: Math.round(median(clean) * 100) / 100,
-    averagePrice: Math.round(avg * 100) / 100,
-    maxPrice: Math.round(Math.max(...clean) * 100) / 100,
-    sampleCount: clean.length,
-    confidence: conf as "high" | "medium" | "low",
-  };
+function marketSummary(prices:number[]) {
+  const valid=prices.filter(p=>Number.isFinite(p)&&p>0);if(!valid.length)return {minPrice:null,medianPrice:null,averagePrice:null,maxPrice:null,sampleCount:0,confidence:"low" as const};
+  const center=median(valid),clean=valid.filter(p=>p>=center*.35&&p<=center*3);if(!clean.length)return {minPrice:null,medianPrice:null,averagePrice:null,maxPrice:null,sampleCount:0,confidence:"low" as const};
+  const avg=clean.reduce((x,y)=>x+y,0)/clean.length;
+  return {minPrice:+Math.min(...clean).toFixed(2),medianPrice:+median(clean).toFixed(2),averagePrice:+avg.toFixed(2),maxPrice:+Math.max(...clean).toFixed(2),sampleCount:clean.length,confidence:clean.length>=5?"high" as const:clean.length>=2?"medium" as const:"low" as const};
 }
 
 async function fetchText(url: string): Promise<string> {
@@ -145,51 +137,77 @@ function extractSearchResults(body: string, engine: "bing" | "duckduckgo"): {url
   }
   return results;
 }
-async function searchMarket(query: string, mode: "strict" | "broad", marketplace: string, category: string) {
-  const all=new Map<string,any>();
-  const variants=queryVariants([query,category].filter(Boolean).join(" "));
-  const selectedMarkets=marketplace==="general"?markets:markets.filter(market=>market.key===marketplace);
-  const perMarket=await Promise.all(selectedMarkets.map(async market=>{
-    const candidateMap=new Map<string,{url:string;title:string}>();
-    const jobs=variants.flatMap(variant=>{
-      const q=encodeURIComponent(`site:${market.domain} ${variant}`);
-      return [
-        fetchText(`https://www.bing.com/search?format=rss&q=${q}`).then(body=>extractSearchResults(body,"bing")),
-        fetchText(`https://html.duckduckgo.com/html/?q=${q}`).then(body=>extractSearchResults(body,"duckduckgo"))
-      ];
-    });
-    const settled=await Promise.allSettled(jobs);
-    for(const result of settled){
-      if(result.status!=="fulfilled")continue;
-      for(const candidate of result.value){
-        try{
-          const url=new URL(candidate.url);
-          if(url.protocol!=="https:"||(url.hostname!==market.domain&&!url.hostname.endsWith("."+market.domain))||!isProductUrl(url,market.key))continue;
-          if(!match(candidate.title+" "+url.pathname,query,mode))continue;
-          candidateMap.set(url.href,{url:url.href,title:candidate.title});
-        }catch{}
-      }
-    }
-    const evidence=await Promise.all([...candidateMap.values()].slice(0,3).map(async candidate=>{
-      let price=null,rating=null,reviews=null,title=candidate.title;
-      try{
-        const response=await fetch(candidate.url,{
-          headers:{"User-Agent":"Mozilla/5.0 (compatible; ProfitLensResearch/2.0)","Accept":"text/html"},
-          redirect:"manual",signal:AbortSignal.timeout(8000)
-        });
-        if(!response.ok)throw new Error("Product page unavailable");
-        const page=(await response.text()).slice(0,1_200_000);
-        const parsed=parseJsonLdPrice(page);
-        if(parsed.title&&match(parsed.title,query,mode))title=parsed.title;
-        price=parsed.price;rating=parsed.rating;reviews=parsed.reviews;
-      }catch{}
-      return {marketplace:market.label,title,url:candidate.url,price,currency:"TRY",rating,review_count:reviews,availability:null};
-    }));
-    return evidence;
-  }));
-  for(const listings of perMarket)for(const item of listings)all.set(item.url,item);
-  return [...all.values()].slice(0,20);
+function parseTryPrice(value: string): number | null {
+  let raw=value.replace(/\s/g,"").replace(/[₺]/g,"").replace(/TL|TRY/gi,"");
+  const m=raw.match(/\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/);
+  if(!m)return null; raw=m[0];
+  if(raw.includes(",")&&raw.includes("."))raw=raw.lastIndexOf(",")>raw.lastIndexOf(".")?raw.replace(/\./g,"").replace(",","."):raw.replace(/,/g,"");
+  else if(raw.includes(","))raw=/,\d{1,2}$/.test(raw)?raw.replace(",","."):raw.replace(/,/g,"");
+  else if((raw.match(/\./g)||[]).length>1||/\.\d{3}$/.test(raw))raw=raw.replace(/\./g,"");
+  const n=Number(raw);return Number.isFinite(n)&&n>0&&n<100000000?Math.round(n*100)/100:null;
 }
+function sourceMarket(url:string):string {
+  const host=new URL(url).hostname.toLowerCase();
+  if(host.includes("trendyol"))return "Trendyol";if(host.includes("hepsiburada"))return "Hepsiburada";
+  if(host.includes("amazon"))return "Amazon TR";if(host.includes("n11"))return "n11";
+  if(host.includes("pazarama"))return "Pazarama";if(host.includes("akakce"))return "Akakçe";
+  if(host.includes("cimri"))return "Cimri";return host.replace(/^www\./,"");
+}
+function extractWebResults(body:string):Array<{url:string;title:string;snippet:string}> {
+  const out:Array<{url:string;title:string;snippet:string}>=[];
+  for(const m of body.matchAll(/<item\b[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>[\s\S]*?(?:<description>([\s\S]*?)<\/description>)?[\s\S]*?<\/item>/gi)){
+    out.push({title:decodeHtml(m[1].replace(/<[^>]+>/g," ").trim()),url:decodeHtml(m[2].trim()),snippet:decodeHtml((m[3]||"").replace(/<[^>]+>/g," ").trim())});
+  }
+  for(const m of body.matchAll(/<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)){
+    const title=decodeHtml(m[2].replace(/<[^>]+>/g," ").trim());if(title.length<5)continue;
+    let url=decodeHtml(m[1]);try{const u=new URL(url,"https://www.google.com");url=u.searchParams.get("uddg")||u.searchParams.get("url")||u.href;}catch{continue;}
+    const at=body.indexOf(m[0]);const snippet=decodeHtml(body.slice(at+m[0].length,at+m[0].length+600).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim());
+    out.push({url,title,snippet});
+  }
+  return out;
+}
+async function serperShopping(query:string):Promise<any[]> {
+  const key=Deno.env.get("SERPER_API_KEY");if(!key)return [];
+  const r=await fetch("https://google.serper.dev/shopping",{method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},body:JSON.stringify({q:query,gl:"tr",hl:"tr",num:20}),signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw new Error("Serper HTTP "+r.status);
+  const data=await r.json();return (Array.isArray(data.shopping)?data.shopping:[]).flatMap((x:any)=>{
+    try{const url=new URL(String(x.link||x.productLink||""));if(url.protocol!=="https:")return [];
+      const price=Number(x.extractedPrice)>0?Number(x.extractedPrice):parseTryPrice(String(x.price||""));
+      return [{marketplace:String(x.source||sourceMarket(url.href)),title:String(x.title||query).slice(0,240),url:url.href,price,currency:"TRY",rating:Number(x.rating)||null,review_count:Number(x.ratingCount)||null,source_type:"google_shopping"}];
+    }catch{return [];}
+  });
+}
+async function searchMarket(query:string,mode:"strict"|"broad",marketplace:string,category:string) {
+  const q=[query,category].filter(Boolean).join(" ").trim(),variants=queryVariants(q),all=new Map<string,any>();
+  if(Deno.env.get("SERPER_API_KEY")){
+    const primary=await Promise.allSettled(variants.map(v=>serperShopping(v)));
+    for(const r of primary)if(r.status==="fulfilled")for(const item of r.value){
+      if(marketplace!=="general"&&!fold(item.marketplace).includes(fold(markets.find(x=>x.key===marketplace)?.label||marketplace)))continue;
+      if(item.price&&overlap(item.title,query)<0.35)continue;all.set(item.url,item);
+    }
+  }
+  if(all.size<5){
+    const jobs=variants.flatMap(v=>{const term=encodeURIComponent(v+" fiyat TL Türkiye");return [
+      fetchText("https://www.google.com/search?output=rss&q="+term).then(extractWebResults),
+      fetchText("https://www.bing.com/search?format=rss&q="+term).then(extractWebResults),
+      fetchText("https://html.duckduckgo.com/html/?q="+term).then(extractWebResults),
+      fetchText("https://search.yahoo.com/search?p="+term).then(extractWebResults)
+    ];});
+    const results=await Promise.allSettled(jobs);
+    for(const result of results)if(result.status==="fulfilled")for(const row of result.value){
+      try{const url=new URL(row.url);if(url.protocol!=="https:"||!url.hostname.includes("."))continue;
+        const evidence=row.title+" "+row.snippet+" "+url.hostname;
+        if(overlap(evidence,query)<(mode==="strict"?0.7:0.35))continue;
+        const found=[...(row.title+" "+row.snippet).matchAll(/(?:₺\s*|TL\s*|TRY\s*)(\d[\d.,\s]{1,15})|(\d[\d.,\s]{1,15})\s*(?:₺|TL|TRY)/gi)];
+        let price:number|null=null;for(const m of found){const p=parseTryPrice(m[1]||m[2]||"");if(p&&(!price||p<price))price=p;}
+        if(marketplace!=="general"){const target=markets.find(x=>x.key===marketplace);if(target&&!url.hostname.endsWith(target.domain))continue;}
+        all.set(url.href,{marketplace:sourceMarket(url.href),title:row.title.slice(0,240)||query,url:url.href,price,currency:"TRY",rating:null,review_count:null,availability:null,source_type:"search_snippet",price_evidence:price?(row.title+" "+row.snippet).slice(0,320):null});
+      }catch{/* invalid result */}
+    }
+  }
+  return [...all.values()].sort((x,y)=>(x.price||Number.MAX_SAFE_INTEGER)-(y.price||Number.MAX_SAFE_INTEGER)).slice(0,30);
+}
+
 function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[number]} | null {
   try {
     const url = new URL(raw);
@@ -349,6 +367,23 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
 }
 
 
+
+function buildProfitDecision(input:any,summary:any) {
+ const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
+ const pct=(v:any)=>{const n=Math.max(0,Number(v)||0);return n>1?n/100:n;};
+ const commission=pct(input.commission_rate),vat=pct(input.vat_rate),margin=pct(input.target_margin||20);
+ const fixed=cost+extras,base=1-commission-vat,target=base-margin;
+ const breakEven=base>0?fixed/base:null,targetPrice=target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
+ let verdict="insufficient_data",message="Piyasa medyanı veya maliyet verisi olmadan güvenilir karar üretilemez.";
+ if(breakEven!==null&&targetPrice!==null&&market!==null){
+  if(market>targetPrice){verdict="profitable";message="Piyasa medyanı ("+market.toFixed(2)+" ₺), hedef fiyatınızın ("+targetPrice.toFixed(2)+" ₺) üzerinde. Hedef marjla rekabet alanı var.";}
+  else if(market>breakEven){verdict="low_margin";message="Piyasa fiyatı başabaş noktasının ("+breakEven.toFixed(2)+" ₺) üzerinde; hedef marjınızın altında.";}
+  else{verdict="loss_risk";message="Piyasa medyanı başabaş sınırınızın ("+breakEven.toFixed(2)+" ₺) altında. Maliyeti düşürmeden bu fiyatta satış zarar riski taşır.";}
+ }
+ const round=(n:number|null)=>n===null?null:+n.toFixed(2);
+ return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market};
+}
+
 Deno.serve(async (req: Request) => {
   try {
     if (req.method === "OPTIONS") return json(200, { status: "ok", message: "CORS preflight accepted" });
@@ -392,6 +427,7 @@ Deno.serve(async (req: Request) => {
           message: analysis.message,
           sources: analysis.sources || [],
           marketSummary: analysis.marketSummary || marketSummary([]),
+          profitDecision: buildProfitDecision(body, analysis.marketSummary || marketSummary([])),
           metadata: { search_results: (analysis.sources || []).length, verified_product_pages: 0, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
@@ -406,6 +442,7 @@ Deno.serve(async (req: Request) => {
         message: analysis.message || (analysis.fallback_used ? "Bağlantıdan çıkarılan ürün adıyla piyasa taraması yapıldı." : "Ürün bağlantısı analiz edildi."),
         sources,
         marketSummary: summary,
+        profitDecision: buildProfitDecision(body, summary),
         metadata: {
           search_results: sources.length,
           verified_product_pages: analysis.page_verified ? 1 : 0,
@@ -434,6 +471,7 @@ Deno.serve(async (req: Request) => {
       query,
       sources: listings,
       marketSummary: summary,
+      profitDecision: buildProfitDecision(body, summary),
       metadata: {
         search_results: listings.length,
         verified_product_pages: listings.filter(item => item.price).length,
