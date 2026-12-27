@@ -537,21 +537,22 @@ Deno.serve(async (req: Request) => {
 
       const analysis = await analyzeUrl(rawUrl);
       if (analysis.error) {
+        const analysisSources: any[] = Array.isArray(analysis.sources) ? analysis.sources : [];
         return json(200, {
           mode: "url",
           analysis,
           status: "error",
           error: analysis.error,
           message: analysis.message,
-          sources: analysis.sources || [],
+          sources: analysisSources,
           marketSummary: analysis.marketSummary || marketSummary([]),
-          ...enrichRadarPayload(analysis.title || rawUrl, analysis.sources || [], body, analysis.marketSummary || marketSummary([]), true),
-          metadata: { search_results: (analysis.sources || []).length, priced_shopping_listings: (analysis.sources || []).filter(item => item.price && item.source_type === "google_shopping").length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
+          ...enrichRadarPayload(analysis.title || rawUrl, analysisSources, body, analysis.marketSummary || marketSummary([]), true),
+          metadata: { search_results: analysisSources.length, priced_shopping_listings: analysisSources.filter((item: any) => item.price && item.source_type === "google_shopping").length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
 
       const price = Number(analysis.price) > 0 ? Number(analysis.price) : null;
-      const sources = analysis.sources || (price ? [{ ...analysis, page_verified: analysis.page_verified }] : []);
+      const sources: any[] = Array.isArray(analysis.sources) ? analysis.sources : (price ? [{ ...analysis, page_verified: analysis.page_verified }] : []);
       const summary = analysis.marketSummary || (price ? marketSummary([price]) : marketSummary([]));
       return json(200, {
         mode: "url",
@@ -563,7 +564,7 @@ Deno.serve(async (req: Request) => {
         ...enrichRadarPayload(analysis.title || rawUrl, sources, body, summary, true),
         metadata: {
           search_results: sources.length,
-          priced_shopping_listings: sources.filter(item => item.price && item.source_type === "google_shopping").length,
+          priced_shopping_listings: sources.filter((item: any) => item.price && item.source_type === "google_shopping").length,
           sample_count: summary.sampleCount,
           generated_at: new Date().toISOString(),
         },
