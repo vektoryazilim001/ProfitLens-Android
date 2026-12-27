@@ -136,10 +136,11 @@ function extractSearchResults(body: string, engine: "bing" | "duckduckgo"): {url
   }
   return results;
 }
-async function searchMarket(query: string, mode: "strict" | "broad") {
+async function searchMarket(query: string, mode: "strict" | "broad", marketplace: string, category: string) {
   const all=new Map<string,any>();
-  const variants=queryVariants(query);
-  const perMarket=await Promise.all(markets.map(async market=>{
+  const variants=queryVariants([query,category].filter(Boolean).join(" "));
+  const selectedMarkets=marketplace==="general"?markets:markets.filter(market=>market.key===marketplace);
+  const perMarket=await Promise.all(selectedMarkets.map(async market=>{
     const candidateMap=new Map<string,{url:string;title:string}>();
     const jobs=variants.flatMap(variant=>{
       const q=encodeURIComponent(`site:${market.domain} ${variant}`);
@@ -163,7 +164,12 @@ async function searchMarket(query: string, mode: "strict" | "broad") {
     const evidence=await Promise.all([...candidateMap.values()].slice(0,3).map(async candidate=>{
       let price=null,rating=null,reviews=null,title=candidate.title;
       try{
-        const page=await fetchText(candidate.url);
+        const response=await fetch(candidate.url,{
+          headers:{"User-Agent":"Mozilla/5.0 (compatible; ProfitLensResearch/2.0)","Accept":"text/html"},
+          redirect:"manual",signal:AbortSignal.timeout(8000)
+        });
+        if(!response.ok)throw new Error("Product page unavailable");
+        const page=(await response.text()).slice(0,1_200_000);
         const parsed=parseJsonLdPrice(page);
         if(parsed.title&&match(parsed.title,query,mode))title=parsed.title;
         price=parsed.price;rating=parsed.rating;reviews=parsed.reviews;
@@ -237,15 +243,19 @@ Deno.serve(async (req: Request) => {
   }
 
   const query = String(body.query || "").trim().slice(0, 180);
+  const category = String(body.category || "").trim().slice(0, 100);
+  const marketplace = String(body.marketplace || "general").trim().toLowerCase();
   if (!query) return json(400, { error: "missing_query" });
+  if (!["trendyol", "hepsiburada", "amazon_tr", "n11", "general"].includes(marketplace)) return json(400, { error: "unsupported_marketplace" });
 
-  const listings = await searchMarket(query, matchMode);
+  const listings = await searchMarket(query, matchMode, marketplace, category);
   const prices = listings.map(l => Number(l.price)).filter(p => p > 0);
   const summary = marketSummary(prices);
 
   return json(200, {
     mode: "search",
     matchMode,
+    marketplace,
     query,
     sources: listings,
     marketSummary: summary,
