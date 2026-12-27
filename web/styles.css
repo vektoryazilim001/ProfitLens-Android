@@ -505,3 +505,20 @@ html:not([data-auth-return="reset"]) #auth-return-view .return-card:has(.return-
 .radar-listing-link{display:inline-flex;padding:7px 10px;border:1px solid var(--line);border-radius:8px;color:var(--vurgu-renk);text-decoration:none;font-size:11px;font-weight:800}
 .radar-listing small{color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
 @media(max-width:560px){.radar-decision-stats{grid-template-columns:1fr}.radar-listing-details{align-items:center;flex-wrap:wrap}}
+
+/* Radar intelligence and seller-level net profit. */
+.radar-preset-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.radar-preset-row button,.radar-discovery-chip{padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font:700 11px var(--font);cursor:pointer}
+.radar-preset-row button:hover,.radar-discovery-chip:hover{border-color:var(--purple);color:var(--purple)}
+.radar-market-signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.radar-signal-card,.radar-segment-card{display:grid;gap:6px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.radar-signal-card span,.radar-segment-card small{color:var(--muted);font-size:10px}
+.radar-signal-card strong,.radar-segment-card strong{font-size:14px;color:var(--text)}
+.radar-segments{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.radar-segment-card span{font-size:13px;font-weight:800;color:var(--vurgu-renk)}
+.radar-discovery-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.radar-net-profit{display:inline-flex;align-self:flex-start;padding:7px 10px;border-radius:9px;font-size:11px;font-weight:900}
+.radar-net-profit.positive{background:color-mix(in srgb,var(--green) 14%,var(--panel));color:var(--green)}
+.radar-net-profit.negative{background:color-mix(in srgb,var(--hata-renk) 13%,var(--panel));color:var(--hata-renk)}
+.radar-transfer-button{width:100%;margin-top:4px}
+@media(max-width:760px){.radar-market-signals{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-segments{grid-template-columns:1fr}}
