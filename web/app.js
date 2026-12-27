@@ -115,7 +115,7 @@ function renderRadarExecutive(data, inputs){
   const sourcePrices=(Array.isArray(data?.sources)?data.sources:[])
     .filter(source=>Number(source?.price)>0&&String(source?.currency||"TRY").toUpperCase()==="TRY")
     .map(source=>Number(source.price)).sort((a,b)=>a-b);
-  const observedSale=sourcePrices.length
+  const observedSale=Number(data?.marketSummary?.medianPrice)>0?Number(data.marketSummary.medianPrice):sourcePrices.length
     ?sourcePrices.length%2?sourcePrices[(sourcePrices.length-1)/2]:(sourcePrices[sourcePrices.length/2-1]+sourcePrices[sourcePrices.length/2])/2
     :null;
   const sale=Number.isFinite(userSale)&&userSale>0?userSale:observedSale;
