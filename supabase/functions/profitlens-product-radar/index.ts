@@ -228,7 +228,7 @@ function productNameFromSlug(url: URL): string {
   return cleaned.slice(0, 140);
 }
 
-async function analyzeUrl(rawUrl: string, matchMode: "strict" | "broad") {
+async function analyzeUrl(rawUrl: string): Promise<any> {
   const safe = safeMarketplaceProductUrl(rawUrl);
   if (!safe) {
     return {
@@ -382,7 +382,7 @@ Deno.serve(async (req: Request) => {
       const rawUrl = String(body.url || "").trim().slice(0, 1000);
       if (!rawUrl) return json(400, { status: "error", mode: "url", error: "missing_url", message: "Analiz edilecek ürün bağlantısı eksik." });
 
-      const analysis = await analyzeUrl(rawUrl, matchMode);
+      const analysis = await analyzeUrl(rawUrl);
       if (analysis.error) {
         return json(200, {
           mode: "url",
