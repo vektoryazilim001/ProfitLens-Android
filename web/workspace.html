@@ -1,6 +1,13 @@
 <div id="app-view" class="app-shell">
     <aside class="sidebar">
-      <div class="sidebar-brand"><div class="brand-emblem small" aria-hidden="true"><img src="./assets/brand/profitlens-mark.svg" alt="" /></div><div><strong>ProfitLens</strong><small>SATIŞ ANALİZÖRÜ</small></div></div>
+      <div class="sidebar-brand"><div class="brand-emblem small" aria-hidden="true"><svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
+</svg></div><div><strong>ProfitLens</strong><small>SATIŞ ANALİZÖRÜ</small></div></div>
       <div class="side-caption">ÇALIŞMA ALANI</div>
       <nav class="side-nav">
         <button class="nav-item active" data-page="overview"><span>◫</span> Genel bakış</button>
@@ -15,6 +22,9 @@
         <button id="export-button" class="side-action">↓ <span>CSV dışa aktar</span></button>
         <a id="google-play-sidebar-cta" class="side-action play-store-cta hidden" href="#" target="_blank" rel="noopener noreferrer">▣ <span>Google Play’den Alın</span></a>
         <small id="play-store-sidebar-status" class="play-store-status">Google Play mağaza bağlantısı yayımlandığında etkinleşir.</small>
+        <a class="side-action legal-side-link" href="./privacy.html">◈ <span>Gizlilik Politikası</span></a>
+        <a class="side-action legal-side-link" href="./delete-account.html">⌁ <span>Hesap ve Veri Silme</span></a>
+        <button id="delete-account-button" class="side-action danger-side-action" type="button">⌫ <span>Hesap ve Veri Silme</span></button>
         <button id="signout-button" class="side-action signout">↗ <span>Oturumu kapat</span></button>
       </div>
     </aside>
@@ -153,12 +163,26 @@
           <article class="panel plan-card"><span class="eyebrow">BAŞLANGIÇ</span><h3>Free</h3><p class="plan-price">Ücretsiz</p><ul><li>Temel kâr hesaplama</li><li>Bulut kayıt eşitleme</li><li>Ürün Radarı temel tarama</li></ul><span class="tag">Mevcut ücretsiz plan</span></article>
           <article class="panel plan-card plan-card-featured"><span class="eyebrow">GELİŞMİŞ ANALİZ</span><h3>Pro</h3><p class="plan-price">Fiyatlandırma yapılandırılacak</p><ul><li>Gelişmiş ürün ve rakip takibi</li><li>Detaylı raporlar ve karşılaştırmalar</li><li>Çapraz platform Pro erişimi</li></ul><button id="web-upgrade-button" class="primary-button full-button" type="button" disabled>Web ödeme sağlayıcısı bağlanıyor</button><a id="google-play-cta" class="google-play-cta hidden" href="#" target="_blank" rel="noopener noreferrer">Google Play'den Alın</a><p id="play-store-status" class="plan-note">Resmî Google Play listeleme bağlantısı yayın sonrası etkinleştirilecek.</p></article>
         </div>
-        <button id="delete-account-button" class="danger-button" type="button">Hesabımı kalıcı olarak sil</button>
-        <p class="plan-note">Hesap silme işlemi geri alınamaz. Google Play aboneliği varsa abonelik ayrıca Google Play üzerinden iptal edilmelidir.</p>
         <p id="subscription-status" class="plan-note" aria-live="polite">Abonelik durumu kontrol ediliyor…</p>
         <p id="plan-message" class="plan-note" aria-live="polite"></p>
-        <div class="plan-legal-links"><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Gizlilik politikası</a><a href="./account-deletion.html" target="_blank" rel="noopener noreferrer">Hesap ve veri silme</a></div>
+        <div class="plan-legal-links"><a href="./privacy.html" target="_blank" rel="noopener noreferrer">Gizlilik politikası</a><a href="./delete-account.html" target="_blank" rel="noopener noreferrer">Hesap ve veri silme</a></div>
       </section>
       <footer class="app-footer"><span>ProfitLens · Vektör Yazılım & Tasarım</span><span>Bulut eşitleme açık olduğunda değişiklikler hesabınıza kaydedilir.</span></footer>
     </section>
-  </div>
+    <section id="delete-account-modal" class="delete-account-modal hidden" role="dialog" aria-modal="true" aria-labelledby="delete-account-title" aria-describedby="delete-account-warning">
+    <form id="delete-account-form" class="delete-account-dialog">
+      <button id="delete-account-close" class="delete-account-close" type="button" aria-label="Kapat">×</button>
+      <span class="eyebrow">GERİ ALINAMAYAN İŞLEM</span>
+      <h2 id="delete-account-title">Hesap ve verileri sil</h2>
+      <p id="delete-account-warning">Tüm kayıtlı ürün hesaplarınız ve abonelik verileriniz kalıcı olarak silinecektir. Onaylamak için kutuya <strong>SIL</strong> yazın.</p>
+      <p class="delete-account-billing-note">Google Play üzerinden alınmış etkin bir aboneliğiniz varsa, ücretlendirmeyi durdurmak için ayrıca <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener noreferrer">Google Play aboneliklerinizi</a> iptal edin.</p>
+      <label for="delete-account-confirmation">Onay metni</label>
+      <input id="delete-account-confirmation" name="confirmation" type="text" autocomplete="off" spellcheck="false" placeholder="SIL" required />
+      <p id="delete-account-feedback" class="delete-account-feedback" role="status" aria-live="polite"></p>
+      <div class="delete-account-actions">
+        <button id="delete-account-cancel" class="outline-button" type="button">Vazgeç</button>
+        <button id="delete-account-submit" class="danger-button" type="submit" disabled>Hesabımı kalıcı olarak sil</button>
+      </div>
+    </form>
+  </section>
+</div>
