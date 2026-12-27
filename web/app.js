@@ -369,7 +369,7 @@ function calculate(){
   setText("result-break-even", result.breakEvenPrice===null?"Hesaplanamıyor":money(result.breakEvenPrice,r.currency));
   setText("result-target", result.targetPrice===null?"Hesaplanamıyor":money(result.targetPrice,r.currency));
   setText("result-total-profit", money(result.totalContribution,r.currency));
-  const parts=[r.cost,result.commission+result.taxShare,r.shipping,r.advertising+r.extra+result.returnReserve];
+  const parts=[r.cost,result.commission+result.taxShare+result.withholding,r.shipping,r.advertising+r.extra+result.returnReserve];
   const total=parts.reduce((sum,value)=>sum+value,0)||1;
   ["bar-cost","bar-fee","bar-shipping","bar-other"].forEach((id,index)=>$(id).style.width=(parts[index]/total*100)+"%");
   setText("breakdown-total", money(result.unitExpenses,r.currency));
