@@ -104,7 +104,7 @@
   <div id="toast" class="toast" role="status"></div>
 
   <script>
-    // Tabs switch immediately; button stays active until form submit.
+    // Keep the login/signup switch responsive even while the Supabase module loads.
     (() => {
       const tabs = [...document.querySelectorAll("[data-auth-mode]")];
       const heading = document.getElementById("auth-heading");
@@ -113,6 +113,9 @@
       const password = document.getElementById("password");
       const forgot = document.getElementById("forgot-password");
       const message = document.getElementById("auth-message");
+      submit.disabled = true;
+      submit.textContent = "Bağlantı kuruluyor…";
+      message.textContent = "Güvenli oturum bağlantısı hazırlanıyor…";
       tabs.forEach(tab => tab.addEventListener("click", () => {
         const signup = tab.dataset.authMode === "signup";
         tabs.forEach(item => {
