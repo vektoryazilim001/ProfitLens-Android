@@ -162,10 +162,12 @@ fun NativeDashboardScreen(
 @Composable
 fun NativeCalculatorScreen(
     busy: Boolean,
+    prefillName: String = "",
+    prefillSalePrice: String? = null,
     onSave: (String, String, Map<String, Double>, String, String, String) -> Unit
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("1000") }
+    var name by rememberSaveable(prefillName) { mutableStateOf(prefillName) }
+    var price by rememberSaveable(prefillSalePrice) { mutableStateOf(prefillSalePrice ?: "1000") }
     var cost by rememberSaveable { mutableStateOf("500") }
     var fee by rememberSaveable { mutableStateOf("15") }
     var shipping by rememberSaveable { mutableStateOf("45") }
