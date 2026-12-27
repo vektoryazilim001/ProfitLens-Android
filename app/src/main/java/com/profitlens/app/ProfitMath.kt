@@ -12,7 +12,7 @@ data class ProfitInputs(
     val shipping: Double = 0.0,
     val advertising: Double = 0.0,
     val taxSharePercent: Double = 0.0,
-    val withholdingPercent: Double = 1.0,
+    val withholdingPercent: Double = 0.0,
     val otherCosts: Double = 0.0,
     val returnReserveValue: Double = 0.0,
     val returnReserveMode: ReturnReserveMode = ReturnReserveMode.FIXED,
