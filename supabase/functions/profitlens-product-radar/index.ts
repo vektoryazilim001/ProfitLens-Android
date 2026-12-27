@@ -405,7 +405,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
 function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
  const pct=(v:any)=>Math.max(0,Number(v)||0)/100;
- const commission=pct(input.commission_rate),vat=pct(input.vat_rate),tax=pct(input.tax_rate),withholding=pct(input.withholding_rate??1),margin=pct(input.target_margin||20);
+ const commission=pct(input.commission_rate),vat=pct(input.vat_rate),tax=pct(input.tax_rate),withholding=pct(input.withholding_rate??1),margin=pct(input.target_margin??20);
  const vatFactor=1+vat,vatIncluded=input.vat_mode==="included",netCoefficient=vatIncluded?1/vatFactor:1,grossCoefficient=vatIncluded?1:vatFactor;
  const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=netCoefficient-commission*grossCoefficient-tax*netCoefficient-withholding*grossCoefficient,target=base-margin*netCoefficient;
  const breakEven=hasCost&&base>0?fixed/base:null,targetPrice=hasCost&&target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
@@ -416,13 +416,13 @@ function buildProfitDecision(input:any,summary:any) {
   else{verdict="loss_risk";message="Piyasa medyanı başabaş sınırınızın ("+breakEven.toFixed(2)+" ₺) altında. Maliyeti düşürmeden bu fiyatta satış zarar riski taşır.";}
  }
  const round=(n:number|null)=>n===null?null:+n.toFixed(2);
- return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: KDV dahil/hariç fiyat dönüşümü, komisyon ve stopaj hesaplanır; ek vergi payı kullanıcı varsayımıdır. Alış/gider KDV indirimi, gelir/kurumlar vergisi matrahı ve muhasebe mahsuplaşmaları fatura/vergi statüsü olmadan hesaplanamaz."};
+ return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: KDV dahil/hariç fiyat dönüşümü, komisyon ve stopaj hesaplanır; ek vergi payı kullanıcı varsayımıdır. Alış ve ek giderler KDV hariç girilmelidir; indirilecek alış KDV’si, gelir/kurumlar vergisi matrahı ve muhasebe mahsuplaşmaları fatura/vergi statüsü olmadan hesaplanamaz."};
 }
 
 
 function normalizeRate(value: unknown, fallback = 0): number {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0) return fallback;
+  if (!Number.isFinite(n) || n < 0) return fallback / 100;
   return n / 100;
 }
 function estimateProfitAtPrice(price: number, input: any): number | null {
