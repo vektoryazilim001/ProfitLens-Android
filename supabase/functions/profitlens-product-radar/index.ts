@@ -166,6 +166,30 @@ function extractWebResults(body:string):Array<{url:string;title:string;snippet:s
   }
   return out;
 }
+
+async function serperWebSearch(query: string): Promise<any[]> {
+  const key = Deno.env.get("SERPER_API_KEY");
+  if (!key) return [];
+  const response = await fetch("https://google.serper.dev/search", {
+    method: "POST",
+    headers: { "X-API-KEY": key, "Content-Type": "application/json" },
+    body: JSON.stringify({ q: query + " Türkiye fiyat", gl: "tr", hl: "tr", num: 20 }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!response.ok) throw new Error("Serper web HTTP " + response.status);
+  const data = await response.json();
+  return (Array.isArray(data.organic) ? data.organic : []).flatMap((row: any) => {
+    try {
+      const url = new URL(String(row.link || ""));
+      if (url.protocol !== "https:") return [];
+      const price = parseTryPrice(String(row.snippet || ""));
+      return [{ marketplace: sourceMarket(url.href), title: String(row.title || query).slice(0, 240),
+        url: url.href, price, currency: "TRY", rating: null, review_count: null,
+        source_type: "serper_web", price_evidence: price ? String(row.snippet || "").slice(0, 320) : null }];
+    } catch { return []; }
+  });
+}
+
 async function serperShopping(query:string):Promise<any[]> {
   const key=Deno.env.get("SERPER_API_KEY");if(!key)return [];
   const r=await fetch("https://google.serper.dev/shopping",{method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},body:JSON.stringify({q:query,gl:"tr",hl:"tr",num:20}),signal:AbortSignal.timeout(12000)});
@@ -180,7 +204,7 @@ async function serperShopping(query:string):Promise<any[]> {
 async function searchMarket(query:string,mode:"strict"|"broad",marketplace:string,category:string) {
   const q=[query,category].filter(Boolean).join(" ").trim(),variants=queryVariants(q),all=new Map<string,any>();
   if(Deno.env.get("SERPER_API_KEY")){
-    const primary=await Promise.allSettled(variants.map(v=>serperShopping(v)));
+    const primary=await Promise.allSettled(variants.flatMap(v=>[serperShopping(v),serperWebSearch(v)]));
     for(const r of primary)if(r.status==="fulfilled")for(const item of r.value){
       if(marketplace!=="general"&&!fold(item.marketplace).includes(fold(markets.find(x=>x.key===marketplace)?.label||marketplace)))continue;
       if(item.price&&overlap(item.title,query)<0.35)continue;all.set(item.url,item);
@@ -208,7 +232,14 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
       }catch{/* invalid result */}
     }
   }
-  return [...all.values()].sort((x,y)=>(x.price||Number.MAX_SAFE_INTEGER)-(y.price||Number.MAX_SAFE_INTEGER)).slice(0,30);
+  const queryIntent = classifyQueryIntent(query, false);
+  const categoryTokens = tokens(query);
+  const genericCategory = queryIntent === "category" && categoryTokens.length <= 2;
+  const filtered = [...all.values()].filter(item => {
+    if (!genericCategory) return true;
+    return !/\\b(kablo|adapt[oö]r|yedek par[cç]a|kılıf|koruyucu|stand|tutucu|vida|tamir|onarım|replacement|case|cover|charger)\\b/i.test(String(item.title || ""));
+  });
+  return filtered.sort((x,y)=>(x.price||Number.MAX_SAFE_INTEGER)-(y.price||Number.MAX_SAFE_INTEGER)).slice(0,30);
 }
 
 function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[number]} | null {
