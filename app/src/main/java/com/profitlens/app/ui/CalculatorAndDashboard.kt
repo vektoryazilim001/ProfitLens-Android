@@ -164,18 +164,20 @@ fun NativeCalculatorScreen(
     busy: Boolean,
     prefillName: String = "",
     prefillSalePrice: String? = null,
+    prefillValues: Map<String, String> = emptyMap(),
     onSave: (String, String, Map<String, Double>, String, String, String) -> Unit
 ) {
     var name by rememberSaveable(prefillName) { mutableStateOf(prefillName) }
     var price by rememberSaveable(prefillSalePrice) { mutableStateOf(prefillSalePrice ?: "1000") }
-    var cost by rememberSaveable { mutableStateOf("500") }
-    var fee by rememberSaveable { mutableStateOf("15") }
-    var shipping by rememberSaveable { mutableStateOf("45") }
-    var advertising by rememberSaveable { mutableStateOf("20") }
-    var tax by rememberSaveable { mutableStateOf("0") }
-    var other by rememberSaveable { mutableStateOf("0") }
+    var cost by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["cost"] ?: "500") }
+    var fee by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["fee"] ?: "15") }
+    var shipping by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["shipping"] ?: "45") }
+    var advertising by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["advertising"] ?: "20") }
+    var tax by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["tax"] ?: "0") }
+    var withholding by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["withholding"] ?: "1") }
+    var other by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["other"] ?: "0") }
     var reserve by rememberSaveable { mutableStateOf("0") }
-    var vatRate by rememberSaveable { mutableStateOf("20") }
+    var vatRate by rememberSaveable(prefillValues) { mutableStateOf(prefillValues["vatRate"] ?: "20") }
     var quantity by rememberSaveable { mutableStateOf("1") }
     var target by rememberSaveable { mutableStateOf("20") }
     var reserveMode by rememberSaveable { mutableStateOf(ReturnReserveMode.FIXED) }
@@ -193,6 +195,7 @@ fun NativeCalculatorScreen(
         shipping = value(shipping),
         advertising = value(advertising),
         taxSharePercent = value(tax),
+        withholdingPercent = value(withholding),
         otherCosts = value(other),
         returnReserveValue = value(reserve),
         returnReserveMode = reserveMode,
@@ -237,8 +240,8 @@ fun NativeCalculatorScreen(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Small)) {
-                NativeInput("Vergi payı %", tax, { tax = it }, modifier = Modifier.weight(1f))
-                NativeInput("Diğer gider ₺", other, { other = it }, modifier = Modifier.weight(1f))
+                NativeInput("Ek vergi payı %", tax, { tax = it }, modifier = Modifier.weight(1f))
+                NativeInput("Stopaj %", withholding, { withholding = it }, modifier = Modifier.weight(1f))
             }
         }
         item {
@@ -247,6 +250,7 @@ fun NativeCalculatorScreen(
                 FilterChip(selected = reserveMode == ReturnReserveMode.FIXED, onClick = { reserveMode = ReturnReserveMode.FIXED }, label = { Text("Sabit ₺") })
                 FilterChip(selected = reserveMode == ReturnReserveMode.PERCENT, onClick = { reserveMode = ReturnReserveMode.PERCENT }, label = { Text("Satış %") })
             }
+            NativeInput("Diğer gider ₺", other, { other = it })
             NativeInput("İade / fire değeri", reserve, { reserve = it })
         }
         item {
@@ -291,7 +295,7 @@ fun NativeCalculatorScreen(
             if (localMessage.isNotBlank()) Text(localMessage, color = MaterialTheme.colorScheme.secondary)
             Button(
                 onClick = {
-                    if (name.isBlank() || value(price) <= 0.0 || value(fee) >= 100.0 || value(tax) >= 100.0 || value(vatRate) > 100.0 || (reserveMode == ReturnReserveMode.PERCENT && value(reserve) > 100.0)) {
+                    if (name.isBlank() || value(price) <= 0.0 || value(fee) >= 100.0 || value(tax) >= 100.0 || value(withholding) > 100.0 || value(vatRate) > 100.0 || (reserveMode == ReturnReserveMode.PERCENT && value(reserve) > 100.0)) {
                         localMessage = "Ürün adı, fiyat ve yüzde alanlarını kontrol edin."
                     } else {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -301,7 +305,7 @@ fun NativeCalculatorScreen(
                             mapOf(
                                 "price" to value(price), "cost" to value(cost), "fee" to value(fee),
                                 "shipping" to value(shipping), "advertising" to value(advertising),
-                                "tax" to value(tax), "extra" to value(other), "reserve" to value(reserve),
+                                "tax" to value(tax), "withholding" to value(withholding), "extra" to value(other), "reserve" to value(reserve),
                                 "target" to value(target), "vatRate" to value(vatRate),
                                 "quantity" to value(quantity), "net_contribution" to result.unitContribution,
                                 "net_margin" to result.marginPercent
