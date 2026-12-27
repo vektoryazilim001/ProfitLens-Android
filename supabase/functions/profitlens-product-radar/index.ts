@@ -237,7 +237,7 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
   const genericCategory = queryIntent === "category" && categoryTokens.length <= 2;
   const filtered = [...all.values()].filter(item => {
     if (!genericCategory) return true;
-    return !/\\b(kablo|adapt[oö]r|yedek par[cç]a|kılıf|koruyucu|stand|tutucu|vida|tamir|onarım|replacement|case|cover|charger)\\b/i.test(String(item.title || ""));
+    return !/\b(kablo|adapt[oö]r|yedek par[cç]a|kılıf|koruyucu|stand|tutucu|vida|tamir|onarım|replacement|case|cover|charger)\b/i.test(String(item.title || ""));
   });
   return filtered.sort((x,y)=>(x.price||Number.MAX_SAFE_INTEGER)-(y.price||Number.MAX_SAFE_INTEGER)).slice(0,30);
 }
@@ -474,7 +474,8 @@ function buildMarketSignals(listings: any[]) {
     const rating = Number(item.rating);
     if (Number.isFinite(rating) && rating > 0 && rating <= 5) { ratingTotal += rating; rated++; }
   }
-  const sellerSourceCount = sellers.size;\n  const sellerCount = sellerSourceCount;
+  const sellerSourceCount = sellers.size;
+  const sellerCount = sellerSourceCount;
   const demand = reviews >= 1000 || (reviews >= 250 && rated >= 8) ? "Yüksek Talep"
     : reviews >= 100 || rated >= 3 ? "Orta Talep" : "Düşük Talep";
   const competition = sellerCount >= 15 ? "Yoğun Rekabet"
