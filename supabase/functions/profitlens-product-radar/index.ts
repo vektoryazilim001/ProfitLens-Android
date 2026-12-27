@@ -182,10 +182,10 @@ async function serperWebSearch(query: string): Promise<any[]> {
     try {
       const url = new URL(String(row.link || ""));
       if (url.protocol !== "https:") return [];
-      const price = parseTryPrice(String(row.snippet || ""));
+      const priceHint = parseTryPrice(String(row.snippet || ""));
       return [{ marketplace: sourceMarket(url.href), title: String(row.title || query).slice(0, 240),
-        url: url.href, price, currency: "TRY", rating: null, review_count: null,
-        source_type: "serper_web", price_evidence: price ? String(row.snippet || "").slice(0, 320) : null }];
+        url: url.href, price: null, price_hint: priceHint, currency: "TRY", rating: null, review_count: null,
+        source_type: "serper_web", price_evidence: priceHint ? String(row.snippet || "").slice(0, 320) : null }];
     } catch { return []; }
   });
 }
@@ -228,7 +228,7 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
         const found=[...(row.title+" "+row.snippet).matchAll(/(?:₺\s*|TL\s*|TRY\s*)(\d[\d.,\s]{1,15})|(\d[\d.,\s]{1,15})\s*(?:₺|TL|TRY)/gi)];
         let price:number|null=null;for(const m of found){const p=parseTryPrice(m[1]||m[2]||"");if(p&&(!price||p<price))price=p;}
         if(marketplace!=="general"){const target=markets.find(x=>x.key===marketplace);if(target&&!url.hostname.endsWith(target.domain))continue;}
-        all.set(url.href,{marketplace:sourceMarket(url.href),title:row.title.slice(0,240)||query,url:url.href,price,currency:"TRY",rating:null,review_count:null,availability:null,source_type:"search_snippet",price_evidence:price?(row.title+" "+row.snippet).slice(0,320):null});
+        all.set(url.href,{marketplace:sourceMarket(url.href),title:row.title.slice(0,240)||query,url:url.href,price:null,price_hint:price,currency:"TRY",rating:null,review_count:null,availability:null,source_type:"search_snippet",price_evidence:price?(row.title+" "+row.snippet).slice(0,320):null});
       }catch{/* invalid result */}
     }
   }
@@ -416,7 +416,7 @@ function buildProfitDecision(input:any,summary:any) {
   else{verdict="loss_risk";message="Piyasa medyanı başabaş sınırınızın ("+breakEven.toFixed(2)+" ₺) altında. Maliyeti düşürmeden bu fiyatta satış zarar riski taşır.";}
  }
  const round=(n:number|null)=>n===null?null:+n.toFixed(2);
- return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: komisyon, KDV/vergi payı ve e-ticaret stopajı satış fiyatından efektif kesinti varsayımıyla ele alınır. Gerçek KDV mahsuplaşması ve gelir/kurumlar vergisi muhasebe durumuna göre değişir."};
+ return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: KDV dahil/hariç fiyat dönüşümü, komisyon ve stopaj hesaplanır; ek vergi payı kullanıcı varsayımıdır. Alış/gider KDV indirimi, gelir/kurumlar vergisi matrahı ve muhasebe mahsuplaşmaları fatura/vergi statüsü olmadan hesaplanamaz."};
 }
 
 
@@ -474,14 +474,14 @@ function buildMarketSignals(listings: any[]) {
     const rating = Number(item.rating);
     if (Number.isFinite(rating) && rating > 0 && rating <= 5) { ratingTotal += rating; rated++; }
   }
-  const sellerCount = sellers.size;
+  const sellerSourceCount = sellers.size;\n  const sellerCount = sellerSourceCount;
   const demand = reviews >= 1000 || (reviews >= 250 && rated >= 8) ? "Yüksek Talep"
     : reviews >= 100 || rated >= 3 ? "Orta Talep" : "Düşük Talep";
   const competition = sellerCount >= 15 ? "Yoğun Rekabet"
     : sellerCount >= 5 ? "Orta Rekabet" : "Düşük Rekabet (Fırsat)";
-  return { demand, competition, sellerCount, observedReviewCount: reviews, ratedListingCount: rated,
+  return { demand, competition, sellerCount, sellerSourceCount, sellerIdentityType: "provider source label or domain; verified merchant account count is unavailable", observedReviewCount: reviews, ratedListingCount: rated,
     averageRating: rated ? Number((ratingTotal / rated).toFixed(2)) : null,
-    basis: "Yorum, puan ve farklı satıcı alan adı sinyalleri; aylık satış adedi değildir." };
+    basis: "Yorum ve puanlar talep sinyali; farklı kaynak etiketi/alan adı rekabet göstergesidir, doğrulanmış satıcı hesabı veya aylık satış adedi değildir." };
 }
 function enrichRadarPayload(query: string, listings: any[], input: any, summary: any, isUrl = false) {
   const queryIntent = classifyQueryIntent(query, isUrl);
