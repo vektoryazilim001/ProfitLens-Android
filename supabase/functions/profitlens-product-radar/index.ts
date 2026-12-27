@@ -197,7 +197,7 @@ async function serperShopping(query:string):Promise<any[]> {
   const data=await r.json();return (Array.isArray(data.shopping)?data.shopping:[]).flatMap((x:any)=>{
     try{const url=new URL(String(x.link||x.productLink||""));if(url.protocol!=="https:")return [];
       const price=Number(x.extractedPrice)>0?Number(x.extractedPrice):parseTryPrice(String(x.price||""));
-      return [{marketplace:String(x.source||sourceMarket(url.href)),title:String(x.title||query).slice(0,240),url:url.href,price,currency:"TRY",rating:Number(x.rating)||null,review_count:Number(x.ratingCount)||null,source_type:"google_shopping"}];
+      return [{sellerName:String(x.source||sourceMarket(url.href)),marketplace:sourceMarket(url.href),title:String(x.title||query).slice(0,240),url:url.href,price,currency:"TRY",rating:Number(x.rating)||null,review_count:Number(x.ratingCount)||null,source_type:"google_shopping"}];
     }catch{return [];}
   });
 }
@@ -426,7 +426,7 @@ function normalizeRate(value: unknown, fallback = 0): number {
 }
 function estimateProfitAtPrice(price: number, input: any): number | null {
   const cost = Number(input.unit_cost);
-  if (!Number.isFinite(cost) || cost < 0 || !Number.isFinite(price) || price <= 0) return null;
+  if (!Number.isFinite(cost) || cost <= 0 || !Number.isFinite(price) || price <= 0) return null;
   const extras = Math.max(0, Number(input.other_costs) || 0);
   const commission = normalizeRate(input.commission_rate);
   const vat = normalizeRate(input.vat_rate);
