@@ -147,7 +147,7 @@ fun NativeProductRadarScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        RadarInput("Alış maliyeti ₺", unitCost, { unitCost = it }, Modifier.weight(1f))
+                        RadarInput("Alış maliyeti (KDV hariç) ₺", unitCost, { unitCost = it }, Modifier.weight(1f))
                         RadarInput("Kargo / ek gider ₺", otherCosts, { otherCosts = it }, Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
