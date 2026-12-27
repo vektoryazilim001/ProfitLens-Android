@@ -78,3 +78,13 @@ test("provides editable planning presets for the requested marketplaces", () => 
 });
 
 test("scales total costs and contribution by entered quantity",()=>{const r=calculateProfit({price:200,cost:80,fee:10,shipping:5,advertising:0,tax:0,extra:0,reserve:0,reserveMode:"fixed",vatMode:"excluded",vatRate:0,quantity:3});assert.equal(r.unitContribution,95);assert.equal(r.totalContribution,285);assert.equal(r.totalExpenses,315);});
+
+test("includes ecommerce withholding and matches VAT-inclusive/exclusive pricing", () => {
+  const common = { cost: 50, fee: 10, shipping: 0, advertising: 0, tax: 0, withholding: 1, extra: 0, reserve: 0, reserveMode: "fixed", vatRate: 20, quantity: 1 };
+  const included = calculateProfit({ ...common, price: 120, vatMode: "included" });
+  const excluded = calculateProfit({ ...common, price: 100, vatMode: "excluded" });
+  assert.equal(included.withholding, 1.2);
+  assert.equal(included.unitContribution, 36.8);
+  assert.equal(excluded.unitContribution, 36.8);
+  assert.equal(included.breakEvenPrice, 69.12);
+});
