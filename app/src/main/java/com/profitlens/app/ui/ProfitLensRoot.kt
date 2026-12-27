@@ -70,6 +70,7 @@ fun ProfitLensRoot(
     var incomingShare by remember { mutableStateOf<String?>(null) }
     var calculatorPrefillName by remember { mutableStateOf("") }
     var calculatorPrefillPrice by remember { mutableStateOf<String?>(null) }
+    var calculatorPrefillValues by remember { mutableStateOf(emptyMap<String, String>()) }
     var activeTab by remember { mutableStateOf(if (sharedText.isNullOrBlank()) AppTab.DASHBOARD else AppTab.RADAR) }
     LaunchedEffect(sharedText) { if (!sharedText.isNullOrBlank()) { incomingShare = sharedText; activeTab = AppTab.RADAR } }
     var loading by remember { mutableStateOf(true) }
@@ -223,6 +224,7 @@ fun ProfitLensRoot(
                         busy = busy,
                         prefillName = calculatorPrefillName,
                         prefillSalePrice = calculatorPrefillPrice,
+                        prefillValues = calculatorPrefillValues,
                         onSave = { name, currency, values, reserveMode, vatMode, marketplace ->
                             scope.launch {
                                 busy = true
@@ -245,7 +247,21 @@ fun ProfitLensRoot(
                         busy = busy,
                         sharedText = incomingShare,
                         onSharedTextConsumed = { incomingShare = null; onSharedTextConsumed() },
-                        onTransferToCalculator = { name, price -> calculatorPrefillName = name; calculatorPrefillPrice = price.toString(); activeTab = AppTab.CALCULATOR },
+                        onTransferToCalculator = { name, price, settings ->
+                            calculatorPrefillName = name
+                            calculatorPrefillPrice = price.toString()
+                            calculatorPrefillValues = mapOf(
+                                "cost" to settings.optString("unit_cost", "0"),
+                                "fee" to settings.optString("commission_rate", "15"),
+                                "shipping" to settings.optString("other_costs", "0"),
+                                "advertising" to "0",
+                                "tax" to settings.optString("tax_rate", "0"),
+                                "withholding" to settings.optString("withholding_rate", "1"),
+                                "vatRate" to settings.optString("vat_rate", "20"),
+                                "other" to "0"
+                            )
+                            activeTab = AppTab.CALCULATOR
+                        },
                         onSearch = { payload ->
                             scope.launch {
                                 busy = true
