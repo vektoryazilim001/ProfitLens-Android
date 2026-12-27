@@ -1,7 +1,7 @@
 name: ProfitLens Web Tests
 on:
   push:
-    branches: [feature/profitlens-web-dashboard, feat/profitlens-animated-dashboard-upgrade]
+    branches: [feature/profitlens-web-dashboard, feat/profitlens-animated-dashboard-upgrade, feat/radar-v2-and-ui-polish]
   pull_request:
     paths:
       - 'web/**'
