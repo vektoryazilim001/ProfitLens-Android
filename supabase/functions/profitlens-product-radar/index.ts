@@ -592,7 +592,7 @@ Deno.serve(async (req: Request) => {
       ...enrichRadarPayload(query, listings, body, summary, false),
       metadata: {
         search_results: listings.length,
-        verified_product_pages: listings.filter(item => item.price).length,
+        priced_shopping_listings: listings.filter(item => item.price && item.source_type === "google_shopping").length,
         sample_count: summary.sampleCount,
         confidence: summary.confidence,
       },
