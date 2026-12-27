@@ -17,6 +17,15 @@
       window.addEventListener("storage", event => { if (event.key === key) apply(event.newValue); });
     })();
   </script>
+  <script>
+    (() => {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const path = window.location.pathname.replace(/\\/+$/, "") || "/";
+      const isPasswordReset = query.get("flow") === "reset" || path === "/auth/reset" || hash.get("type") === "recovery";
+      if (isPasswordReset) document.documentElement.dataset.authReturn = "reset";
+    })();
+  </script>
   <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -53,8 +62,9 @@
       <div class="eyebrow">VEKTÖR YAZILIM & TASARIM</div>
       <h1>Profit<span>Lens</span></h1>
       <p class="brand-subtitle"><span>SATIŞ ANALİZÖRÜ</span><i></i></p><div class="motion-words" aria-label="Kâr, analiz, büyüme"><span>KÂR</span><b>·</b><span>ANALİZ</span><b>·</b><span>BÜYÜME</span></div>
-      <p class="brand-copy">Satışın arkasındaki gerçek kârlılığı keşfedin. Veriye dayalı kararlarla işinizi büyütün.</p><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span>PERFORMANS ÖNİZLEMESİ</span><span class="visual-live">● CANLI</span></div><div class="visual-metrics"><div><small>NET KATKI</small><strong>+24,8%</strong></div><div><small>MARJ ANALİZİ</small><strong>OPTİMİZE</strong></div></div><svg class="performance-chart" viewBox="0 0 520 130" preserveAspectRatio="none"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9c8dff" stop-opacity=".32"/><stop offset="1" stop-color="#9c8dff" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8 L520 130 L0 130Z"/><path class="chart-line" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8"/><circle cx="520" cy="8" r="4" class="chart-point"/></svg><div class="visual-foot"><span>ÜRÜN EKONOMİSİ</span><span>ANALİZ · ÖNGÖRÜ · BÜYÜME</span></div></div>
+      <p class="brand-copy">Satışın arkasındaki gerçek kârlılığı keşfedin. Veriye dayalı kararlarla işinizi büyütün.</p><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span>PERFORMANS ÖNİZLEMESİ</span><span class="visual-live">● CANLI</span></div><div class="visual-metrics"><div class="visual-net-contribution"><small>NET KATKI</small><strong>+24,8%</strong></div><div class="visual-optimization" aria-label="Marj, analiz, optimize"><span>MARJ</span><i aria-hidden="true">·</i><span>ANALİZ</span><i aria-hidden="true">·</i><span>OPTİMİZE</span></div></div><svg class="performance-chart" viewBox="0 0 520 130" preserveAspectRatio="none"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9c8dff" stop-opacity=".32"/><stop offset="1" stop-color="#9c8dff" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8 L520 130 L0 130Z"/><path class="chart-line" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8"/><circle cx="520" cy="8" r="4" class="chart-point"/></svg><div class="visual-foot"><span>ÜRÜN EKONOMİSİ</span><span>ANALİZ · ÖNGÖRÜ · BÜYÜME</span></div></div>
       <div class="auth-proof"><span class="pulse"></span> Mobil uygulamayla aynı ProfitLens hesabı</div>
+      <a class="auth-google-play-cta" href="https://play.google.com/store/apps/details?id=com.profitlens.app" target="_blank" rel="noopener noreferrer" aria-label="ProfitLens uygulamasını Google Play üzerinden aç"><span class="google-play-mark" aria-hidden="true">▶</span><span>Google Play’den Alın</span><span class="google-play-arrow" aria-hidden="true">↗</span></a>
     </section>
     <section class="auth-card"><button id="theme-toggle" class="theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Açık temaya geç" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☼</span></button><div class="auth-card-heading"><span class="eyebrow">HESABINIZA GÜVENLİ ERİŞİM</span><h2 id="auth-heading">Tekrar hoş geldiniz</h2><p id="auth-subheading">Kârlılık panelinize devam etmek için giriş yapın.</p></div>
       <div class="auth-tabs">
