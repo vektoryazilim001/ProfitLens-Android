@@ -1,0 +1,31 @@
+/* Numerical expense legend */
+.numerical-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--px-8);
+  margin-top: var(--px-8);
+  font-size: var(--px-10);
+  color: var(--muted);
+}
+.numerical-legend span {
+  background: var(--palette-rgba-15-26-43-60);
+  padding: var(--px-4) var(--px-8);
+  border-radius: var(--radius-token-m8o3zy);
+}
+.radar-tabs {
+  display: flex;
+  gap: var(--px-4);
+  margin-bottom: var(--px-12);
+}
+.radar-tabs button {
+  flex: 1;
+  padding: var(--px-8);
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: var(--radius-token-15qfod8);
+}
+.radar-tabs button.active {
+  background: var(--palette-293153);
+  color: var(--palette-fff);
+}
