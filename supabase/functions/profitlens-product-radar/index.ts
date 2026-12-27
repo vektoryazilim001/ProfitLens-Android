@@ -112,63 +112,92 @@ function parseJsonLdPrice(html: string): { price: number | null; title: string; 
   return { price: null, title: "", rating: null, reviews: null };
 }
 
-async function searchMarket(query: string, mode: "strict" | "broad") {
-  const results: any[] = [];
-  for (const market of markets) {
-    const q = encodeURIComponent(`site:${market.domain} "${query}"`);
-    try {
-      const rss = await fetchText(`https://www.bing.com/search?format=rss&q=${q}`);
-      const items = [...rss.matchAll(/<item[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<title>([^<]+)<\/title>/gi)];
-      for (const item of items.slice(0, 6)) {
-        try {
-          const url = new URL(item[1].trim());
-          if (!url.hostname.includes(market.domain) || !isProductUrl(url, market.key)) continue;
-          const title = item[2].trim();
-          if (!match(title, query, mode)) continue;
-          let price = null, rating = null, reviews = null;
-          try {
-            const page = await fetchText(url.href);
-            const parsed = parseJsonLdPrice(page);
-            price = parsed.price;
-            rating = parsed.rating;
-            reviews = parsed.reviews;
-          } catch { /* page fetch optional */ }
-          results.push({
-            marketplace: market.label,
-            title,
-            url: url.href,
-            price,
-            currency: "TRY",
-            rating,
-            review_count: reviews,
-            availability: null,
-          });
-        } catch { /* skip bad url */ }
-      }
-    } catch { /* market search failed */ }
-  }
-  return results.slice(0, 12);
+function decodeHtml(value: string): string {
+  return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 }
-
+function queryVariants(query: string): string[] {
+  const clean=query.replace(/["']/g," ").replace(/\s+/g," ").trim();
+  const words=clean.split(" ").filter(Boolean);
+  return [...new Set([`"${clean}"`,clean,words.slice(0,6).join(" ")])].filter(Boolean).slice(0,3);
+}
+function extractSearchResults(body: string, engine: "bing" | "duckduckgo"): {url:string;title:string}[] {
+  const results:{url:string;title:string}[]=[];
+  if(engine==="bing"){
+    for(const item of body.matchAll(/<item[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<title>([^<]+)<\/title>[\s\S]*?<\/item>/gi)){
+      results.push({url:decodeHtml(item[1].trim()),title:decodeHtml(item[2].replace(/<[^>]+>/g,"").trim())});
+    }
+  }else{
+    for(const item of body.matchAll(/<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)){
+      try{
+        const parsed=new URL(decodeHtml(item[1]));
+        results.push({url:parsed.searchParams.get("uddg")||parsed.href,title:decodeHtml(item[2].replace(/<[^>]+>/g,"").trim())});
+      }catch{}
+    }
+  }
+  return results;
+}
+async function searchMarket(query: string, mode: "strict" | "broad") {
+  const all=new Map<string,any>();
+  const variants=queryVariants(query);
+  const perMarket=await Promise.all(markets.map(async market=>{
+    const candidateMap=new Map<string,{url:string;title:string}>();
+    const jobs=variants.flatMap(variant=>{
+      const q=encodeURIComponent(`site:${market.domain} ${variant}`);
+      return [
+        fetchText(`https://www.bing.com/search?format=rss&q=${q}`).then(body=>extractSearchResults(body,"bing")),
+        fetchText(`https://html.duckduckgo.com/html/?q=${q}`).then(body=>extractSearchResults(body,"duckduckgo"))
+      ];
+    });
+    const settled=await Promise.allSettled(jobs);
+    for(const result of settled){
+      if(result.status!=="fulfilled")continue;
+      for(const candidate of result.value){
+        try{
+          const url=new URL(candidate.url);
+          if(url.protocol!=="https:"||(url.hostname!==market.domain&&!url.hostname.endsWith("."+market.domain))||!isProductUrl(url,market.key))continue;
+          if(!match(candidate.title+" "+url.pathname,query,mode))continue;
+          candidateMap.set(url.href,{url:url.href,title:candidate.title});
+        }catch{}
+      }
+    }
+    const evidence=await Promise.all([...candidateMap.values()].slice(0,3).map(async candidate=>{
+      let price=null,rating=null,reviews=null,title=candidate.title;
+      try{
+        const page=await fetchText(candidate.url);
+        const parsed=parseJsonLdPrice(page);
+        if(parsed.title&&match(parsed.title,query,mode))title=parsed.title;
+        price=parsed.price;rating=parsed.rating;reviews=parsed.reviews;
+      }catch{}
+      return {marketplace:market.label,title,url:candidate.url,price,currency:"TRY",rating,review_count:reviews,availability:null};
+    }));
+    return evidence;
+  }));
+  for(const listings of perMarket)for(const item of listings)all.set(item.url,item);
+  return [...all.values()].slice(0,20);
+}
+function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[number]} | null {
+  try{
+    const url=new URL(raw);
+    if(url.protocol!=="https:"||url.username||url.password||url.port)return null;
+    const market=markets.find(item=>url.hostname===item.domain||url.hostname.endsWith("."+item.domain));
+    if(!market||!isProductUrl(url,market.key))return null;
+    return {url,market};
+  }catch{return null;}
+}
 async function analyzeUrl(rawUrl: string) {
-  try {
-    const url = new URL(rawUrl);
-    const host = url.hostname;
-    const market = markets.find(m => host.includes(m.domain))?.label || "Pazaryeri";
-    const html = await fetchText(url.href);
-    const parsed = parseJsonLdPrice(html);
-    return {
-      marketplace: market,
-      title: parsed.title || "Ürün",
-      url: url.href,
-      price: parsed.price,
-      currency: "TRY",
-      rating: parsed.rating,
-      review_count: parsed.reviews,
-      error: null,
-    };
-  } catch (e) {
-    return { error: "url_parse_failed", message: String(e) };
+  const safe=safeMarketplaceProductUrl(rawUrl);
+  if(!safe)return {error:"unsupported_or_invalid_product_url",message:"Yalnızca HTTPS Trendyol, Hepsiburada, Amazon Türkiye ve n11 ürün bağlantıları desteklenir."};
+  try{
+    const response=await fetch(safe.url.href,{
+      headers:{"User-Agent":"Mozilla/5.0 (compatible; ProfitLensResearch/2.0)","Accept":"text/html"},
+      redirect:"manual",signal:AbortSignal.timeout(8000)
+    });
+    if(!response.ok)return {error:"product_page_unavailable",message:"Ürün sayfasına erişilemedi veya yönlendirme engellendi. Fiyat tahmin edilmedi."};
+    const html=(await response.text()).slice(0,1_200_000);
+    const parsed=parseJsonLdPrice(html);
+    return {marketplace:safe.market.label,title:parsed.title||"Ürün sayfası",url:safe.url.href,price:parsed.price,currency:"TRY",rating:parsed.rating,review_count:parsed.reviews,page_verified:Boolean(parsed.title),error:null};
+  }catch{
+    return {error:"product_page_unavailable",message:"Ürün sayfasına erişilemedi veya sayfa verisi engellendi. Fiyat tahmin edilmedi."};
   }
 }
 
@@ -194,10 +223,17 @@ Deno.serve(async (req: Request) => {
   const matchMode: "strict" | "broad" = body.matchMode === "strict" ? "strict" : "broad";
 
   if (mode === "url") {
-    const u = String(body.url || "").trim();
+    const u = String(body.url || "").trim().slice(0, 1000);
     if (!u) return json(400, { error: "missing_url" });
     const analysis = await analyzeUrl(u);
-    return json(200, { mode: "url", analysis, status: analysis.error ? "error" : "ok" });
+    if (analysis.error) return json(422, { mode: "url", analysis, status: "error", error: analysis.error, message: analysis.message });
+    const price = Number(analysis.price) > 0 ? Number(analysis.price) : null;
+    return json(200, {
+      mode: "url", analysis, status: "ok",
+      sources: [{ ...analysis, page_verified: analysis.page_verified }],
+      marketSummary: price ? marketSummary([price]) : marketSummary([]),
+      metadata: { search_results: 1, verified_product_pages: analysis.page_verified ? 1 : 0, sample_count: price ? 1 : 0, generated_at: new Date().toISOString() }
+    });
   }
 
   const query = String(body.query || "").trim().slice(0, 180);
