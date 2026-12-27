@@ -362,24 +362,24 @@
   min-height: var(--px-42);
   margin: var(--px-16) 0 0 var(--px-18);
   padding: 0 var(--px-16);
-  border: var(--px-1) solid var(--palette-rgba-169-160-255-35);
+  border: var(--px-1) solid color-mix(in srgb, var(--purple) 35%, var(--line));
   border-radius: var(--radius-token-12635vj);
-  background: linear-gradient(110deg, var(--palette-rgba-142-129-255-14), var(--palette-rgba-69-214-164-07));
-  color: var(--palette-e8e5ff);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--purple) 14%, var(--panel)), color-mix(in srgb, var(--green) 7%, var(--panel)));
+  color: var(--text);
   text-decoration: none;
   font-size: var(--px-11);
   font-weight: 800;
   letter-spacing: .02em;
-  box-shadow: 0 8px 24px var(--palette-rgba-0-0-0-14);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--purple) 14%, transparent);
   transition: transform .18s ease, border-color .18s ease, background .18s ease;
 }
 .auth-google-play-cta:hover {
   transform: translateY(-2px);
-  border-color: var(--palette-a99fff);
-  background: linear-gradient(110deg, var(--palette-rgba-142-129-255-24), var(--palette-rgba-69-214-164-12));
+  border-color: var(--purple);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--purple) 24%, var(--panel)), color-mix(in srgb, var(--green) 12%, var(--panel)));
 }
-.google-play-mark { color: var(--palette-83dfbf); font-size: var(--px-13); }
-.google-play-arrow { color: var(--palette-a99fff); font-size: var(--px-13); }
+.google-play-mark { color: var(--green); font-size: var(--px-13); }
+.google-play-arrow { color: var(--purple); font-size: var(--px-13); }
 /* Recovery-only content stays absent on ordinary login and signup visits. */
 html:not([data-auth-return="reset"]) #reset-panel { display: none !important; }
 html:not([data-auth-return="reset"]) #auth-return-view .return-state-icon.loading,
