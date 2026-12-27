@@ -380,7 +380,7 @@ function calculate(){
     const labels=["Maliyet","Komisyon + vergi + stopaj","Kargo","Diğer"];
     parts.forEach((amount,index)=>{
       const item=document.createElement("span");
-      const share=r.price>0?amount/r.price*100:0;
+      const share=amount/total*100;
       item.textContent=labels[index]+": "+money(amount,r.currency)+" ("+share.toFixed(1).replace(".",",")+"%)";
       numericalLegend.append(item);
     });
