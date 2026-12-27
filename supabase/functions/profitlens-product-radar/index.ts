@@ -546,7 +546,7 @@ Deno.serve(async (req: Request) => {
           sources: analysis.sources || [],
           marketSummary: analysis.marketSummary || marketSummary([]),
           ...enrichRadarPayload(analysis.title || rawUrl, analysis.sources || [], body, analysis.marketSummary || marketSummary([]), true),
-          metadata: { search_results: (analysis.sources || []).length, verified_product_pages: 0, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
+          metadata: { search_results: (analysis.sources || []).length, priced_shopping_listings: (analysis.sources || []).filter(item => item.price && item.source_type === "google_shopping").length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
 
@@ -563,7 +563,7 @@ Deno.serve(async (req: Request) => {
         ...enrichRadarPayload(analysis.title || rawUrl, sources, body, summary, true),
         metadata: {
           search_results: sources.length,
-          verified_product_pages: analysis.page_verified ? 1 : 0,
+          priced_shopping_listings: sources.filter(item => item.price && item.source_type === "google_shopping").length,
           sample_count: summary.sampleCount,
           generated_at: new Date().toISOString(),
         },
