@@ -404,7 +404,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
 
 function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
- const pct=(v:any)=>{const n=Math.max(0,Number(v)||0);return n>1?n/100:n;};
+ const pct=(v:any)=>Math.max(0,Number(v)||0)/100;
  const commission=pct(input.commission_rate),vat=pct(input.vat_rate),tax=pct(input.tax_rate),withholding=pct(input.withholding_rate??1),margin=pct(input.target_margin||20);
  const hasCost=Number(input.unit_cost)>0, fixed=cost+extras,base=1-commission-vat-tax-withholding,target=base-margin;
  const breakEven=hasCost&&base>0?fixed/base:null,targetPrice=hasCost&&target>0?fixed/target:null,market=Number(summary?.medianPrice)>0?Number(summary.medianPrice):null;
