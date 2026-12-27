@@ -395,3 +395,46 @@ html:not([data-auth-return="reset"]) #auth-return-view .return-card:has(.return-
 @media (prefers-reduced-motion: reduce) {
   .auth-google-play-cta { transition: none; }
 }
+
+/* ProfitLens brand mark: vector strokes inherit semantic theme tokens. */
+.brand-emblem {
+  display: grid;
+  place-items: center;
+  width: clamp(64px, 7vw, 88px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--vurgu-renk) 34%, var(--kenarlik-renk));
+  border-radius: 25px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--vurgu-renk) 13%, var(--kart-arka-plani)), color-mix(in srgb, var(--basari-renk) 8%, var(--kart-arka-plani)));
+  color: var(--metin-ana);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--vurgu-renk) 14%, transparent), inset 0 1px 0 color-mix(in srgb, var(--metin-ana) 9%, transparent);
+}
+.brand-emblem.small { width: 42px; border-radius: 13px; }
+.brand-emblem.return-emblem { width: 66px; border-radius: 19px; }
+.profitlens-mark { display:block; width:74%; height:74%; overflow:visible; }
+.brand-emblem.small .profitlens-mark { width:82%; height:82%; }
+.auth-legal-links { display:flex; justify-content:center; flex-wrap:wrap; gap:16px; margin-top:12px; }
+.auth-legal-links a,.legal-side-link { color:var(--metin-ikincil); text-decoration:none; }
+.auth-legal-links a { font-size:11px; }
+.auth-legal-links a:hover,.legal-side-link:hover { color:var(--vurgu-renk); }
+.danger-side-action { color:var(--hata-renk)!important; border-color:color-mix(in srgb,var(--hata-renk) 35%,var(--kenarlik-renk))!important; background:color-mix(in srgb,var(--hata-renk) 7%,transparent)!important; }
+.danger-side-action:hover { background:color-mix(in srgb,var(--hata-renk) 13%,var(--kart-arka-plani))!important; }
+.delete-account-modal { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:color-mix(in srgb,var(--bg-ana) 68%,transparent); backdrop-filter:blur(12px); }
+.delete-account-modal.hidden { display:none!important; }
+.delete-account-dialog { position:relative; width:min(100%,520px); display:grid; gap:13px; padding:clamp(22px,4vw,34px); border:1px solid color-mix(in srgb,var(--hata-renk) 30%,var(--kenarlik-renk)); border-radius:22px; background:var(--kart-arka-plani); color:var(--metin-ana); box-shadow:0 28px 90px color-mix(in srgb,#000 28%,transparent); }
+.delete-account-dialog h2 { margin:0; font:800 clamp(22px,4vw,30px) var(--display); }
+.delete-account-dialog p { margin:0; color:var(--metin-ikincil); line-height:1.7; }
+.delete-account-dialog strong { color:var(--hata-renk); letter-spacing:.08em; }
+.delete-account-dialog label { color:var(--metin-ana); font-size:12px; font-weight:700; }
+.delete-account-dialog input { width:100%; min-height:46px; padding:12px 14px; border:1px solid var(--kenarlik-renk); border-radius:var(--radius-kontrol); background:var(--kart-arka-plani-ikincil); color:var(--metin-ana); font:700 15px var(--font); letter-spacing:.08em; }
+.delete-account-dialog input:focus { outline:2px solid var(--vurgu-renk); outline-offset:2px; }
+.delete-account-close { position:absolute; top:13px; right:15px; width:34px; height:34px; border:1px solid var(--kenarlik-renk); border-radius:50%; background:var(--kart-arka-plani-ikincil); color:var(--metin-ana); font-size:22px; }
+.delete-account-billing-note { padding:11px 13px; border-radius:10px; background:color-mix(in srgb,var(--uyari-renk) 9%,var(--kart-arka-plani-ikincil)); font-size:11px; }
+.delete-account-billing-note a { color:var(--vurgu-renk); }
+.delete-account-feedback { min-height:18px; font-size:12px; }
+.delete-account-feedback.error { color:var(--hata-renk); }
+.delete-account-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:10px; margin-top:4px; }
+.delete-account-actions .danger-button { align-self:auto; }
+.legal-content .legal-warning { padding:14px 16px; border-left:3px solid var(--hata-renk); border-radius:8px; background:color-mix(in srgb,var(--hata-renk) 7%,var(--panel)); }
+.legal-content .legal-step { padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--panel2); }
+@media(max-width:760px){.sidebar-bottom .legal-side-link,.sidebar-bottom .danger-side-action{font-size:10px}.delete-account-actions{flex-direction:column-reverse}.delete-account-actions button{width:100%}}
+@media(prefers-reduced-motion:reduce){.delete-account-modal{backdrop-filter:none}}
