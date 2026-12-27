@@ -12,6 +12,8 @@ export default defineConfig({
       input: {
         index: fromRoot("./index.html"),
         workspace: fromRoot("./workspace.html"),
+        privacy: fromRoot("./privacy.html"),
+        deleteAccount: fromRoot("./delete-account.html"),
       },
     },
   },
