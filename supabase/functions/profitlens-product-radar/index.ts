@@ -8,7 +8,7 @@ const cors = {
 };
 
 function json(httpStatus: number, body: unknown) {
-  const payload = body && typeof body === "object" && !Array.isArray(body)
+  const payload: Record<string, unknown> = body && typeof body === "object" && !Array.isArray(body)
     ? { ...(body as Record<string, unknown>) }
     : { data: body };
   if (!("status" in payload)) payload.status = httpStatus >= 200 && httpStatus < 300 ? "ok" : "error";
