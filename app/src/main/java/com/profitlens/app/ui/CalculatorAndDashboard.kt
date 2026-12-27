@@ -229,7 +229,7 @@ fun NativeCalculatorScreen(
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Small)) {
                 NativeInput("Satış fiyatı ₺", price, { price = it }, modifier = Modifier.weight(1f))
-                NativeInput("Alış maliyeti ₺", cost, { cost = it }, modifier = Modifier.weight(1f))
+                NativeInput("Alış maliyeti (KDV hariç) ₺", cost, { cost = it }, modifier = Modifier.weight(1f))
             }
         }
         item {
@@ -286,7 +286,7 @@ fun NativeCalculatorScreen(
         }
         item {
             Text(
-                "Komisyon oranları planlama varsayımlarıdır. KDV hesabı basitleştirilmiş fiyat modelidir; muhasebe veya vergi beyannamesi hesabı değildir.",
+                "Komisyon ve ek vergi oranları planlama varsayımlarıdır. Alış ve giderler KDV hariç girilmelidir; indirilecek alış KDV’si ile gerçek gelir/kurumlar vergisi matrahı hesaplanmaz.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
