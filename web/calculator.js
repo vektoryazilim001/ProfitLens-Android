@@ -24,6 +24,7 @@ export function calculateProfit(input = {}) {
   const shipping = toNumber(input.shipping);
   const advertising = toNumber(input.advertising);
   const taxSharePercent = Math.min(100, toNumber(input.tax ?? input.taxSharePercent));
+  const withholdingPercent = Math.min(100, toNumber(input.withholding ?? input.withholdingPercent, 1));
   const otherCosts = toNumber(input.extra ?? input.otherCosts);
   const reserveMode = input.reserveMode === "percent" ? "percent" : "fixed";
   const reserveValue = toNumber(input.reserve ?? input.returnReserveValue);
@@ -35,17 +36,19 @@ export function calculateProfit(input = {}) {
   const netRevenue = vatMode === "included" ? price / vatFactor : price;
   const grossCustomerPrice = vatMode === "included" ? price : price * vatFactor;
   const commission = grossCustomerPrice * commissionPercent / 100;
+  const withholding = grossCustomerPrice * withholdingPercent / 100;
   const taxShare = netRevenue * taxSharePercent / 100;
   const returnReserve = reserveMode === "percent"
     ? grossCustomerPrice * reserveValue / 100
     : reserveValue;
   const fixedCosts = cost + shipping + advertising + otherCosts + (reserveMode === "fixed" ? reserveValue : 0);
-  const unitExpenses = cost + commission + taxShare + shipping + advertising + otherCosts + returnReserve;
+  const unitExpenses = cost + commission + taxShare + withholding + shipping + advertising + otherCosts + returnReserve;
   const unitContribution = netRevenue - unitExpenses;
   const marginPercent = netRevenue > 0 ? unitContribution / netRevenue * 100 : 0;
   const netRevenueCoefficient = vatMode === "included" ? 1 / vatFactor : 1;
   const commissionCoefficient = commissionPercent / 100 * (vatMode === "included" ? 1 : vatFactor);
   const taxCoefficient = taxSharePercent / 100 * netRevenueCoefficient;
+  const withholdingCoefficient = withholdingPercent / 100 * (vatMode === "included" ? 1 : vatFactor);
   const reserveCoefficient = reserveMode === "percent"
     ? reserveValue / 100 * (vatMode === "included" ? 1 : vatFactor)
     : 0;
