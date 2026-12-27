@@ -61,4 +61,16 @@ class ProfitCalculationEngineComposeTest {
         val impossible = ProfitCalculationEngine.calculate(ProfitInputs(price = 100.0, cost = 1.0, commissionPercent = 100.0))
         assertNull(impossible.breakEvenPrice)
     }
+    @Test
+    fun appliesOnePercentWithholdingAndVATModeConsistently() {
+        val included = ProfitCalculationEngine.calculate(
+            ProfitInputs(price = 120.0, cost = 50.0, commissionPercent = 10.0, withholdingPercent = 1.0, vatMode = VatMode.INCLUDED, vatRatePercent = 20.0)
+        )
+        val excluded = ProfitCalculationEngine.calculate(
+            ProfitInputs(price = 100.0, cost = 50.0, commissionPercent = 10.0, withholdingPercent = 1.0, vatMode = VatMode.EXCLUDED, vatRatePercent = 20.0)
+        )
+        assertEquals(1.2, included.withholding, 0.001)
+        assertEquals(36.8, included.unitContribution, 0.001)
+        assertEquals(36.8, excluded.unitContribution, 0.001)
+    }
 }
