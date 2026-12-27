@@ -207,7 +207,7 @@ fun NativeProductRadarScreen(
                     Column(Modifier.fillMaxWidth().padding(ProfitLensSpacing.Medium), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text("Talep: " + signals.optString("demand", "Veri yetersiz"), style = MaterialTheme.typography.titleMedium)
                         Text("Rekabet: " + signals.optString("competition", "Veri yetersiz"), style = MaterialTheme.typography.titleMedium)
-                        Text("Farklı satıcı: " + signals.optInt("sellerCount", 0) + " · Gözlenen yorum: " + signals.optInt("observedReviewCount", 0), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Farklı kaynak: " + signals.optInt("sellerSourceCount", signals.optInt("sellerCount", 0)) + " · Gözlenen yorum: " + signals.optInt("observedReviewCount", 0), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(signals.optString("basis", "Yorum, puan ve farklı satıcı sinyalleri kullanılır; satış adedi tahmini değildir."), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -254,7 +254,7 @@ fun NativeProductRadarScreen(
                     Column(Modifier.fillMaxWidth().padding(ProfitLensSpacing.Medium), verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Small)) {
                         Text(source.optString("marketplace", "Web sonucu"), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
                         Text(source.optString("title", "Ürün ilanı"), style = MaterialTheme.typography.titleMedium)
-                        Text(price?.let(::money) ?: "Fiyat belirtilmemiş", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
+                        Text(price?.let(::money) ?: source.optDouble("price_hint", Double.NaN).takeIf { it.isFinite() && it > 0 }?.let { "Arama ipucu: ${money(it)} (doğrulanmadı)" } ?: "Fiyat belirtilmemiş", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.secondary)
                         if (net != null) Text("Bu fiyattan tahmini net " + if (net >= 0) "kâr: +" + money(net) else "zarar: " + money(net), color = if (net >= 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = { runCatching { uriHandler.openUri(source.optString("url")) } }, modifier = Modifier.weight(1f)) { Text("İlana git ↗") }
