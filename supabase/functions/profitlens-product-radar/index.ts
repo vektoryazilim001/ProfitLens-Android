@@ -422,7 +422,7 @@ function buildProfitDecision(input:any,summary:any) {
 function normalizeRate(value: unknown, fallback = 0): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return fallback;
-  return n > 1 ? n / 100 : n;
+  return n / 100;
 }
 function estimateProfitAtPrice(price: number, input: any): number | null {
   const cost = Number(input.unit_cost);
