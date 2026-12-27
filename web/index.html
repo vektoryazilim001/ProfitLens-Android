@@ -35,7 +35,14 @@
   <main id="auth-return-view" class="auth-return-view hidden" aria-live="polite">
     <div class="return-orb return-orb-one"></div><div class="return-orb return-orb-two"></div>
     <section class="return-brand">
-      <div class="brand-emblem return-emblem" aria-hidden="true"><img src="./assets/brand/profitlens-mark.svg" alt="" /></div>
+      <div class="brand-emblem return-emblem" aria-hidden="true"><svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
+</svg></div>
       <span class="eyebrow">VEKTÖR YAZILIM & TASARIM</span>
       <h1>Profit<span>Lens</span></h1>
       <p>Hesabınız için güvenli bir başlangıç.</p>
@@ -58,7 +65,14 @@
   </main>
   <main id="auth-view" class="auth-layout">
     <section class="auth-brand">
-      <div class="brand-emblem" aria-label="ProfitLens"><img src="./assets/brand/profitlens-mark.svg" alt="" /></div>
+      <div class="brand-emblem" aria-label="ProfitLens"><svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
+</svg></div>
       <div class="eyebrow">VEKTÖR YAZILIM & TASARIM</div>
       <h1>Profit<span>Lens</span></h1>
       <p class="brand-subtitle"><span>SATIŞ ANALİZÖRÜ</span><i></i></p><div class="motion-words" aria-label="Kâr, analiz, büyüme"><span>KÂR</span><b>·</b><span>ANALİZ</span><b>·</b><span>BÜYÜME</span></div>
@@ -81,6 +95,7 @@
       <div class="auth-utilities"><button id="forgot-password" class="text-button" type="button">Şifremi unuttum</button><button id="resend-confirmation" class="text-button hidden" type="button">Doğrulama e-postasını tekrar gönder</button></div><section id="reset-panel" class="reset-panel hidden"><h3>Yeni şifre belirleyin</h3><p>Hesabınız için yeni bir şifre oluşturun.</p><form id="reset-form"><label for="new-password">Yeni şifre</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" placeholder="En az 8 karakter" required/><button class="primary-button full-button" type="submit">Şifreyi güncelle <span>→</span></button></form></section>
       <p id="auth-message" class="form-message" aria-live="polite"></p>
       <div class="auth-footnote">Güvenli oturum · Kişisel hesap verileri RLS ile korunur</div>
+      <nav class="auth-legal-links" aria-label="Yasal bağlantılar"><a href="./privacy.html">Gizlilik Politikası</a><a href="./delete-account.html">Hesap ve Veri Silme</a></nav>
     </section>
   </main>
 
