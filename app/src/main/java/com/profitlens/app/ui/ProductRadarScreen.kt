@@ -35,6 +35,7 @@ fun NativeProductRadarScreen(
     var otherCosts by rememberSaveable { mutableStateOf("45") }
     var commission by rememberSaveable { mutableStateOf("15") }
     var vat by rememberSaveable { mutableStateOf("20") }
+    var vatModeKey by rememberSaveable { mutableStateOf("excluded") }
     var tax by rememberSaveable { mutableStateOf("0") }
     var withholding by rememberSaveable { mutableStateOf("1") }
     var margin by rememberSaveable { mutableStateOf("20") }
@@ -80,6 +81,7 @@ fun NativeProductRadarScreen(
             put("other_costs", otherCosts.toDoubleOrNull() ?: 0.0)
             put("commission_rate", commission.toDoubleOrNull() ?: 0.0)
             put("vat_rate", vat.toDoubleOrNull() ?: 0.0)
+            put("vat_mode", vatModeKey)
             put("tax_rate", tax.toDoubleOrNull() ?: 0.0)
             put("withholding_rate", withholding.toDoubleOrNull() ?: 1.0)
             put("target_margin", margin.toDoubleOrNull() ?: 20.0)
@@ -155,6 +157,10 @@ fun NativeProductRadarScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         RadarInput("Ek vergi %", tax, { tax = it }, Modifier.weight(1f))
                         RadarInput("E-ticaret stopajı %", withholding, { withholding = it }, Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = vatModeKey == "excluded", onClick = { vatModeKey = "excluded" }, label = { Text("KDV hariç") })
+                        FilterChip(selected = vatModeKey == "included", onClick = { vatModeKey = "included" }, label = { Text("KDV dahil") })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = vat == "20", onClick = { vat = "20" }, label = { Text("%20 KDV") })
