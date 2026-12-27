@@ -258,6 +258,7 @@ fun ProfitLensRoot(
                                 "tax" to settings.optString("tax_rate", "0"),
                                 "withholding" to settings.optString("withholding_rate", "1"),
                                 "vatRate" to settings.optString("vat_rate", "20"),
+                                "vatMode" to settings.optString("vat_mode", "excluded"),
                                 "other" to "0"
                             )
                             activeTab = AppTab.CALCULATOR
