@@ -278,12 +278,18 @@ function showAuth(){
 }
 function showRecoveryPanel(){
   state.recoveryMode=true;
-  showAuth();
+  state.user=null;
+  state.records=[];
+  unmountWorkspace();
+  $("auth-return-view").classList.add("hidden");
+  $("auth-view").classList.remove("hidden");
   $("auth-form").classList.add("hidden");
-  document.querySelector(".auth-tabs").classList.add("hidden");
+  document.querySelector(".auth-tabs")?.classList.add("hidden");
   $("forgot-password").classList.add("hidden");
   $("resend-confirmation").classList.add("hidden");
-  $("reset-panel").classList.remove("hidden");
+  const resetPanel=$("reset-panel");
+  resetPanel.hidden=false;
+  resetPanel.classList.remove("hidden");
   setText("auth-heading","Yeni şifrenizi belirleyin");
   setText("auth-subheading","Güvenliğiniz için yeni bir şifre oluşturun.");
 }
@@ -661,12 +667,8 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
-    if(isDedicatedResetPage){
-      queueMicrotask(()=>showAuthReturn("reset"));
-    }else{
-      state.recoveryMode=true;
-      queueMicrotask(()=>showRecoveryPanel());
-    }
+    if(isDedicatedResetPage){showAuthReturn("reset");}
+    else{showRecoveryPanel();}
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
     if(isDedicatedResetPage){showAuthReturn("reset");}
