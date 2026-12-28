@@ -439,6 +439,9 @@ Deno.serve(async (req: Request) => {
     const openAiKey = Deno.env.get("OPENAI_API_KEY");
     if (requestedProvider === "openai") {
       if (!openAiKey) return json(503, { error: "openai_provider_not_configured" });
+      const { data: allowed, error: quotaError } = await auth.rpc("consume_radar_ai_quota");
+      if (quotaError) return json(500, { error: "quota_check_failed" });
+      if (!allowed) return json(429, { error: "ai_daily_limit_reached", limit: 10 });
       const model = Deno.env.get("OPENAI_RESEARCH_MODEL") || Deno.env.get("OPENAI_MODEL") || "gpt-6.3-astra";
       const prompt = [
         "You are ProfitLens Product Radar, a conservative e-commerce market research analyst.",
