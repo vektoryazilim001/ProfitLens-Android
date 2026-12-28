@@ -601,3 +601,50 @@ html:not([data-auth-return="reset"]) #auth-return-view .return-card:has(.return-
 @media (prefers-reduced-motion: reduce) {
   .auth-brand .hero-visual { animation: none !important; }
 }
+
+
+/* Navigation text clarity: move the title group, but never cross-stack two readable titles. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none !important;
+}
+::view-transition-group(profitlens-page-title),
+::view-transition-group(profitlens-page-kicker) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(.2,.7,.2,1);
+}
+::view-transition-old(profitlens-page-title),
+::view-transition-old(profitlens-page-kicker) {
+  animation: pl-title-fade-out 135ms ease-out both !important;
+  mix-blend-mode: normal;
+}
+::view-transition-new(profitlens-page-title),
+::view-transition-new(profitlens-page-kicker) {
+  animation: pl-title-fade-in 220ms ease-out 125ms both !important;
+  mix-blend-mode: normal;
+}
+@keyframes pl-title-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes pl-title-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* Avoid stacking multiple entrance animations on the same page block. */
+.page.is-entering > * {
+  animation: pl-content-rise 430ms cubic-bezier(.18,.72,.2,1) both;
+}
+.page.is-entering .metric-card,
+.page.is-entering .panel,
+.page.is-entering .calculator-layout > *,
+.page.is-entering .radar-output-card {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root), ::view-transition-new(root),
+  ::view-transition-old(profitlens-page-title), ::view-transition-new(profitlens-page-title),
+  ::view-transition-old(profitlens-page-kicker), ::view-transition-new(profitlens-page-kicker) {
+    animation: none !important;
+  }
+}
