@@ -167,13 +167,41 @@ function extractWebResults(body:string):Array<{url:string;title:string;snippet:s
   return out;
 }
 
+function isCategoryResultUrl(url: URL): boolean {
+  const path = url.pathname.toLowerCase();
+  if (!path || path === "/" || /-x-c\\d+/i.test(path)) return true;
+  if (/\\/(?:kategori|category|categories|collection|collections|c)\\/[^/]*(?:\\/|$)/i.test(path)) return true;
+  return false;
+}
+
+function serperPriceEvidence(row: any): string {
+  const values = [row?.title, row?.snippet, row?.price, row?.priceRange, row?.price_range];
+  const rich = row?.richSnippet ?? row?.rich_snippet ?? row?.richResults;
+  if (rich !== undefined) {
+    try { values.push(typeof rich === "string" ? rich : JSON.stringify(rich)); } catch { /* ignore non-serializable rich data */ }
+  }
+  return values.filter(value => value !== null && value !== undefined)
+    .map(value => typeof value === "string" ? value : String(value))
+    .join(" ");
+}
+
+function extractTryPrices(value: string): number[] {
+  const prices: number[] = [];
+  const pattern = /(?:₺\\s*|TL\\s*|TRY\\s*)(\\d[\\d.\\s]*(?:,\\d{1,2})?)|(\\d[\\d.\\s]*(?:,\\d{1,2})?)\\s*(?:₺|TL|TRY)/gi;
+  for (const match of value.matchAll(pattern)) {
+    const parsed = parseTryPrice(match[1] || match[2] || "");
+    if (parsed !== null && parsed >= 1 && parsed <= 100000000) prices.push(parsed);
+  }
+  return [...new Set(prices)];
+}
+
 async function serperWebSearch(query: string): Promise<any[]> {
   const key = Deno.env.get("SERPER_API_KEY");
   if (!key) return [];
   const response = await fetch("https://google.serper.dev/search", {
     method: "POST",
     headers: { "X-API-KEY": key, "Content-Type": "application/json" },
-    body: JSON.stringify({ q: query + " Türkiye fiyat", gl: "tr", hl: "tr", num: 20 }),
+    body: JSON.stringify({ q: query, gl: "tr", hl: "tr", num: 15 }),
     signal: AbortSignal.timeout(12000),
   });
   if (!response.ok) throw new Error("Serper web HTTP " + response.status);
@@ -181,11 +209,17 @@ async function serperWebSearch(query: string): Promise<any[]> {
   return (Array.isArray(data.organic) ? data.organic : []).flatMap((row: any) => {
     try {
       const url = new URL(String(row.link || ""));
-      if (url.protocol !== "https:") return [];
-      const priceHint = parseTryPrice(String(row.snippet || ""));
-      return [{ marketplace: sourceMarket(url.href), title: String(row.title || query).slice(0, 240),
-        url: url.href, price: null, price_hint: priceHint, currency: "TRY", rating: null, review_count: null,
-        source_type: "serper_web", price_evidence: priceHint ? String(row.snippet || "").slice(0, 320) : null }];
+      if (url.protocol !== "https:" || isCategoryResultUrl(url)) return [];
+      const evidence = serperPriceEvidence(row);
+      const prices = extractTryPrices(evidence);
+      if (!prices.length) return [];
+      const title = String(row.title || query).slice(0, 240);
+      return [{
+        marketplace: sourceMarket(url.href), title, url: url.href,
+        price: Math.min(...prices), price_hint: Math.min(...prices), priceRange: prices.length > 1 ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
+        currency: "TRY", rating: Number(row.rating) || null, review_count: Number(row.ratingCount) || null,
+        source_type: "serper_web_price", price_evidence: evidence.slice(0, 480),
+      }];
     } catch { return []; }
   });
 }
@@ -204,10 +238,32 @@ async function serperShopping(query:string):Promise<any[]> {
 async function searchMarket(query:string,mode:"strict"|"broad",marketplace:string,category:string) {
   const q=[query,category].filter(Boolean).join(" ").trim(),variants=queryVariants(q),all=new Map<string,any>();
   if(Deno.env.get("SERPER_API_KEY")){
-    const primary=await Promise.allSettled(variants.flatMap(v=>[serperShopping(v),serperWebSearch(v)]));
-    for(const r of primary)if(r.status==="fulfilled")for(const item of r.value){
+    const shoppingResults=await Promise.allSettled(variants.map(v=>serperShopping(v)));
+    let shoppingCount=0;
+    for(const result of shoppingResults)if(result.status==="fulfilled")for(const item of result.value){
       if(marketplace!=="general"&&!fold(item.marketplace).includes(fold(markets.find(x=>x.key===marketplace)?.label||marketplace)))continue;
-      if(item.price&&overlap(item.title,query)<0.35)continue;const existing=all.get(item.url);all.set(item.url,{...existing,...item,price:Number(item.price)>0?item.price:(Number(existing?.price)>0?existing.price:null),sellerName:item.sellerName||existing?.sellerName});
+      if(item.price&&overlap(item.title,query)<0.35)continue;
+      shoppingCount++;
+      const existing=all.get(item.url);
+      all.set(item.url,{...existing,...item,price:Number(item.price)>0?item.price:(Number(existing?.price)>0?existing.price:null),sellerName:item.sellerName||existing?.sellerName});
+    }
+
+    // Google Shopping may return no Turkish listings. In that case, use three
+    // independent, price-focused Google Web Search queries in parallel.
+    if(shoppingCount===0){
+      const fallbackQueries=[
+        `"${q}" "TL" fiyatları`,
+        `"${q}" site:trendyol.com OR site:hepsiburada.com OR site:amazon.com.tr`,
+        `"${q}" en ucuz fiyat akakce cimri`,
+      ];
+      const webResults=await Promise.allSettled(fallbackQueries.map(searchQuery=>serperWebSearch(searchQuery)));
+      for(const result of webResults)if(result.status==="fulfilled")for(const item of result.value){
+        if(!Number(item.price)||Number(item.price)<=0)continue;
+        if(marketplace!=="general"&&!fold(item.marketplace).includes(fold(markets.find(x=>x.key===marketplace)?.label||marketplace)))continue;
+        if(overlap(item.title+" "+item.price_evidence,query)<(mode==="strict"?0.7:0.35))continue;
+        const existing=all.get(item.url);
+        all.set(item.url,{...existing,...item,price:Number(item.price),sellerName:item.sellerName||existing?.sellerName});
+      }
     }
   }
   if(all.size<5){
@@ -547,7 +603,7 @@ Deno.serve(async (req: Request) => {
           sources: analysisSources,
           marketSummary: analysis.marketSummary || marketSummary([]),
           ...enrichRadarPayload(analysis.title || rawUrl, analysisSources, body, analysis.marketSummary || marketSummary([]), true),
-          metadata: { search_results: analysisSources.length, priced_shopping_listings: analysisSources.filter((item: any) => item.price && item.source_type === "google_shopping").length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
+          metadata: { search_results: analysisSources.length, priced_shopping_listings: analysisSources.filter((item: any) => Number(item.price) > 0).length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
 
@@ -593,7 +649,7 @@ Deno.serve(async (req: Request) => {
       ...enrichRadarPayload(query, listings, body, summary, false),
       metadata: {
         search_results: listings.length,
-        priced_shopping_listings: listings.filter(item => item.price && item.source_type === "google_shopping").length,
+        priced_shopping_listings: listings.filter(item => Number(item.price) > 0).length,
         sample_count: summary.sampleCount,
         confidence: summary.confidence,
       },
