@@ -10,8 +10,8 @@ const authReturnContext=window.__profitlensAuthReturn||{};
 const authReturnPath=window.location.pathname.replace(/\/+$/,"")||"/";
 const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,""));
 const authReturnQuery=new URLSearchParams(window.location.search);
-const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnQuery.get("auth_return")==="1"||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
-const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery";
+const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery"||authReturnQuery.get("type")==="recovery";
+const isAuthReturnPage=!isPasswordReturn&&(Boolean(authReturnContext.active)||authReturnQuery.get("auth_return")==="1"||authReturnPath==="/auth/callback"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code"));
 let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
 let workspaceMountPromise = null;
@@ -272,7 +272,19 @@ function showAuth(){
   state.user=null;
   state.records=[];
   unmountWorkspace();
+  $("auth-return-view").classList.add("hidden");
   $("auth-view").classList.remove("hidden");
+}
+function showRecoveryPanel(){
+  state.recoveryMode=true;
+  showAuth();
+  $("auth-form").classList.add("hidden");
+  document.querySelector(".auth-tabs").classList.add("hidden");
+  $("forgot-password").classList.add("hidden");
+  $("resend-confirmation").classList.add("hidden");
+  $("reset-panel").classList.remove("hidden");
+  setText("auth-heading","Yeni şifrenizi belirleyin");
+  setText("auth-subheading","Güvenliğiniz için yeni bir şifre oluşturun.");
 }
 
 function showAuthReturn(mode,message=""){
@@ -648,9 +660,7 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
-    state.recoveryMode=true;
-    if(isAuthReturnPage){showAuthReturn("reset");}
-    else{showAuth();$("auth-form").classList.add("hidden");document.querySelector(".auth-tabs").classList.add("hidden");$("forgot-password").classList.add("hidden");$("reset-panel").classList.remove("hidden");setText("auth-heading", "Yeni şifrenizi belirleyin");setText("auth-subheading", "Güvenliğiniz için yeni bir şifre oluşturun.");}
+    showRecoveryPanel();
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
     if(isAuthReturnPage){if(isPasswordReturn)showAuthReturn("reset");else showAuthReturn("success");}
@@ -658,7 +668,9 @@ supabase.auth.onAuthStateChange((event,session)=>{
   }
 });
 async function initializeProfitLens(){
-  if(isAuthReturnPage){
+  if(isPasswordReturn){
+    showRecoveryPanel();
+  }else if(isAuthReturnPage){
     showAuthReturn("pending");
     const callbackError=authReturnErrorFromUrl();
     if(callbackError){showAuthReturn("error",decodeURIComponent(callbackError.replace(/\\+/g," ")));return;}
@@ -666,9 +678,10 @@ async function initializeProfitLens(){
   }
   try{
     const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
-    if(isAuthReturnPage){
-      if(isPasswordReturn&&session?.user){showAuthReturn("reset");}
-      else if(!isPasswordReturn&&session?.user){showAuthReturn("success");}
+    if(isPasswordReturn){
+      showRecoveryPanel();
+    }else if(isAuthReturnPage){
+      if(session?.user){showAuthReturn("success");}
       else if(!authReturnErrorFromUrl()){showAuthReturn("pending");}
     }else if(session?.user&&!state.recoveryMode){await showApp(session.user);}
     else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
