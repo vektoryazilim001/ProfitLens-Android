@@ -216,3 +216,18 @@
 .radar-listing-heading a{color:var(--vurgu-renk);font-weight:700;overflow-wrap:anywhere;text-align:right}
 .radar-listing-details strong{font:750 var(--radar-body-size) var(--display);color:var(--metin-ana)}
 @media(max-width:680px){.radar-price-range{grid-template-columns:1fr}.radar-listing-heading,.radar-listing-details{flex-direction:column}.radar-listing-heading a{text-align:left}}
+
+@media(max-width:760px){
+  .sidebar .sidebar-bottom{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .sidebar .sync-card{display:none}
+  #records-body tr,#records-body td{display:block}
+  .table-wrap table{min-width:0;width:100%}
+  .table-wrap thead{display:none}
+  #records-body tr{padding:12px 0;border-bottom:1px solid var(--line)}
+  #records-body td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 8px;white-space:normal;overflow-wrap:anywhere}
+  #records-body td:nth-child(2)::before{content:"Alış"}
+  #records-body td:nth-child(3)::before{content:"Satış"}
+  #records-body td:nth-child(4)::before{content:"Net katkı"}
+  #records-body td:nth-child(5)::before{content:"Net marj"}
+  #records-body td:last-child{justify-content:flex-end}
+}

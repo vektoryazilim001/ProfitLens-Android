@@ -205,12 +205,15 @@ async function loadRecords(){
   try{local=JSON.parse(localStorage.getItem(cacheKey)||"[]");}catch{}
   state.records=local;
   renderDashboard();renderRecords();
-  const {data,error}=await withTimeout(supabase.from("calculation_records").select("record_id,payload,updated_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000),12000,"Bulut kayıtları zaman aşımına uğradı.");
+  const {data,error}=await withTimeout(supabase.from("calculation_records").select("record_id,payload,updated_at,deleted_at").eq("user_id",state.user.id).order("record_id",{ascending:true}).limit(5000),12000,"Bulut kayıtları zaman aşımına uğradı.");
   if(error){state.records=local;setSyncLabel("Bulut okunamadı · Yerel önbellek",false);renderDashboard();renderRecords();toast("Bulut kayıtları yüklenemedi: "+error.message);return;}
-  const remote=(data||[]).map(row=>row.payload).filter(Boolean);
+  const rows=data||[];
+  const deleted=new Map(rows.filter(row=>row.deleted_at).map(row=>[row.record_id,Date.parse(row.deleted_at)]));
+  const remote=rows.filter(row=>!row.deleted_at).map(row=>row.payload).filter(Boolean);
   const merged=new Map();
   for(const r of local)if(r?.id)merged.set(r.id,r);
   for(const r of remote)if(r?.id){const old=merged.get(r.id);if(!old||Number(r.date||0)>=Number(old.date||0))merged.set(r.id,r);}
+  for(const [id,at] of deleted){const r=merged.get(id);if(r&&Number(r.date||0)<=at)merged.delete(id);}
   state.records=[...merged.values()].sort((a,b)=>Number(b.date||0)-Number(a.date||0));
   localStorage.setItem(cacheKey,JSON.stringify(state.records));
   setSyncLabel("Eşitlendi · "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}),true);
@@ -228,7 +231,7 @@ async function loadRecords(){
 }
 async function uploadRecords(records,showToast=true){
   if(!state.user||!records.length)return;
-  const rows=records.map(r=>({user_id:state.user.id,record_id:r.id,payload:r,updated_at:new Date(Number(r.date)||Date.now()).toISOString()}));
+  const rows=records.map(r=>({user_id:state.user.id,record_id:r.id,payload:r,deleted_at:null,updated_at:new Date(Number(r.date)||Date.now()).toISOString()}));
   const {error}=await supabase.from("calculation_records").upsert(rows,{onConflict:"user_id,record_id"});
   if(error){setSyncLabel("Eşitleme bekliyor",false);if(showToast)toast("Buluta kaydedilemedi: "+error.message);return false;}
   localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
@@ -251,10 +254,27 @@ function renderRecords(){
   if(filter==="loss")rows=rows.filter(r=>profit(r)<=0);
   if(filter==="margin")rows=rows.filter(r=>margin(r)>=20);
   rows.sort((a,b)=>sort==="profit"?profit(b)-profit(a):sort==="margin"?margin(b)-margin(a):sort==="name"?(a.name||"").localeCompare(b.name||"","tr"):Number(b.date||0)-Number(a.date||0));
-  $("records-body").innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>${money(r.cost,r.currency)}</td><td>${money(r.price,r.currency)}</td><td class="${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency)}</td><td>${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="${escapeHtml(r.id)}">Düzenle</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
+  $("records-body").innerHTML=rows.length?rows.map(r=>`<tr><td><strong>${escapeHtml(r.name)}</strong><small>${new Date(Number(r.date)||Date.now()).toLocaleDateString("tr-TR")}</small></td><td>${money(r.cost,r.currency)}</td><td>${money(r.price,r.currency)}</td><td class="${profit(r)>=0?"positive":"negative"}">${money(profit(r),r.currency)}</td><td>${margin(r).toFixed(1).replace(".",",")}%</td><td><button class="table-action" data-edit="${escapeHtml(r.id)}">Düzenle</button> <button class="table-action" data-delete="${escapeHtml(r.id)}">Sil</button></td></tr>`).join(""):'<tr><td colspan="6" class="empty-state">Bu filtrede kayıt bulunamadı.</td></tr>';
+  document.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>deleteRecord(b)));
   document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editRecord(b.dataset.edit)));
 }
+async function deleteRecord(button){
+  // İlk tık onay ister, ikinci tık siler
+  if(!button.dataset.confirm){button.dataset.confirm="1";button.textContent="Emin misin?";setTimeout(()=>{delete button.dataset.confirm;button.textContent="Sil";},3000);return;}
+  if(!state.user)return;
+  const id=button.dataset.delete,now=new Date().toISOString();
+  button.disabled=true;
+  const {error}=await supabase.from("calculation_records").upsert([{user_id:state.user.id,record_id:id,payload:{},updated_at:now,deleted_at:now}],{onConflict:"user_id,record_id"});
+  if(error){button.disabled=false;toast("Silinemedi: "+error.message);return;}
+  state.records=state.records.filter(r=>r.id!==id);
+  if(state.editingId===id)state.editingId=null;
+  localStorage.setItem("profitlens_web_records_"+state.user.id,JSON.stringify(state.records));
+  renderDashboard();renderRecords();toast("Kayıt silindi.");
+}
+const hasNegative=()=>fields.some(k=>Number($(k).value)<0);
 function calculate(){
+  if(hasNegative())setMessage("calc-message","Negatif değer girilemez.",true);
+  else if($("calc-message").textContent==="Negatif değer girilemez.")$("calc-message").textContent="";
   const r=recordFromForm(),p=profit(r),m=r.price>0?p/r.price*100:0;
   const gross=r.price-r.cost,expenses=r.cost+r.price*(r.fee+r.tax)/100+r.shipping+r.advertising+r.extra+r.reserve;
   const denom=1-r.fee/100-r.tax/100-r.target/100;
@@ -278,6 +298,7 @@ function editRecord(id){
 async function saveCalculation(event){
   event.preventDefault();if(!state.user)return;
   const r=recordFromForm();
+  if(hasNegative()){setMessage("calc-message","Negatif değer girilemez.",true);return;}
   if(!r.name||r.price<=0||r.fee>=100||r.tax>=100||r.target>=100){setMessage("calc-message","Ürün adı, satış fiyatı ve yüzde alanlarını kontrol edin.",true);return;}
   r.id=state.editingId||crypto.randomUUID();
   const old=state.records.findIndex(x=>x.id===r.id);
