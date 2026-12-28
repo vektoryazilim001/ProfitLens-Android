@@ -570,7 +570,7 @@ $("radar-form").addEventListener("submit",async event=>{
  try{const {data,error}=await withTimeout(supabase.functions.invoke("profitlens-product-radar",{body:payload}),100000,"Radar isteği zaman aşımına uğradı.");if(error)throw error;if(!data)throw Error("Radar yanıtı alınamadı.");
  const item=data.analysis||{},view={...data,query:data.query||item.title||raw,sources:Array.isArray(data.sources)?data.sources:(item.sources||[]),listings:Array.isArray(data.listings)?data.listings:(Array.isArray(data.sources)?data.sources:(item.sources||[])),marketSummary:data.marketSummary||item.marketSummary||{},report:typeof data.report==="string"?data.report:(typeof data.message==="string"?data.message:"")};
  const sampleCount=Number(view.marketSummary?.sampleCount??view.metadata?.sample_count??0);
- const successfulResponse=data.status==="ok"||data.status==="fallback";
+ const successfulResponse=data.status==="ok"||data.status==="fallback"||(sampleCount===0&&data.mode==="search"&&Array.isArray(data.sources));
  if(isUrl&&item.error&&!view.sources.length&&!successfulResponse)throw Error(item.message||data.message||"Bağlantıdan ürün adı çıkarılamadı.");
  if(!successfulResponse&&data.status!=="ok")throw Error(data.message||item.message||"Araştırma yanıtı tamamlanamadı.");
  renderRadarProfitDecision(data.profitDecision);renderRadarIntelligence(data);renderRadarListings(view);renderRadarExecutive(view,{unitCost:payload.unit_cost,salePrice:Number($("radar-sale-price")?.value)||null,otherCosts:payload.other_costs,commissionRate:payload.commission_rate,taxRate:payload.tax_rate,withholdingRate:payload.withholding_rate,vatRate:payload.vat_rate,vatMode:payload.vat_mode});
