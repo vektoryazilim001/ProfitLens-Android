@@ -73,7 +73,7 @@ android {
 }
 
 dependencies {
-    // Keep the stable Compose line compatible with compileSdk 36 and AGP 8.x.
+    // Compose Animation 1.13.1 shared transitions require compileSdk 37; project uses AGP 9.2.0.
     val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
