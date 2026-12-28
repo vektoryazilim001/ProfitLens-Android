@@ -12,7 +12,7 @@ val hasReleaseSigning = listOf(releaseStorePath, releaseStorePassword, releaseKe
 
 android {
     namespace = "com.profitlens.app"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.profitlens.app"
@@ -73,13 +73,12 @@ android {
 }
 
 dependencies {
-    // Compose Animation 1.13.1 shared transitions require compileSdk 37; project uses AGP 9.2.0.
     val composeBom = platform("androidx.compose:compose-bom:2025.12.00")
     implementation(composeBom)
     androidTestImplementation(composeBom)
 
     implementation("androidx.activity:activity-compose:1.12.4")
-    implementation("androidx.compose.animation:animation:1.13.1")
+    implementation("androidx.compose.animation:animation:1.10.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
