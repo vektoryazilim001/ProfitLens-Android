@@ -169,8 +169,8 @@ function extractWebResults(body:string):Array<{url:string;title:string;snippet:s
 
 function isCategoryResultUrl(url: URL): boolean {
   const path = url.pathname.toLowerCase();
-  if (!path || path === "/" || /-x-c\\d+/i.test(path)) return true;
-  if (/\\/(?:kategori|category|categories|collection|collections|c)\\/[^/]*(?:\\/|$)/i.test(path)) return true;
+  if (!path || path === "/" || /-x-c\d+/i.test(path)) return true;
+  if (/\/(?:kategori|category|categories|collection|collections|c)\/[^/]*(?:\/|$)/i.test(path)) return true;
   return false;
 }
 
