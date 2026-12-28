@@ -522,3 +522,69 @@ html:not([data-auth-return="reset"]) #auth-return-view .return-card:has(.return-
 .radar-net-profit.negative{background:color-mix(in srgb,var(--hata-renk) 13%,var(--panel));color:var(--hata-renk)}
 .radar-transfer-button{width:100%;margin-top:4px}
 @media(max-width:760px){.radar-market-signals{grid-template-columns:repeat(2,minmax(0,1fr))}.radar-segments{grid-template-columns:1fr}}
+
+
+/* Premium, element-level navigation motion. The page container itself never slides or wipes. */
+@view-transition { navigation: auto; }
+.sidebar-brand { view-transition-name: profitlens-brand; }
+#page-title { view-transition-name: profitlens-page-title; }
+#page-kicker { view-transition-name: profitlens-page-kicker; }
+::view-transition-group(profitlens-brand),
+::view-transition-group(profitlens-page-title),
+::view-transition-group(profitlens-page-kicker) {
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(.22,.75,.2,1);
+}
+::view-transition-old(profitlens-page-title),
+::view-transition-old(profitlens-page-kicker) { animation: none; }
+::view-transition-new(profitlens-page-title),
+::view-transition-new(profitlens-page-kicker) {
+  animation: pl-title-arrive 420ms cubic-bezier(.18,.72,.2,1) both;
+}
+.page.is-entering > * {
+  animation: pl-content-rise 520ms cubic-bezier(.18,.72,.2,1) both;
+}
+.page.is-entering > *:nth-child(1) { animation-delay: 35ms; }
+.page.is-entering > *:nth-child(2) { animation-delay: 105ms; }
+.page.is-entering > *:nth-child(3) { animation-delay: 175ms; }
+.page.is-entering > *:nth-child(4) { animation-delay: 245ms; }
+.page.is-entering > *:nth-child(5) { animation-delay: 315ms; }
+.page.is-entering .metric-card,
+.page.is-entering .panel,
+.page.is-entering .calculator-layout > *,
+.page.is-entering .radar-output-card {
+  animation: pl-content-rise 540ms cubic-bezier(.18,.72,.2,1) both;
+}
+.page.is-entering .metric-card:nth-child(1) { animation-delay: 90ms; }
+.page.is-entering .metric-card:nth-child(2) { animation-delay: 155ms; }
+.page.is-entering .metric-card:nth-child(3) { animation-delay: 220ms; }
+.page.is-entering .content-grid > *:nth-child(1) { animation-delay: 285ms; }
+.page.is-entering .content-grid > *:nth-child(2) { animation-delay: 350ms; }
+.brand-emblem {
+  position: relative;
+  isolation: isolate;
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--vurgu-renk) 25%,transparent),
+    0 12px 34px color-mix(in srgb,var(--vurgu-renk) 24%,transparent);
+}
+.brand-emblem::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid color-mix(in srgb,var(--basari-renk) 26%,transparent);
+  border-radius: inherit;
+  pointer-events: none;
+}
+.profitlens-mark { filter: drop-shadow(0 2px 8px color-mix(in srgb,var(--vurgu-renk) 22%,transparent)); }
+@keyframes pl-content-rise {
+  from { opacity: 0; transform: translate3d(0,18px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes pl-title-arrive {
+  from { opacity: .35; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  .page.is-entering > *, .page.is-entering .metric-card, .page.is-entering .panel,
+  .page.is-entering .calculator-layout > *, .page.is-entering .radar-output-card { animation: none !important; }
+}
