@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Dashboard
@@ -380,7 +381,7 @@ fun ProfitLensRoot(
 private fun ProfitLensMark() {
     val primary = MaterialTheme.colorScheme.onPrimary
     val accent = MaterialTheme.colorScheme.secondary
-    Canvas(Modifier.padding(1.dp).then(Modifier)) {
+    Canvas(Modifier.size(30.dp)) {
         val side = size.minDimension
         val line = side * .075f
         drawArc(
