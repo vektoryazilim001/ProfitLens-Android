@@ -187,10 +187,36 @@ function serperPriceEvidence(row: any): string {
 
 function extractTryPrices(value: string): number[] {
   const prices: number[] = [];
-  const pattern = /(?:₺\\s*|TL\\s*|TRY\\s*)(\\d[\\d.\\s]*(?:,\\d{1,2})?)|(\\d[\\d.\\s]*(?:,\\d{1,2})?)\\s*(?:₺|TL|TRY)/gi;
+  const pattern = /(?:₺\s*|TL\s*|TRY\s*)(\d[\d.\s]*(?:,\d{1,2})?)|(\d[\d.\s]*(?:,\d{1,2})?)\s*(?:₺|TL|TRY)/gi;
   for (const match of value.matchAll(pattern)) {
     const parsed = parseTryPrice(match[1] || match[2] || "");
     if (parsed !== null && parsed >= 1 && parsed <= 100000000) prices.push(parsed);
+  }
+  return [...new Set(prices)];
+}
+
+function extractSerperRowPrices(row: any, evidence: string): number[] {
+  const prices = extractSerperRowPrices(row, evidence);
+  const currency = String(row?.currency || row?.priceCurrency || row?.price_currency || "").toUpperCase();
+  const hasTryCurrency = currency === "TRY" || currency === "TL" || /(?:₺|\bTL\b|\bTRY\b)/i.test(evidence);
+  if (hasTryCurrency) {
+    const visit = (value: any, key = "") => {
+      if (value === null || value === undefined) return;
+      if (typeof value === "number" || typeof value === "string") {
+        if (!/(price|amount|min|max|low|high)/i.test(key)) return;
+        const parsed = parseTryPrice(String(value));
+        if (parsed !== null && parsed >= 1 && parsed <= 100000000) prices.push(parsed);
+        return;
+      }
+      if (Array.isArray(value)) { value.forEach(item => visit(item, key)); return; }
+      if (typeof value === "object") {
+        for (const [childKey, childValue] of Object.entries(value)) visit(childValue, childKey);
+      }
+    };
+    visit(row?.price, "price");
+    visit(row?.priceRange, "priceRange");
+    visit(row?.price_range, "priceRange");
+    visit(row?.richSnippet ?? row?.rich_snippet ?? row?.richResults, "richSnippet");
   }
   return [...new Set(prices)];
 }
@@ -292,6 +318,9 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
   const categoryTokens = tokens(query);
   const genericCategory = queryIntent === "category" && categoryTokens.length <= 2;
   const filtered = [...all.values()].filter(item => {
+    try {
+      if (isCategoryResultUrl(new URL(String(item.url || "")))) return false;
+    } catch { return false; }
     if (!genericCategory) return true;
     return !/\b(kablo|adapt[oö]r|yedek par[cç]a|kılıf|koruyucu|stand|tutucu|vida|tamir|onarım|replacement|case|cover|charger)\b/i.test(String(item.title || ""));
   });
