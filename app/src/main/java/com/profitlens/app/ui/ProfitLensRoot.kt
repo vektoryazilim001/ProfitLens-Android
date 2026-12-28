@@ -42,8 +42,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.profitlens.app.NativeAuthResult
@@ -198,7 +205,7 @@ fun ProfitLensRoot(
                                 .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)))
                                 .padding(7.dp)
                         ) {
-                            Icon(Icons.Outlined.Search, contentDescription = "ProfitLens", tint = MaterialTheme.colorScheme.onPrimary)
+                            ProfitLensMark()
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Micro)) {
                             Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
@@ -365,6 +372,37 @@ fun ProfitLensRoot(
             }
         }
     }
+    }
+}
+
+
+@Composable
+private fun ProfitLensMark() {
+    val primary = MaterialTheme.colorScheme.onPrimary
+    val accent = MaterialTheme.colorScheme.secondary
+    Canvas(Modifier.padding(1.dp).then(Modifier)) {
+        val side = size.minDimension
+        val line = side * .075f
+        drawArc(
+            color = primary,
+            startAngle = -42f,
+            sweepAngle = 292f,
+            useCenter = false,
+            topLeft = Offset(side * .10f, side * .08f),
+            size = Size(side * .68f, side * .68f),
+            style = Stroke(width = line, cap = StrokeCap.Round)
+        )
+        drawLine(primary, Offset(side * .64f, side * .64f), Offset(side * .91f, side * .91f), line, cap = StrokeCap.Round)
+        val trend = Path().apply {
+            moveTo(side * .19f, side * .58f)
+            lineTo(side * .34f, side * .42f)
+            lineTo(side * .47f, side * .51f)
+            lineTo(side * .66f, side * .29f)
+        }
+        drawPath(trend, primary, style = Stroke(width = line * .68f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawLine(accent, Offset(side * .56f, side * .29f), Offset(side * .67f, side * .28f), line * .68f, cap = StrokeCap.Round)
+        drawLine(accent, Offset(side * .67f, side * .28f), Offset(side * .66f, side * .39f), line * .68f, cap = StrokeCap.Round)
+        drawCircle(accent, radius = side * .055f, center = Offset(side * .43f, side * .49f))
     }
 }
 
