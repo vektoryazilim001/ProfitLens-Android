@@ -663,7 +663,8 @@ supabase.auth.onAuthStateChange((event,session)=>{
     showRecoveryPanel();
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
-    if(isAuthReturnPage){if(isPasswordReturn)showAuthReturn("reset");else showAuthReturn("success");}
+    if(isPasswordReturn){showRecoveryPanel();}
+    else if(isAuthReturnPage){showAuthReturn("success");}
     else{void showApp(session.user);}
   }
 });
