@@ -661,8 +661,12 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
-    if(isDedicatedResetPage){showAuthReturn("reset");}
-    else{showRecoveryPanel();}
+    if(isDedicatedResetPage){
+      queueMicrotask(()=>showAuthReturn("reset"));
+    }else{
+      state.recoveryMode=true;
+      queueMicrotask(()=>showRecoveryPanel());
+    }
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
     if(isDedicatedResetPage){showAuthReturn("reset");}
