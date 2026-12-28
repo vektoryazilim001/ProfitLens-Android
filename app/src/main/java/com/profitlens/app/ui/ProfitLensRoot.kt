@@ -5,6 +5,9 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
@@ -210,20 +213,17 @@ fun ProfitLensRoot(
                             Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
                             AnimatedContent(
                                 targetState = activeTab,
-                                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
-                                label = "ProfitLens shared page title"
+                                transitionSpec = {
+                                    fadeIn(animationSpec = tween(durationMillis = 230, delayMillis = 110)) togetherWith
+                                        fadeOut(animationSpec = tween(durationMillis = 150))
+                                },
+                                label = "ProfitLens page title crossfade"
                             ) { tab ->
-                                with(sharedTransitionScope) {
-                                    Text(
-                                        tab.label.uppercase(),
-                                        modifier = Modifier.sharedBounds(
-                                            rememberSharedContentState(key = "profitlens-page-title"),
-                                            animatedVisibilityScope = this@AnimatedContent
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
+                                Text(
+                                    tab.label.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                     }
