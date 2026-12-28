@@ -204,14 +204,25 @@ async function loadSubscription(){
   }catch(error){if(status)status.textContent="Abonelik bilgisi şu anda alınamadı.";badge?.classList.add("hidden");upgrade?.classList.add("hidden");console.warn("Subscription status could not be loaded:",error?.message||"unknown error");}
 }
 function showPage(page){
-  state.page=page;
-  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
-  $("page-"+page).classList.remove("hidden");
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
-  const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"],plans:["PROFITLENS / ABONELİK","Planlar ve hesap güvenliği"]};
-  setText("page-kicker", labels[page][0]);setText("page-title", labels[page][1]);
-  if(page==="records")renderRecords();
-  if(page==="plans")void loadSubscription();
+  if(!page || !$("page-"+page) || page===state.page)return;
+  const update=()=>{
+    state.page=page;
+    document.querySelectorAll(".page").forEach(p=>{p.classList.add("hidden");p.classList.remove("is-entering");});
+    const next=$("page-"+page);
+    next.classList.remove("hidden");
+    // Animate only the newly revealed content blocks; the page itself never slides or wipes.
+    void next.offsetWidth;
+    next.classList.add("is-entering");
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+    const labels={overview:["PROFITLENS / GENEL BAKIŞ","Kârlılık merkezi"],calculator:["PROFITLENS / HESAPLAYICI","Ürün kâr hesaplayıcı"],records:["PROFITLENS / KAYITLAR","Kayıtlı hesaplar"],radar:["PROFITLENS / ÜRÜN RADARI","Pazar ve ürün araştırması"],plans:["PROFITLENS / ABONELİK","Planlar ve hesap güvenliği"]};
+    setText("page-kicker", labels[page][0]);setText("page-title", labels[page][1]);
+    if(page==="records")renderRecords();
+    if(page==="plans")void loadSubscription();
+  };
+  const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if(!reduced && typeof document.startViewTransition==="function"){
+    document.startViewTransition(update);
+  }else update();
 }
 async function mountWorkspace(){
   const root=$("app-view-root");
