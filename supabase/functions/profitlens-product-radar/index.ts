@@ -196,7 +196,7 @@ function extractTryPrices(value: string): number[] {
 }
 
 function extractSerperRowPrices(row: any, evidence: string): number[] {
-  const prices = extractSerperRowPrices(row, evidence);
+  const prices = extractTryPrices(evidence);
   const currency = String(row?.currency || row?.priceCurrency || row?.price_currency || "").toUpperCase();
   const hasTryCurrency = currency === "TRY" || currency === "TL" || /(?:₺|\bTL\b|\bTRY\b)/i.test(evidence);
   if (hasTryCurrency) {
