@@ -186,7 +186,7 @@ fun ProfitLensRoot(
         return
     }
 
-    SharedTransitionLayout { sharedTransitionScope ->
+    SharedTransitionLayout {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
