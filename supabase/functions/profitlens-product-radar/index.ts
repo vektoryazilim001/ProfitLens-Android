@@ -252,9 +252,9 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
     // independent, price-focused Google Web Search queries in parallel.
     if(shoppingCount===0){
       const fallbackQueries=[
-        `"${q}" "TL" fiyatları`,
-        `"${q}" site:trendyol.com OR site:hepsiburada.com OR site:amazon.com.tr`,
-        `"${q}" en ucuz fiyat akakce cimri`,
+        `"${query}" "TL" fiyatları`,
+        `"${query}" site:trendyol.com OR site:hepsiburada.com OR site:amazon.com.tr`,
+        `"${query}" en ucuz fiyat akakce cimri`,
       ];
       const webResults=await Promise.allSettled(fallbackQueries.map(searchQuery=>serperWebSearch(searchQuery)));
       for(const result of webResults)if(result.status==="fulfilled")for(const item of result.value){
@@ -603,7 +603,7 @@ Deno.serve(async (req: Request) => {
           sources: analysisSources,
           marketSummary: analysis.marketSummary || marketSummary([]),
           ...enrichRadarPayload(analysis.title || rawUrl, analysisSources, body, analysis.marketSummary || marketSummary([]), true),
-          metadata: { search_results: analysisSources.length, priced_shopping_listings: analysisSources.filter((item: any) => Number(item.price) > 0).length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
+          metadata: { search_results: analysisSources.length, priced_listings: analysisSources.filter((item: any) => Number(item.price) > 0).length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
 
@@ -620,7 +620,7 @@ Deno.serve(async (req: Request) => {
         ...enrichRadarPayload(analysis.title || rawUrl, sources, body, summary, true),
         metadata: {
           search_results: sources.length,
-          priced_shopping_listings: sources.filter((item: any) => item.price && item.source_type === "google_shopping").length,
+          priced_listings: sources.filter((item: any) => item.price && item.source_type === "google_shopping").length,
           sample_count: summary.sampleCount,
           generated_at: new Date().toISOString(),
         },
@@ -649,7 +649,7 @@ Deno.serve(async (req: Request) => {
       ...enrichRadarPayload(query, listings, body, summary, false),
       metadata: {
         search_results: listings.length,
-        priced_shopping_listings: listings.filter(item => Number(item.price) > 0).length,
+        priced_listings: listings.filter(item => Number(item.price) > 0).length,
         sample_count: summary.sampleCount,
         confidence: summary.confidence,
       },
