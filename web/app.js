@@ -12,6 +12,7 @@ const authReturnParams=new URLSearchParams(window.location.hash.replace(/^#/,"")
 const authReturnQuery=new URLSearchParams(window.location.search);
 const isPasswordReturn=Boolean(authReturnContext.reset)||authReturnQuery.get("flow")==="reset"||authReturnPath==="/auth/reset"||authReturnParams.get("type")==="recovery"||authReturnQuery.get("type")==="recovery";
 const isAuthReturnPage=Boolean(authReturnContext.active)||authReturnQuery.get("auth_return")==="1"||authReturnPath==="/auth/callback"||authReturnPath==="/auth/reset"||authReturnParams.has("access_token")||authReturnParams.has("error_description")||authReturnParams.get("type")==="recovery"||authReturnQuery.get("type")==="recovery"||authReturnQuery.has("error")||authReturnQuery.has("error_description")||authReturnQuery.has("code");
+const isDedicatedResetPage=authReturnPath==="/auth/reset"||(isPasswordReturn&&authReturnQuery.get("auth_return")==="1");
 let authReturnMode="pending",authReturnTimer=null;
 const state = { user: null, records: [], editingId: null, busy: false, page: "overview", currency: "TRY", loadingRecords: false, recoveryMode: false };
 let workspaceMountPromise = null;
@@ -660,18 +661,18 @@ $("sync-button").addEventListener("click",()=>loadRecords());$("export-button").
 supabase.auth.onAuthStateChange((event,session)=>{
   if(event==="SIGNED_OUT"){state.records=[];state.loadingRecords=false;if(isAuthReturnPage)showAuthReturn("error","Oturum kapatıldı. Yeniden giriş yapabilirsiniz.");else showAuth();}
   else if(event==="PASSWORD_RECOVERY"){
-    if(isAuthReturnPage){showAuthReturn("reset");}
+    if(isDedicatedResetPage){showAuthReturn("reset");}
     else{showRecoveryPanel();}
   }
   else if((event==="SIGNED_IN"||event==="INITIAL_SESSION")&&session?.user&&!state.user){
-    if(isPasswordReturn){showRecoveryPanel();}
+    if(isDedicatedResetPage){showAuthReturn("reset");}
     else if(isAuthReturnPage){showAuthReturn("success");}
     else{void showApp(session.user);}
   }
 });
 async function initializeProfitLens(){
-  if(isPasswordReturn){
-    showRecoveryPanel();
+  if(isDedicatedResetPage){
+    showAuthReturn("pending");
   }else if(isAuthReturnPage){
     showAuthReturn("pending");
     const callbackError=authReturnErrorFromUrl();
@@ -680,9 +681,11 @@ async function initializeProfitLens(){
   }
   try{
     const {data:{session}}=await withTimeout(supabase.auth.getSession(),10000,"Oturum kontrolü zaman aşımına uğradı.");
-    if(isAuthReturnPage){
-      if(isPasswordReturn&&session?.user){showAuthReturn("reset");}
-      else if(!isPasswordReturn&&session?.user){showAuthReturn("success");}
+    if(isDedicatedResetPage){
+      if(session?.user){showAuthReturn("reset");}
+      else if(!authReturnErrorFromUrl()){showAuthReturn("pending");}
+    }else if(isAuthReturnPage){
+      if(session?.user){showAuthReturn("success");}
       else if(!authReturnErrorFromUrl()){showAuthReturn("pending");}
     }else if(session?.user&&!state.recoveryMode){await showApp(session.user);}
     else if(!state.recoveryMode){showAuth();setMessage("auth-message","");}
