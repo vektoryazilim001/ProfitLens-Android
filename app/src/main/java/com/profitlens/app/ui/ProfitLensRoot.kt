@@ -2,6 +2,13 @@ package com.profitlens.app.ui
 
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.sharedBounds
+import androidx.compose.animation.rememberSharedContentState
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +39,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import com.profitlens.app.NativeAuthResult
 import com.profitlens.app.NativeSession
@@ -51,7 +63,7 @@ enum class AppTab(val label: String) {
     ACCOUNT("Hesap")
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 fun ProfitLensRoot(
     repository: ProfitLensRepository,
@@ -164,6 +176,7 @@ fun ProfitLensRoot(
         return
     }
 
+    SharedTransitionLayout { sharedTransitionScope ->
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -177,9 +190,35 @@ fun ProfitLensRoot(
                     }
                 },
                 title = {
-                    Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Micro)) {
-                        Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
-                        Text(activeTab.label.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)))
+                                .padding(7.dp)
+                        ) {
+                            Icon(Icons.Outlined.Search, contentDescription = "ProfitLens", tint = MaterialTheme.colorScheme.onPrimary)
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(ProfitLensSpacing.Micro)) {
+                            Text("ProfitLens", style = MaterialTheme.typography.titleLarge)
+                            AnimatedContent(
+                                targetState = activeTab,
+                                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
+                                label = "ProfitLens shared page title"
+                            ) { tab ->
+                                with(sharedTransitionScope) {
+                                    Text(
+                                        tab.label.uppercase(),
+                                        modifier = Modifier.sharedBounds(
+                                            rememberSharedContentState(key = "profitlens-page-title"),
+                                            animatedVisibilityScope = this@AnimatedContent
+                                        ),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             )
@@ -212,6 +251,7 @@ fun ProfitLensRoot(
             AmbientLottieLayer(Modifier.fillMaxSize())
             AnimatedContent(
                 targetState = activeTab,
+                transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 label = "ProfitLens native screen transition"
             ) { tab ->
                 when (tab) {
@@ -323,6 +363,7 @@ fun ProfitLensRoot(
                 }
             }
         }
+    }
     }
 }
 
