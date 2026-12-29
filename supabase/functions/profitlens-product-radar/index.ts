@@ -1,12 +1,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-
+ 
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Content-Type": "application/json; charset=utf-8",
 };
-
+ 
 function json(httpStatus: number, body: unknown) {
   const payload: Record<string, unknown> = body && typeof body === "object" && !Array.isArray(body)
     ? { ...(body as Record<string, unknown>) }
@@ -15,27 +15,27 @@ function json(httpStatus: number, body: unknown) {
   if (httpStatus >= 400 && !("httpStatus" in payload)) payload.httpStatus = httpStatus;
   return new Response(JSON.stringify(payload), { status: 200, headers: cors });
 }
-
+ 
 function fold(s: string) {
   return s.toLocaleLowerCase("tr-TR").replace(/ı/g, "i").normalize("NFD").replace(/\p{Diacritic}/gu, "");
 }
-
+ 
 function tokens(q: string) {
   return [...new Set(fold(q).split(/[^a-z0-9]+/).filter(t => t.length >= 2))];
 }
-
+ 
 function overlap(text: string, query: string): number {
   const wanted = tokens(query);
   if (!wanted.length) return 0;
   const found = new Set(fold(text).split(/[^a-z0-9]+/).filter(Boolean));
   return wanted.filter(t => found.has(t) || [...found].some(c => c.includes(t) || t.includes(c))).length / wanted.length;
 }
-
+ 
 function match(text: string, query: string, mode: "strict" | "broad"): boolean {
   const score = overlap(text, query);
   return mode === "strict" ? score === 1 : score >= 0.55;
 }
-
+ 
 function iqrFilter(prices: number[]): number[] {
   if (prices.length < 4) return prices;
   const sorted = [...prices].sort((a, b) => a - b);
@@ -46,21 +46,21 @@ function iqrFilter(prices: number[]): number[] {
   const hi = q3 + 1.5 * iqr;
   return sorted.filter(p => p >= lo && p <= hi);
 }
-
+ 
 function median(nums: number[]): number {
   if (!nums.length) return 0;
   const s = [...nums].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 }
-
+ 
 function marketSummary(prices:number[]) {
   const valid=prices.filter(p=>Number.isFinite(p)&&p>0);if(!valid.length)return {minPrice:null,medianPrice:null,averagePrice:null,maxPrice:null,sampleCount:0,confidence:"low" as const};
   const center=median(valid),clean=valid.filter(p=>p>=center*.35&&p<=center*3);if(!clean.length)return {minPrice:null,medianPrice:null,averagePrice:null,maxPrice:null,sampleCount:0,confidence:"low" as const};
   const avg=clean.reduce((x,y)=>x+y,0)/clean.length;
   return {minPrice:+Math.min(...clean).toFixed(2),medianPrice:+median(clean).toFixed(2),averagePrice:+avg.toFixed(2),maxPrice:+Math.max(...clean).toFixed(2),sampleCount:clean.length,confidence:clean.length>=5?"high" as const:clean.length>=2?"medium" as const:"low" as const};
 }
-
+ 
 async function fetchText(url: string): Promise<string> {
   const r = await fetch(url, {
     headers: {
@@ -73,14 +73,14 @@ async function fetchText(url: string): Promise<string> {
   if (!r.ok) throw new Error("HTTP " + r.status);
   return (await r.text()).slice(0, 1_200_000);
 }
-
+ 
 const markets = [
   { key: "trendyol", label: "Trendyol", domain: "trendyol.com" },
   { key: "hepsiburada", label: "Hepsiburada", domain: "hepsiburada.com" },
   { key: "amazon_tr", label: "Amazon TR", domain: "amazon.com.tr" },
   { key: "n11", label: "n11", domain: "n11.com" },
 ];
-
+ 
 function isProductUrl(url: URL, key: string): boolean {
   const p = url.pathname.toLowerCase();
   if (key === "amazon_tr") return /\/(?:dp|gp\/product)\//i.test(p);
@@ -89,7 +89,7 @@ function isProductUrl(url: URL, key: string): boolean {
   if (key === "n11") return /\/urun\//i.test(p) || /-p-\d+/i.test(p);
   return false;
 }
-
+ 
 function parseJsonLdPrice(html: string): { price: number | null; title: string; rating: number | null; reviews: number | null } {
   const scripts = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   for (const m of scripts) {
@@ -112,7 +112,7 @@ function parseJsonLdPrice(html: string): { price: number | null; title: string; 
   }
   return { price: null, title: "", rating: null, reviews: null };
 }
-
+ 
 function decodeHtml(value: string): string {
   return value.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 }
@@ -166,7 +166,7 @@ function extractWebResults(body:string):Array<{url:string;title:string;snippet:s
   }
   return out;
 }
-
+ 
 function isCategoryResultUrl(url: URL): boolean {
   const path = url.pathname.toLowerCase();
   // Match category slugs using a plain digit range to avoid escape ambiguity.
@@ -174,7 +174,7 @@ function isCategoryResultUrl(url: URL): boolean {
   if (!path || path === "/" || /-x-c[0-9]+/i.test(path)) return true;
   return false;
 }
-
+ 
 function serperPriceEvidence(row: any): string {
   const values = [row?.title, row?.snippet, row?.price, row?.priceRange, row?.price_range];
   const rich = row?.richSnippet ?? row?.rich_snippet ?? row?.richResults;
@@ -185,7 +185,7 @@ function serperPriceEvidence(row: any): string {
     .map(value => typeof value === "string" ? value : String(value))
     .join(" ");
 }
-
+ 
 function extractTryPrices(value: string): number[] {
   const prices: number[] = [];
   const pattern = /(?:₺\s*|TL\s*|TRY\s*)(\d[\d.\s]*(?:,\d{1,2})?)|(\d[\d.\s]*(?:,\d{1,2})?)\s*(?:₺|TL|TRY)/gi;
@@ -195,7 +195,7 @@ function extractTryPrices(value: string): number[] {
   }
   return [...new Set(prices)];
 }
-
+ 
 function extractSerperRowPrices(row: any, evidence: string): number[] {
   const prices = extractTryPrices(evidence);
   const currency = String(row?.currency || row?.priceCurrency || row?.price_currency || "").toUpperCase();
@@ -221,7 +221,7 @@ function extractSerperRowPrices(row: any, evidence: string): number[] {
   }
   return [...new Set(prices)];
 }
-
+ 
 async function serperWebSearch(query: string): Promise<any[]> {
   const key = Deno.env.get("SERPER_API_KEY");
   if (!key) return [];
@@ -250,7 +250,7 @@ async function serperWebSearch(query: string): Promise<any[]> {
     } catch { return []; }
   });
 }
-
+ 
 async function serperShopping(query:string):Promise<any[]> {
   const key=Deno.env.get("SERPER_API_KEY");if(!key)return [];
   const r=await fetch("https://google.serper.dev/shopping",{method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},body:JSON.stringify({q:query,gl:"tr",hl:"tr",num:20}),signal:AbortSignal.timeout(12000)});
@@ -274,7 +274,7 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
       const existing=all.get(item.url);
       all.set(item.url,{...existing,...item,price:Number(item.price)>0?item.price:(Number(existing?.price)>0?existing.price:null),sellerName:item.sellerName||existing?.sellerName});
     }
-
+ 
     // Google Shopping may return no Turkish listings. In that case, use three
     // independent, price-focused Google Web Search queries in parallel.
     if(shoppingCount===0){
@@ -327,14 +327,14 @@ async function searchMarket(query:string,mode:"strict"|"broad",marketplace:strin
   });
   return filtered.sort((x,y)=>(x.price||Number.MAX_SAFE_INTEGER)-(y.price||Number.MAX_SAFE_INTEGER)).slice(0,30);
 }
-
+ 
 function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[number]} | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
     const market = markets.find(item => url.hostname === item.domain || url.hostname.endsWith("." + item.domain));
     if (!market || !isProductUrl(url, market.key)) return null;
-
+ 
     // Product identifiers are in the path for supported marketplaces; query strings
     // commonly contain campaign, merchant, boutique and analytics parameters.
     const trackingKeys = /^(utm_.+|gclid|fbclid|yclid|boutiqueid|merchantid|campaignid|advertisingid|trackingid|ref|ref_|affid|affiliateid|source|storeid|sellerid|clickid)$/i;
@@ -349,7 +349,7 @@ function safeMarketplaceProductUrl(raw: string): {url:URL;market:typeof markets[
     return null;
   }
 }
-
+ 
 function productNameFromSlug(url: URL): string {
   const lastSegment = decodeURIComponent(url.pathname.split("/").filter(Boolean).pop() || "")
     .replace(/\.html?$/i, "")
@@ -365,7 +365,7 @@ function productNameFromSlug(url: URL): string {
     .trim();
   return cleaned.slice(0, 140);
 }
-
+ 
 async function analyzeUrl(rawUrl: string): Promise<any> {
   const safe = safeMarketplaceProductUrl(rawUrl);
   if (!safe) {
@@ -374,7 +374,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
       message: "Yalnızca HTTPS Trendyol, Hepsiburada, Amazon Türkiye ve n11 ürün bağlantıları desteklenir.",
     };
   }
-
+ 
   const normalizedUrl = safe.url.href;
   try {
     const response = await fetch(normalizedUrl, {
@@ -386,7 +386,7 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
       redirect: "follow",
       signal: AbortSignal.timeout(8000),
     });
-
+ 
     if (response.status === 403 || response.status === 404) {
       const slugQuery = productNameFromSlug(safe.url);
       if (slugQuery.length >= 3) {
@@ -428,14 +428,14 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
         fallback_used: false,
       };
     }
-
+ 
     if (!response.ok) {
       return {
         error: "product_page_unavailable",
         message: `Ürün sayfası HTTP ${response.status} yanıtı verdi. Fiyat doğrulanamadı.`,
       };
     }
-
+ 
     const html = (await response.text()).slice(0, 1_200_000);
     const parsed = parseJsonLdPrice(html);
     return {
@@ -485,9 +485,9 @@ async function analyzeUrl(rawUrl: string): Promise<any> {
     };
   }
 }
-
-
-
+ 
+ 
+ 
 function buildProfitDecision(input:any,summary:any) {
  const cost=Math.max(0,Number(input.unit_cost)||0),extras=Math.max(0,Number(input.other_costs)||0);
  const pct=(v:any)=>Math.max(0,Number(v)||0)/100;
@@ -504,8 +504,8 @@ function buildProfitDecision(input:any,summary:any) {
  const round=(n:number|null)=>n===null?null:+n.toFixed(2);
  return {verdict,message,currency:"TRY",unitCost:cost,extraCosts:extras,commissionRate:commission,vatRate:vat,vatMode:vatIncluded?"included":"excluded",taxRate:tax,withholdingRate:withholding,targetMargin:margin,fixedCost:fixed,breakEvenPrice:round(breakEven),targetPrice:round(targetPrice),marketMedian:market,estimatedNetProfitAtMedian:market!==null&&hasCost?round(market*base-fixed):null,formulaNote:"Planlama modeli: KDV dahil/hariç fiyat dönüşümü, komisyon ve stopaj hesaplanır; ek vergi payı kullanıcı varsayımıdır. Alış ve ek giderler KDV hariç girilmelidir; indirilecek alış KDV’si, gelir/kurumlar vergisi matrahı ve muhasebe mahsuplaşmaları fatura/vergi statüsü olmadan hesaplanamaz."};
 }
-
-
+ 
+ 
 function normalizeRate(value: unknown, fallback = 0): number {
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return fallback / 100;
@@ -587,23 +587,23 @@ function enrichRadarPayload(query: string, listings: any[], input: any, summary:
   return { queryIntent, segments: buildSegments(listings, queryIntent), topBrands, refinedQueries,
     marketSignals, profitDecision, listings: enrichedListings };
 }
-
+ 
 Deno.serve(async (req: Request) => {
   try {
     if (req.method === "OPTIONS") return json(200, { status: "ok", message: "CORS preflight accepted" });
     if (req.method !== "POST") return json(405, { status: "error", error: "method_not_allowed", message: "Yalnızca POST istekleri desteklenir." });
-
+ 
     const auth = req.headers.get("Authorization");
     if (!auth?.startsWith("Bearer ")) return json(401, { status: "error", error: "missing_bearer_token", message: "Oturum doğrulaması gerekli." });
-
+ 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const key = Deno.env.get("SUPABASE_ANON_KEY");
     if (!supabaseUrl || !key) return json(503, { status: "error", error: "config_missing", message: "Sunucu yapılandırması eksik." });
-
+ 
     const supabase = createClient(supabaseUrl, key, { global: { headers: { Authorization: auth } } });
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error || !user) return json(401, { status: "error", error: "invalid_token", message: "Oturum geçersiz veya süresi dolmuş." });
-
+ 
     let body: any;
     try {
       body = await req.json();
@@ -613,14 +613,14 @@ Deno.serve(async (req: Request) => {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json(400, { status: "error", error: "invalid_payload", message: "İstek gövdesi nesne olmalıdır." });
     }
-
+ 
     const mode = body.mode === "url" ? "url" : "search";
     const matchMode: "strict" | "broad" = body.matchMode === "strict" ? "strict" : "broad";
-
+ 
     if (mode === "url") {
       const rawUrl = String(body.url || "").trim().slice(0, 1000);
       if (!rawUrl) return json(400, { status: "error", mode: "url", error: "missing_url", message: "Analiz edilecek ürün bağlantısı eksik." });
-
+ 
       const analysis = await analyzeUrl(rawUrl);
       if (analysis.error) {
         const analysisSources: any[] = Array.isArray(analysis.sources) ? analysis.sources : [];
@@ -636,7 +636,7 @@ Deno.serve(async (req: Request) => {
           metadata: { search_results: analysisSources.length, priced_listings: analysisSources.filter((item: any) => Number(item.price) > 0).length, sample_count: (analysis.marketSummary || marketSummary([])).sampleCount, generated_at: new Date().toISOString() },
         });
       }
-
+ 
       const price = Number(analysis.price) > 0 ? Number(analysis.price) : null;
       const sources: any[] = Array.isArray(analysis.sources) ? analysis.sources : (price ? [{ ...analysis, page_verified: analysis.page_verified }] : []);
       const summary = analysis.marketSummary || (price ? marketSummary([price]) : marketSummary([]));
@@ -656,7 +656,7 @@ Deno.serve(async (req: Request) => {
         },
       });
     }
-
+ 
     const query = String(body.query || "").trim().slice(0, 180);
     const category = String(body.category || "").trim().slice(0, 100);
     const marketplace = String(body.marketplace || "general").trim().toLowerCase();
@@ -664,7 +664,7 @@ Deno.serve(async (req: Request) => {
     if (!["trendyol", "hepsiburada", "amazon_tr", "n11", "general"].includes(marketplace)) {
       return json(400, { status: "error", error: "unsupported_marketplace", message: "Desteklenmeyen pazaryeri seçildi." });
     }
-
+ 
     const listings = await searchMarket(query, matchMode, marketplace, category);
     const prices = listings.map(item => Number(item.price)).filter(price => Number.isFinite(price) && price > 0);
     const summary = marketSummary(prices);
@@ -693,3 +693,4 @@ Deno.serve(async (req: Request) => {
     });
   }
 });
+ 

@@ -22,7 +22,7 @@ public class ProductRadarActivity extends Activity {
     private Spinner marketplace;
     private TextView status, report, sources, decisionTitle, decisionCopy, confidence;
     private TextView buyValue, buyNote, saleValue, saleNote, contributionLabel, contributionValue, contributionNote;
-    private TextView riskLevel, riskText, keywordText, marketplaceText, technicalToggle, runButton;
+    private TextView riskLevel, riskText, keywordText, marketplaceText, listingText, technicalToggle, runButton;
     private LinearLayout technicalContent;
     private boolean technicalExpanded = false;
 
@@ -111,7 +111,7 @@ public class ProductRadarActivity extends Activity {
     }
     private String sectionItems(String source, String heading, int limit) {
         if (source == null) return "";
-        String[] lines = source.split("\\r?\\n");
+        String[] lines = source.split("\\r?\n");
         StringBuilder output = new StringBuilder();
         boolean active = false;
         int count = 0;
@@ -123,7 +123,7 @@ public class ProductRadarActivity extends Activity {
             }
             if (active && line.startsWith("## ")) break;
             if (active && line.startsWith("- ") && count < limit) {
-                if (output.length() > 0) output.append("\\n");
+                if (output.length() > 0) output.append("\n");
                 output.append("• ").append(line.substring(2));
                 count++;
             }
@@ -237,6 +237,12 @@ public class ProductRadarActivity extends Activity {
         marketplaceText = text("Yalnızca ürün adı/modeliyle eşleşen ürün sayfaları gösterilir.",
             R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
         gap(result, R.dimen.radar_gap_xs); add(result, marketplaceText);
+        gap(result, R.dimen.radar_gap_small);
+        add(result, text("ÜRÜN LİSTELEMELERİ VE FİYAT KANITI", R.dimen.radar_eyebrow_text, R.color.radar_accent, true));
+        listingText = text("Araştırma tamamlandığında doğrulanmış ürün bağlantıları burada gösterilecek.", R.dimen.radar_caption_text, R.color.radar_text_secondary, false);
+        Linkify.addLinks(listingText, Linkify.WEB_URLS);
+        listingText.setMovementMethod(LinkMovementMethod.getInstance());
+        add(result, listingText);
 
         gap(result, R.dimen.radar_gap_section);
         technicalToggle = text("Teknik araştırma ayrıntılarını göster  +", R.dimen.radar_label_text, R.color.radar_accent, true);
@@ -344,6 +350,54 @@ public class ProductRadarActivity extends Activity {
         marketplaceText.setText(marketSummary.length() == 0
             ? "Eşleşen ürün sayfası bulunamadı."
             : marketSummary + "\nÜrün bağlantısı satış veya talep adedi değildir.");
+        StringBuilder listingSummary = new StringBuilder();
+        java.util.ArrayList<Double> listingPrices = new java.util.ArrayList<>();
+        int listingCount = 0;
+        if (sourcesArray != null) {
+            for (int i = 0; i < sourcesArray.length(); i++) {
+                JSONObject source = sourcesArray.optJSONObject(i);
+                if (source == null) continue;
+                String url = source.optString("url", "");
+                if (!url.startsWith("https://")) continue;
+                listingCount++;
+                String title = source.optString("title", url);
+                listingSummary.append("• ").append(source.optString("marketplace", "Pazaryeri"))
+                    .append(" — ").append(title);
+                if (source.has("price") && !source.isNull("price")
+                    && "TRY".equalsIgnoreCase(source.optString("currency", "TRY"))) {
+                    double price = source.optDouble("price", Double.NaN);
+                    if (Double.isFinite(price) && price > 0) {
+                        listingPrices.add(price);
+                        listingSummary.append(" — ").append(money(price));
+                    }
+                } else {
+                    listingSummary.append(" — Fiyat okunamadı");
+                }
+                if (source.optDouble("rating", 0) > 0)
+                    listingSummary.append(" — Puan ").append(source.optDouble("rating"));
+                if (source.optInt("review_count", 0) > 0)
+                    listingSummary.append(" — ").append(source.optInt("review_count")).append(" yorum");
+                if (source.has("availability") && !source.isNull("availability"))
+                    listingSummary.append(" — ").append(source.optString("availability"));
+                listingSummary.append("\n").append(url).append("\n\n");
+            }
+        }
+        java.util.Collections.sort(listingPrices);
+        if (listingCount == 0) {
+            listingSummary.append("Ürün kimliğiyle eşleşen doğrulanabilir ürün sayfası bulunamadı.");
+        } else if (!listingPrices.isEmpty()) {
+            int middle = listingPrices.size() / 2;
+            double median = listingPrices.size() % 2 == 1 ? listingPrices.get(middle)
+                : (listingPrices.get(middle - 1) + listingPrices.get(middle)) / 2.0;
+            listingSummary.insert(0, "Fiyat aralığı: " + money(listingPrices.get(0))
+                + " · Medyan: " + money(median) + " · " + money(listingPrices.get(listingPrices.size() - 1))
+                + " (en yüksek)\n\n");
+        } else {
+            listingSummary.insert(0, "Karşılaştırılabilir fiyat verisi okunamadı.\n\n");
+        }
+                listingText.setText(listingSummary.toString());
+        Linkify.addLinks(listingText, Linkify.WEB_URLS);
+        listingText.setMovementMethod(LinkMovementMethod.getInstance());
     }
 
     private void runResearch() {
