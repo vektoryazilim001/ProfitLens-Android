@@ -1,0 +1,4 @@
+-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod
+-keep class com.android.billingclient.** { *; }
+-keep class com.airbnb.lottie.** { *; }
+-dontwarn kotlinx.coroutines.**

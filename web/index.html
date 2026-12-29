@@ -12,20 +12,37 @@
   <script>
     (() => {
       const key = "profitlens-tema";
-      const apply = value => { document.documentElement.dataset.tema = value === "koyu" ? "koyu" : "koyu"; };
+      const apply = value => { document.documentElement.dataset.tema = value === "acik" ? "acik" : "koyu"; };
       try { apply(localStorage.getItem(key) || "koyu"); } catch { apply("koyu"); }
       window.addEventListener("storage", event => { if (event.key === key) apply(event.newValue); });
-      window.addEventListener("profitlens:theme-change", event => apply(event.detail));
     })();
   </script>
+  <script>
+    (() => {
+      const query = new URLSearchParams(window.location.search);
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const path = window.location.pathname.replace(/\/+$/, "") || "/";
+      const isPasswordReset = query.get("flow") === "reset" || path === "/auth/reset" || hash.get("type") === "recovery";
+      if (isPasswordReset) document.documentElement.dataset.authReturn = "reset";
+    })();
+  </script>
+  <link rel="stylesheet" href="./theme.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="ambient-lottie-layer" aria-hidden="true"><lottie-player id="ambient-lottie" src="./assets/lottie/profitlens-ambient.json" background="transparent" speed="0.65" loop autoplay></lottie-player></div>
   <main id="auth-return-view" class="auth-return-view hidden" aria-live="polite">
     <div class="return-orb return-orb-one"></div><div class="return-orb return-orb-two"></div>
     <section class="return-brand">
-      <div class="brand-emblem return-emblem" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><linearGradient id="return-plg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8d2ff"/><stop offset=".48" stop-color="#8e7cff"/><stop offset="1" stop-color="#39d8c3"/></linearGradient></defs><circle cx="50" cy="50" r="39" fill="none" stroke="url(#return-plg)" stroke-width="1.4" stroke-dasharray="11 8"/><circle cx="50" cy="50" r="31" fill="none" stroke="url(#return-plg)" opacity=".42" stroke-dasharray="2 7"/><path fill="#f5f3ff" d="M34 69V31h19c12 0 19 6 19 16S65 63 53 63H45v6H34Zm11-16h8c5 0 8-2 8-6s-3-6-8-6h-8v12Z"/></svg></div>
+      <div class="brand-emblem return-emblem" aria-hidden="true"><svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
+</svg></div>
       <span class="eyebrow">VEKTÖR YAZILIM & TASARIM</span>
       <h1>Profit<span>Lens</span></h1>
       <p>Hesabınız için güvenli bir başlangıç.</p>
@@ -48,14 +65,22 @@
   </main>
   <main id="auth-view" class="auth-layout">
     <section class="auth-brand">
-      <div class="brand-emblem" aria-label="ProfitLens"><svg viewBox="0 0 100 100" role="img" aria-hidden="true"><defs><linearGradient id="plg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8d2ff"/><stop offset=".48" stop-color="#8e7cff"/><stop offset="1" stop-color="#39d8c3"/></linearGradient></defs><circle class="emblem-orbit orbit-a" cx="50" cy="50" r="39"/><circle class="emblem-orbit orbit-b" cx="50" cy="50" r="31"/><path class="emblem-core" d="M34 69V31h19c12 0 19 6 19 16S65 63 53 63H45v6H34Zm11-16h8c5 0 8-2 8-6s-3-6-8-6h-8v12Z"/><path class="emblem-spark" d="M72 23l2.5 6.5L81 32l-6.5 2.5L72 41l-2.5-6.5L63 32l6.5-2.5L72 23Z"/></svg></div>
+      <div class="brand-emblem" aria-label="ProfitLens"><svg class="profitlens-mark" viewBox="0 0 64 64" role="img" aria-label="ProfitLens" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="var(--vurgu-renk)" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="var(--basari-renk)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="var(--metin-ana)" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="var(--metin-ana)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="var(--basari-renk)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="var(--vurgu-renk)"/>
+</svg></div>
       <div class="eyebrow">VEKTÖR YAZILIM & TASARIM</div>
       <h1>Profit<span>Lens</span></h1>
       <p class="brand-subtitle"><span>SATIŞ ANALİZÖRÜ</span><i></i></p><div class="motion-words" aria-label="Kâr, analiz, büyüme"><span>KÂR</span><b>·</b><span>ANALİZ</span><b>·</b><span>BÜYÜME</span></div>
-      <p class="brand-copy">Satışın arkasındaki gerçek kârlılığı keşfedin. Veriye dayalı kararlarla işinizi büyütün.</p><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span>PERFORMANS ÖNİZLEMESİ</span><span class="visual-live">● ÖRNEK</span></div><div class="visual-metrics"><div><small>NET KATKI</small><strong>+24,8%</strong></div><div><small>MARJ ANALİZİ</small><strong>OPTİMİZE</strong></div></div><svg class="performance-chart" viewBox="0 0 520 130" preserveAspectRatio="none"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9c8dff" stop-opacity=".32"/><stop offset="1" stop-color="#9c8dff" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8 L520 130 L0 130Z"/><path class="chart-line" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8"/><circle cx="520" cy="8" r="4" class="chart-point"/></svg><div class="visual-foot"><span>ÜRÜN EKONOMİSİ</span><span>ANALİZ · ÖNGÖRÜ · BÜYÜME</span></div></div>
+      <p class="brand-copy">Satışın arkasındaki gerçek kârlılığı keşfedin. Veriye dayalı kararlarla işinizi büyütün.</p><div class="hero-visual" aria-hidden="true"><div class="visual-top"><span>PERFORMANS ÖNİZLEMESİ</span><span class="visual-live">● ÖRNEK</span></div><div class="visual-metrics"><div class="visual-net-contribution"><small>NET KATKI</small><strong>+24,8%</strong></div><div class="visual-optimization" aria-label="Marj, analiz, optimize"><span>MARJ</span><i aria-hidden="true">·</i><span>ANALİZ</span><i aria-hidden="true">·</i><span>OPTİMİZE</span></div></div><svg class="performance-chart" viewBox="0 0 520 130" preserveAspectRatio="none"><defs><linearGradient id="chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#9c8dff" stop-opacity=".32"/><stop offset="1" stop-color="#9c8dff" stop-opacity="0"/></linearGradient></defs><path class="chart-area" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8 L520 130 L0 130Z"/><path class="chart-line" d="M0 105 C35 98 45 75 82 82 S135 100 168 70 S220 75 253 55 S306 68 340 42 S390 58 422 25 S475 34 520 8"/><circle cx="520" cy="8" r="4" class="chart-point"/></svg><div class="visual-foot"><span>ÜRÜN EKONOMİSİ</span><span>ANALİZ · ÖNGÖRÜ · BÜYÜME</span></div></div>
       <div class="auth-proof"><span class="pulse"></span> Mobil uygulamayla aynı ProfitLens hesabı</div>
+      <a class="auth-google-play-cta" href="https://play.google.com/store/apps/details?id=com.profitlens.app" target="_blank" rel="noopener noreferrer" aria-label="ProfitLens uygulamasını Google Play üzerinden aç"><span class="google-play-mark" aria-hidden="true">▶</span><span>Google Play’den Alın</span><span class="google-play-arrow" aria-hidden="true">↗</span></a>
     </section>
-    <section class="auth-card"><div class="auth-card-heading"><span class="eyebrow">HESABINIZA GÜVENLİ ERİŞİM</span><h2 id="auth-heading">Tekrar hoş geldiniz</h2><p id="auth-subheading">Kârlılık panelinize devam etmek için giriş yapın.</p></div>
+    <section class="auth-card"><button id="theme-toggle" class="theme-toggle auth-theme-toggle" type="button" data-theme-toggle aria-label="Açık temaya geç" aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☼</span></button><div class="auth-card-heading"><span class="eyebrow">HESABINIZA GÜVENLİ ERİŞİM</span><h2 id="auth-heading">Tekrar hoş geldiniz</h2><p id="auth-subheading">Kârlılık panelinize devam etmek için giriş yapın.</p></div>
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" aria-pressed="true" data-auth-mode="login">Giriş yap</button>
         <button type="button" class="auth-tab" aria-pressed="false" data-auth-mode="signup">Hesap oluştur</button>
@@ -70,158 +95,13 @@
       <div class="auth-utilities"><button id="forgot-password" class="text-button" type="button">Şifremi unuttum</button><button id="resend-confirmation" class="text-button hidden" type="button">Doğrulama e-postasını tekrar gönder</button></div><section id="reset-panel" class="reset-panel hidden"><h3>Yeni şifre belirleyin</h3><p>Hesabınız için yeni bir şifre oluşturun.</p><form id="reset-form"><label for="new-password">Yeni şifre</label><input id="new-password" type="password" minlength="8" autocomplete="new-password" placeholder="En az 8 karakter" required/><button class="primary-button full-button" type="submit">Şifreyi güncelle <span>→</span></button></form></section>
       <p id="auth-message" class="form-message" aria-live="polite"></p>
       <div class="auth-footnote">Güvenli oturum · Kişisel hesap verileri RLS ile korunur</div>
+      <nav class="auth-legal-links" aria-label="Yasal bağlantılar"><a href="./privacy.html">Gizlilik Politikası</a><a href="./delete-account.html">Hesap ve Veri Silme</a></nav>
     </section>
   </main>
-
-  <div id="app-view" class="app-shell hidden">
-    <aside class="sidebar">
-      <div class="sidebar-brand"><div class="brand-emblem small" aria-hidden="true"><svg viewBox="0 0 100 100"><circle class="emblem-orbit orbit-a" cx="50" cy="50" r="39"/><circle class="emblem-orbit orbit-b" cx="50" cy="50" r="31"/><path class="emblem-core" d="M34 69V31h19c12 0 19 6 19 16S65 63 53 63H45v6H34Zm11-16h8c5 0 8-2 8-6s-3-6-8-6h-8v12Z"/></svg></div><div><strong>ProfitLens</strong><small>SATIŞ ANALİZÖRÜ</small></div></div>
-      <div class="side-caption">ÇALIŞMA ALANI</div>
-      <nav class="side-nav">
-        <button class="nav-item active" data-page="overview"><span>◫</span> Genel bakış</button>
-        <button class="nav-item" data-page="calculator"><span>⌗</span> Kâr hesaplayıcı</button>
-        <button class="nav-item" data-page="records"><span>▤</span> Kayıtlı hesaplar</button>
-        <button class="nav-item" data-page="radar"><span>⌕</span> Ürün radarı</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="sync-card"><span class="sync-dot"></span><div><strong>Bulut bağlantısı</strong><small id="sync-label">Bağlantı hazırlanıyor</small></div></div>
-        <button id="sync-button" class="side-action">↻ <span>Şimdi eşitle</span></button>
-        <button id="export-button" class="side-action">↓ <span>CSV dışa aktar</span></button>
-        <button id="signout-button" class="side-action signout">↗ <span>Oturumu kapat</span></button>
-      </div>
-    </aside>
-
-    <section class="main-area">
-      <header class="topbar">
-        <div><div class="eyebrow" id="page-kicker">PROFITLENS / GENEL BAKIŞ</div><h2 id="page-title">Kârlılık merkezi</h2></div>
-        <div class="topbar-right"><div class="live-indicator"><span></span> CANLI HESAP</div><div class="avatar" id="user-avatar">P</div><div class="user-meta"><strong id="user-email">Hesap</strong><small>ProfitLens hesabı</small></div></div>
-      </header>
-
-      <section id="page-overview" class="page">
-        <div class="welcome-row"><div><h3>Hoş geldin.</h3><p>Ürün hesaplarını ve kârlılık görünümünü tek panelden takip et.</p></div><button class="primary-button" data-go="calculator">+ Yeni hesap oluştur</button></div>
-        <div class="metric-grid">
-          <article class="metric-card"><div class="metric-label">KAYITLI HESAP</div><div id="metric-count" class="metric-value">0</div><div class="metric-note">Bulut hesabındaki kayıtlar</div><div class="metric-icon">▤</div></article>
-          <article class="metric-card"><div class="metric-label">ORTALAMA NET MARJ</div><div id="metric-margin" class="metric-value">—</div><div class="metric-note">Kayıtlı ürün hesaplarının ortalaması</div><div class="metric-icon">％</div></article>
-          <article class="metric-card"><div class="metric-label">KÂRLI HESAPLAR</div><div id="metric-profitable" class="metric-value">0</div><div class="metric-note">Pozitif net katkı gösterenler</div><div class="metric-icon">↗</div></article>
-        </div>
-        <div class="content-grid">
-          <article class="panel wide-panel">
-            <div class="panel-heading"><div><span class="eyebrow">SON DURUM</span><h3>Son hesaplamalar</h3></div><button class="subtle-button" data-go="records">Tüm kayıtlar →</button></div>
-            <div id="recent-records" class="recent-list"><div class="empty-state">Kayıtlar yükleniyor…</div></div>
-          </article>
-          <article class="panel insight-panel">
-            <span class="eyebrow">PROFITLENS İPUCU</span><h3>Net katkıyı doğru okuyun.</h3>
-            <p>Komisyon, kargo, reklam, vergi ve iade payını birlikte hesaba katın. Yalnızca satış fiyatı ile alış maliyeti arasındaki fark gerçek kârı göstermez.</p>
-            <button class="outline-button" data-go="calculator">Hesaplayıcıyı aç <span>→</span></button>
-          </article>
-        </div>
-        <div class="footnote">Bu panel, kaydettiğiniz ürün başına hesapları gösterir. Pazaryeri sipariş cirosu veya gerçek zamanlı mağaza kârı değildir.</div>
-      </section>
-
-      <section id="page-calculator" class="page hidden">
-        <div class="page-intro"><div><span class="eyebrow">KÂRLILIK MODELİ</span><h3>Ürün kâr hesaplayıcı</h3><p>Masrafları girin; net katkıyı ve hedef satış fiyatını anlık görün.</p></div></div>
-        <div class="calculator-layout">
-          <article class="panel form-panel">
-            <div class="panel-heading"><div><span class="eyebrow">ÜRÜN BİLGİLERİ</span><h3>Hesaplama girdileri</h3></div><span class="tag">TRY / USD / EUR / GBP</span></div>
-            <form id="calc-form">
-              <div class="field full"><label for="product-name">Ürün adı</label><input id="product-name" required placeholder="Örn. Kablosuz kulaklık" /></div>
-              <div class="form-grid">
-                <div class="field"><label for="currency">Para birimi</label><select id="currency"><option>TRY</option><option>USD</option><option>EUR</option><option>GBP</option></select></div>
-                <div class="field"><label for="price">Satış fiyatı</label><input id="price" type="number" min="0" step="0.01" value="1000" required /></div>
-                <div class="field"><label for="cost">Alış maliyeti</label><input id="cost" type="number" min="0" step="0.01" value="500" required /></div>
-                <div class="field"><label for="fee">Komisyon (%)</label><input id="fee" type="number" min="0" max="99.99" step="0.01" value="15" /></div>
-                <div class="field"><label for="shipping">Kargo gideri</label><input id="shipping" type="number" min="0" step="0.01" value="45" /></div>
-                <div class="field"><label for="advertising">Reklam gideri</label><input id="advertising" type="number" min="0" step="0.01" value="20" /></div>
-                <div class="field"><label for="tax">Vergi payı (%)</label><input id="tax" type="number" min="0" max="99.99" step="0.01" value="0" /></div>
-                <div class="field"><label for="extra">Diğer giderler</label><input id="extra" type="number" min="0" step="0.01" value="0" /></div>
-                <div class="field"><label for="reserve">İade / fire payı</label><input id="reserve" type="number" min="0" step="0.01" value="0" /></div>
-                <div class="field"><label for="target">Hedef net marj (%)</label><input id="target" type="number" min="0" max="99.99" step="0.01" value="20" /></div>
-              </div>
-              <div class="form-actions"><button type="submit" class="primary-button">Hesabı kaydet <span>→</span></button><button type="button" id="reset-calc" class="subtle-button">Temizle</button></div>
-              <p id="calc-message" class="form-message" aria-live="polite"></p>
-            </form>
-          </article>
-          <aside class="panel result-panel">
-            <span class="eyebrow">ANLIK SONUÇ</span><div class="result-title">Tahmini net katkı</div><div id="result-profit" class="result-value">—</div><div id="result-margin" class="result-margin">Net marj —</div>
-            <div class="result-divider"></div>
-            <div class="result-line"><span>Brüt kâr</span><strong id="result-gross">—</strong></div>
-            <div class="result-line"><span>Toplam gider</span><strong id="result-expenses">—</strong></div>
-            <div class="result-line"><span>Hedef satış fiyatı</span><strong id="result-target">—</strong></div>
-            <div class="cost-breakdown"><div class="breakdown-head"><span>Gider dağılımı</span><span id="breakdown-total">—</span></div><div class="breakdown-bar"><i id="bar-cost"></i><i id="bar-fee"></i><i id="bar-shipping"></i><i id="bar-other"></i></div><div class="breakdown-legend"><span><i class="dot cost"></i> Maliyet</span><span><i class="dot fee"></i> Komisyon + vergi</span><span><i class="dot shipping"></i> Kargo</span><span><i class="dot other"></i> Diğer</span></div></div>
-            <p class="result-disclaimer">Sonuçlar girilen varsayımlara dayanır; muhasebe veya vergi danışmanlığı değildir.</p>
-          </aside>
-        </div>
-      </section>
-
-      <section id="page-records" class="page hidden">
-        <div class="page-intro"><div><span class="eyebrow">ÜRÜN PORTFÖYÜ</span><h3>Kayıtlı hesaplar</h3><p>Mobil uygulama ve web panelinde aynı hesaba bağlı kayıtlar.</p></div><button class="primary-button" data-go="calculator">+ Yeni hesap</button></div>
-        <div class="panel records-panel">
-          <div class="records-toolbar"><input id="record-search" class="search-input" placeholder="Ürün adına göre ara…" /><select id="record-filter"><option value="all">Tüm kayıtlar</option><option value="profit">Kârlı</option><option value="loss">Zarardaki</option><option value="margin">Net marj %20+</option></select><select id="record-sort"><option value="newest">En yeni</option><option value="profit">En yüksek katkı</option><option value="margin">En yüksek marj</option><option value="name">Ürün adı A–Z</option></select></div>
-          <div class="table-wrap"><table><thead><tr><th>ÜRÜN</th><th>ALIŞ MALİYETİ</th><th>SATIŞ FİYATI</th><th>NET KATKI</th><th>NET MARJ</th><th>İŞLEM</th></tr></thead><tbody id="records-body"><tr><td colspan="6" class="empty-state">Kayıtlar yükleniyor…</td></tr></tbody></table></div>
-        </div>
-      </section>
-      <section id="page-radar" class="page hidden">
-        <div class="page-intro"><div><span class="eyebrow">ÜCRETSİZ AÇIK WEB ARAŞTIRMASI</span><h3>Ürün radarı</h3><p>Marka/model eşleşmesi yapılan ürün sayfalarını, erişilebilen fiyatları ve önemli riskleri karşılaştır.</p></div></div>
-        <div class="calculator-layout">
-          <article class="panel form-panel">
-            <div class="panel-heading"><div><span class="eyebrow">ARAŞTIRMA GİRDİLERİ</span><h3>Ne satmayı düşünüyorsun?</h3></div><span class="tag">Ücretsiz çoklu pazar taraması</span></div>
-            <form id="radar-form">
-              <div class="field full"><label for="radar-query">Ürün veya anahtar kelime</label><input id="radar-query" required maxlength="180" placeholder="Örn. kablosuz dikey süpürge" /></div>
-              <div class="form-grid">
-                <div class="field"><label for="radar-category">Kategori</label><input id="radar-category" maxlength="100" placeholder="Örn. Kulaklık" /></div>
-                <div class="field"><label for="radar-marketplace">Pazaryeri</label><select id="radar-marketplace"><option value="trendyol">Trendyol Türkiye</option><option value="hepsiburada">Hepsiburada</option><option value="amazon_tr">Amazon Türkiye</option><option value="n11">n11</option><option value="pazarama">Pazarama</option><option value="general">Genel pazar</option></select></div>
-                <div class="field"><label for="radar-budget">Toplam bütçe (₺)</label><input id="radar-budget" type="number" min="0" step="0.01" placeholder="Örn. 25000" /></div>
-                <div class="field"><label for="radar-cost">Birim alış maliyeti (₺)</label><input id="radar-cost" type="number" min="0" step="0.01" placeholder="Örn. 1200" /></div>
-                <div class="field"><label for="radar-sale-price">Hedef / gördüğün satış fiyatı (₺)</label><input id="radar-sale-price" type="number" min="0" step="0.01" placeholder="Örn. 1899" /></div>
-                <div class="field"><label for="radar-other-costs">Birim ek giderler (₺)</label><input id="radar-other-costs" type="number" min="0" step="0.01" placeholder="Komisyon, kargo, reklam, vergi…" /></div>
-                <div class="field"><label for="radar-margin">Hedef net marj (%)</label><input id="radar-margin" type="number" min="0" max="89" step="0.5" placeholder="Örn. 20" /></div>
-              </div>
-              <div class="form-actions"><button id="radar-submit" type="submit" class="primary-button">Pazarı araştır <span>→</span></button></div>
-              <p id="radar-message" class="form-message" aria-live="polite">Rapor ücretsiz arama ve otomatik tamamlama kaynaklarını kullanır. Pazaryeri bağlantı sayıları satış veya rakip adedi değildir.</p>
-            </form>
-          </article>
-          <aside class="panel result-panel">
-            <span class="eyebrow">ARAŞTIRMA NOTU</span>
-            <h3 class="radar-note-title">Kanıta dayalı ürün seçimi</h3>
-            <p class="result-disclaimer">Yalnızca ürün adı/modeliyle eşleşen pazaryeri ürün sayfaları gösterilir. Fiyat, sayfada yapılandırılmış veri bulunursa okunur.</p>
-            <div class="result-divider"></div>
-            <div class="result-line"><span>Kaynak politikası</span><strong>Bağlantılı kaynaklar</strong></div>
-            <div class="result-line"><span>Özel mağaza verisi</span><strong>Erişilmez</strong></div>
-            <div class="result-line"><span>Satış tahmini</span><strong>Uydurulmaz</strong></div>
-          </aside>
-        </div>
-        <article id="radar-output-card" class="panel radar-output-card hidden">
-          <div class="panel-heading"><div><span class="eyebrow">PROFITLENS / ARAŞTIRMA RAPORU</span><h3>Ürün fırsat raporu</h3></div><span id="radar-generated" class="tag"></span></div>
-          <section class="radar-executive" aria-live="polite">
-            <div class="radar-decision-row">
-              <div><span class="eyebrow">İLK DEĞERLENDİRME</span><h4 id="radar-decision-title">Sonuçlar inceleniyor</h4><p id="radar-decision-copy">Ürünle eşleşen kaynaklar ve maliyet girdileri değerlendiriliyor.</p></div>
-              <span id="radar-confidence" class="radar-confidence">Kanıt bekleniyor</span>
-            </div>
-            <div class="radar-metrics-grid">
-              <article class="radar-metric"><span>Alış maliyeti</span><strong id="radar-buy-value">Girilmedi</strong><small id="radar-buy-note">Birim tedarik fiyatı</small></article>
-              <article class="radar-metric"><span>Satış fiyatı</span><strong id="radar-sale-value">Doğrulanmadı</strong><small id="radar-sale-note">Piyasa fiyatı kaynaktan doğrulanmadı</small></article>
-              <article class="radar-metric radar-metric-primary"><span id="radar-profit-label">Tahmini kazanç</span><strong id="radar-profit-value">Hesaplanamıyor</strong><small id="radar-profit-note">Alış ve satış fiyatı gerekli</small></article>
-            </div>
-            <div class="radar-risk-panel"><div class="radar-risk-heading"><span class="eyebrow">DİKKAT EDİLMESİ GEREKENLER</span><span id="radar-risk-level" class="radar-risk-level">Risk değerlendiriliyor</span></div><ul id="radar-risk-list"></ul></div>
-            <div class="radar-keyword-panel"><div class="radar-section-heading"><strong>İlgili aramalar</strong><span id="radar-keyword-count"></span></div><div id="radar-keywords" class="radar-keywords"></div></div>
-            <div class="radar-marketplace-panel"><div class="radar-section-heading"><strong>Pazaryeri görünürlüğü</strong><span>İndeks bağlantısı · satış adedi değil</span></div><div id="radar-marketplaces" class="radar-marketplaces"></div></div>
-            <div class="radar-listings-panel"><div class="radar-section-heading"><strong>Gerçek ürün listelemeleri</strong><span id="radar-listing-count">0 doğrulanmış bağlantı</span></div><p class="radar-details-note">Bağlantılar ürün sayfasına gider. Fiyat, puan ve yorum yalnızca sayfadan okunabildiğinde gösterilir.</p><div id="radar-price-range" class="radar-price-range"></div><div id="radar-listings" class="radar-listings"></div></div>
-          </section>
-          <details class="radar-details">
-            <summary>Teknik araştırma ayrıntıları ve kaynaklar</summary>
-            <p class="radar-details-note">Bu bölümde eşleşen ürün sayfaları ve kaynak bağlantıları bulunur. Okunamayan fiyat veya stok bilgisi tahmin edilmez.</p>
-            <pre id="radar-report" class="radar-report"></pre>
-            <div class="result-divider"></div>
-            <div class="eyebrow">KULLANILAN KAYNAKLAR</div>
-            <div id="radar-sources" class="radar-sources"></div>
-          </details>
-        </article>
-      </section>
-      <footer class="app-footer"><span>ProfitLens · Vektör Yazılım & Tasarım</span><span>Bulut eşitleme açık olduğunda değişiklikler hesabınıza kaydedilir.</span></footer>
-    </section>
-  </div>
+ 
+  <div id="app-view-root" class="hidden"></div>
   <div id="toast" class="toast" role="status"></div>
-
+ 
   <script>
     // Keep the login/signup switch responsive even while the Supabase module loads.
     (() => {
@@ -269,6 +149,7 @@
       };
     })();
   </script>
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@2.0.12/dist/lottie-player.js" defer></script>
   <script type="module" src="./app.js"></script>
   <script>
     window.addEventListener("error", (event) => {

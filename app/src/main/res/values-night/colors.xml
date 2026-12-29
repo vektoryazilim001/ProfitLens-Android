@@ -10,4 +10,9 @@
     <color name="radar_status_success">#45D6A4</color>
     <color name="radar_status_warning">#E7B66D</color>
     <color name="radar_status_danger">#FF7185</color>
+    <color name="profitlens_icon_background">#09111F</color>
+    <color name="profitlens_icon_violet">#978BFF</color>
+    <color name="profitlens_icon_teal">#45D6A4</color>
+    <color name="profitlens_icon_white">#F3F5FF</color>
+    <color name="profitlens_icon_track">#34435B</color>
 </resources>

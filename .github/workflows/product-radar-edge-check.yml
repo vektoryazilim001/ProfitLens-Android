@@ -6,7 +6,7 @@ on:
       - "supabase/functions/profitlens-product-radar/**"
       - ".github/workflows/product-radar-edge-check.yml"
   push:
-    branches: [main]
+    branches: [main, feat/radar-v2-and-ui-polish]
     paths:
       - "supabase/functions/profitlens-product-radar/**"
 

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="index,follow" />
+  <title>Hesap ve Veri Silme · ProfitLens</title>
+  <script>
+    (() => {
+      const key = "profitlens-tema";
+      const apply = value => { document.documentElement.dataset.tema = value === "acik" ? "acik" : "koyu"; };
+      try { apply(localStorage.getItem(key) || "koyu"); } catch { apply("koyu"); }
+    })();
+  </script>
+  <link rel="stylesheet" href="./theme.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="legal-page">
+    <article class="legal-content">
+      <p class="eyebrow">PROFITLENS · HESAP GÜVENLİĞİ</p>
+      <h1>Hesap ve veri silme</h1>
+      <p class="legal-meta">Son güncelleme: 26 Aralık 2026</p>
+      <p>ProfitLens hesabınızı ve hesaba bağlı verileri kalıcı olarak silmek için aşağıdaki adımları izleyin.</p>
+      <h2>Web uygulamasından silme</h2>
+      <ol>
+        <li><a href="./index.html">ProfitLens web uygulamasını</a> açın ve hesabınızla giriş yapın.</li>
+        <li>Sol menüden Planlar bölümüne gidin.</li>
+        <li>“Hesabımı kalıcı olarak sil” düğmesine basın ve onaylayın.</li>
+      </ol>
+      <h2>Android uygulamasından silme</h2>
+      <ol>
+        <li>ProfitLens uygulamasını açın ve hesabınızla giriş yapın.</li>
+        <li>Alt menüden Hesap ekranına gidin.</li>
+        <li>“Hesabımı kalıcı olarak sil” seçeneğine basın ve onaylayın.</li>
+      </ol>
+      <h2>Silinen veriler</h2>
+      <p>Hesap kimliği, profil, kayıtlı ürün hesapları, hesaplama kayıtları, ürün araştırma kayıtları ve hesabınıza bağlı diğer bulut verileri silinir. Yasal, güvenlik veya muhasebe yükümlülükleri nedeniyle saklanması gereken sınırlı işlem kayıtları ilgili süre boyunca tutulabilir.</p>
+      <h2>Abonelik iptali</h2>
+      <p>Hesap silme, Google Play üzerinden alınmış bir aboneliği otomatik olarak iptal etmez. Ücretlendirmeyi durdurmak için Google Play > Ödemeler ve abonelikler > Abonelikler bölümünden ProfitLens aboneliğinizi ayrıca iptal edin.</p>
+      <h2>Yardım</h2>
+      <p>Silme işlemiyle ilgili destek: <strong>[RESMÎ DESTEK E-POSTASI EKLENECEK]</strong>. Bu adres mağaza yayını öncesinde gerçek destek e-postasıyla değiştirilmelidir.</p>
+      <div class="legal-actions">
+        <a href="./index.html">ProfitLens'i aç</a>
+        <a href="./privacy.html">Gizlilik politikası</a>
+      </div>
+    </article>
+  </main>
+</body>
+</html>

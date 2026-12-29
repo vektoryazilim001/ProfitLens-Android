@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="ProfitLens">
+  <circle cx="28" cy="28" r="21" fill="none" stroke="#7569e9" stroke-width="4.2" stroke-linecap="round" stroke-dasharray="112 20" transform="rotate(-42 28 28)"/>
+  <path d="M13.2 38.2a21 21 0 0 0 31.6 2.1" fill="none" stroke="#15966e" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M43.8 43.8 55 55" fill="none" stroke="#344054" stroke-width="5" stroke-linecap="round"/>
+  <path d="m15.8 34.8 9.1-9.2 7 5.1 10.4-12.2" fill="none" stroke="#344054" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="m35.9 18.5 6.7-.5-.5 6.7" fill="none" stroke="#15966e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="28" cy="28" r="3.1" fill="#7569e9"/>
+</svg>
