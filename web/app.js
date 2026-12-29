@@ -277,6 +277,7 @@ function showAuth(){
   $("auth-view").classList.remove("hidden");
 }
 function showRecoveryPanel(){
+  document.documentElement.dataset.authReturn="reset";
   state.recoveryMode=true;
   state.user=null;
   state.records=[];
